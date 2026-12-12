@@ -149,3 +149,17 @@ func TestDetectRecurringDropsASeriesThatWasReplaced(t *testing.T) {
 		t.Errorf("found = %+v, want only the current -45.00 series", found)
 	}
 }
+
+func TestDetectRecurringFindsASubscriptionAmongPurchasesAtTheSameMerchant(t *testing.T) {
+	candidates := recurringCandidates("Uber", "-4.99", time.Date(2026, 6, 4, 0, 0, 0, 0, time.UTC), func(d time.Time) time.Time { return d.AddDate(0, 1, 0) }, 6)
+
+	for i, amount := range []string{"-18.40", "-23.15", "-31.02", "-16.75", "-27.60", "-19.90", "-22.35", "-35.10", "-14.80", "-25.45", "-29.30", "-17.65"} {
+		candidates = append(candidates, repository.RecurringCandidate{Merchant: "Uber", Amount: amount, Currency: "USD", PostedOn: time.Date(2026, 6, 9+i*11, 0, 0, 0, 0, time.UTC)})
+	}
+
+	found := Detect(candidates, 3)
+
+	if len(found) != 1 || found[0].TypicalAmount != "-4.99" || found[0].Occurrences != 6 {
+		t.Errorf("found = %+v, want one monthly series of -4.99", found)
+	}
+}

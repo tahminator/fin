@@ -153,18 +153,6 @@ func recurringSeries(key recurringKey, cadence recurringCadence, chain, all []re
 	first := chain[0]
 	last := chain[len(chain)-1]
 
-	span := 0
-
-	for _, occurrence := range all {
-		if !occurrence.date.Before(first.date) && !occurrence.date.After(last.date) {
-			span++
-		}
-	}
-
-	if float64(len(chain)) < float64(span)*minimumShare {
-		return domain.RecurringSeries{}, false
-	}
-
 	amounts := make([]float64, len(chain))
 
 	for i, occurrence := range chain {
@@ -173,6 +161,18 @@ func recurringSeries(key recurringKey, cadence recurringCadence, chain, all []re
 
 	typical := median(amounts)
 	if agreement(amounts, typical, amountTolerance) < minimumAgreement {
+		return domain.RecurringSeries{}, false
+	}
+
+	similar := 0
+
+	for _, occurrence := range all {
+		if !occurrence.date.Before(first.date) && !occurrence.date.After(last.date) && within(occurrence.amount, typical, chainAmountDrift) {
+			similar++
+		}
+	}
+
+	if float64(len(chain)) < float64(similar)*minimumShare {
 		return domain.RecurringSeries{}, false
 	}
 

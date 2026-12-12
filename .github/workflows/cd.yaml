@@ -26,7 +26,7 @@ jobs:
           fetch-depth: 2
 
       - name: Setup Pipeline
-        uses: tahminator/pipeline/actions/setup@c0c09e02062b1ee11e483c964e01fe4a31813b6e # 1.0.108
+        uses: tahminator/pipeline/actions/setup@565dddd0e1e9d774ef62c24ebb6c5ca7d99b8771 # 1.0.109
         with:
           SECRETS: ${{ toJSON(secrets) }}
           LINT_CI: true
@@ -56,9 +56,10 @@ jobs:
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
 
       - name: Setup Pipeline
-        uses: tahminator/pipeline/actions/setup@c0c09e02062b1ee11e483c964e01fe4a31813b6e # 1.0.108
+        uses: tahminator/pipeline/actions/setup@565dddd0e1e9d774ef62c24ebb6c5ca7d99b8771 # 1.0.109
         with:
           SECRETS: ${{ toJSON(secrets) }}
+          TAILSCALE_AUTHKEY: ${{ secrets.TAILSCALE_AUTHKEY }}
           LINT_CI: true
           INSTALL_JUST: true
           INSTALL_MIGRATE: "true"

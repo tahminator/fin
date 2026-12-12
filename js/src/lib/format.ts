@@ -21,6 +21,12 @@ export function formatMoney(amount: string, currency: string | null): string {
   return formatter.format(amount);
 }
 
+export function formatAmountInput(amount: string): string {
+  const [whole = amount, fraction = ""] = amount.split(".");
+
+  return `${whole}.${fraction.replace(/0+$/u, "").padEnd(2, "0")}`;
+}
+
 export function isNegative(amount: string): boolean {
   return amount.startsWith("-");
 }

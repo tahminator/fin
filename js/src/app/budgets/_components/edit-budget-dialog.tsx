@@ -12,7 +12,7 @@ import {
   DialogTitle,
   DialogTrigger,
 } from "@/components/ui/dialog";
-import { formatCategory, formatPeriod } from "@/lib/format";
+import { formatAmountInput, formatCategory, formatPeriod } from "@/lib/format";
 import { useUpdateBudget } from "@/lib/queries/budgets";
 import type { Budget } from "@/lib/types/api";
 
@@ -46,7 +46,7 @@ export function EditBudgetDialog({ budget, children }: EditBudgetDialogProps) {
           defaults={{
             category: budget.category,
             period: budget.period,
-            amount: budget.amount,
+            amount: formatAmountInput(budget.amount),
             currency: budget.currency,
           }}
           pending={update.isPending}

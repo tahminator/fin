@@ -50,15 +50,15 @@ export function DeleteBudgetButton({ budgetId, name, onDeleted }: DeleteBudgetBu
           <AlertDialogAction
             variant="destructive"
             onClick={() => {
-              const deleting = remove
-                .mutateAsync({ params: { path: { budgetId } } })
-                .then(onDeleted);
-
-              toast.promise(deleting, {
-                loading: `Deleting ${name} budget…`,
-                success: `${name} budget deleted`,
-                error: (error: unknown) => errorMessage(error),
-              });
+              remove.mutate(
+                { params: { path: { budgetId } } },
+                {
+                  onSuccess: onDeleted,
+                  onError: (error) => {
+                    toast.error(errorMessage(error));
+                  },
+                },
+              );
             }}
           >
             Delete

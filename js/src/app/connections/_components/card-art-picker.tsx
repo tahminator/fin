@@ -36,15 +36,16 @@ export function CardArtPicker({ account, onDone }: CardArtPickerProps) {
   const [query, setQuery] = useState(() => cardSearchName(account));
   const select = useSelectCardArt();
 
+  const save = async (cardId: string | null) => {
+    try {
+      await select.mutateAsync({ params: { path: { accountId: account.id } }, body: { cardId } });
+    } catch (error: unknown) {
+      toast.error(errorMessage(error));
+    }
+  };
+
   const choose = (cardId: string | null) => {
-    toast.promise(
-      select.mutateAsync({ params: { path: { accountId: account.id } }, body: { cardId } }),
-      {
-        loading: "Saving card…",
-        success: cardId === null ? `${account.name} now uses the default icon` : "Card updated",
-        error: (error: unknown) => errorMessage(error),
-      },
-    );
+    void save(cardId);
     onDone();
   };
 

@@ -1,6 +1,5 @@
 import { PlusIcon } from "lucide-react";
 import { useState } from "react";
-import { toast } from "sonner";
 
 import { BudgetForm } from "@/app/budgets/_components/budget-form";
 import { Button } from "@/components/ui/button";
@@ -12,7 +11,6 @@ import {
   DialogTitle,
   DialogTrigger,
 } from "@/components/ui/dialog";
-import { formatCategory } from "@/lib/format";
 import { useCreateBudget } from "@/lib/queries/budgets";
 
 export function AddBudgetDialog({ size = "sm" }: { size?: "sm" | "default" }) {
@@ -49,8 +47,7 @@ export function AddBudgetDialog({ size = "sm" }: { size?: "sm" | "default" }) {
             create.mutate(
               { body },
               {
-                onSuccess: (budget) => {
-                  toast.success(`${formatCategory(budget.category)} budget added`);
+                onSuccess: () => {
                   setOpen(false);
                 },
               },

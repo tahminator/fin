@@ -1,4 +1,4 @@
-import { toast } from "sonner";
+import { CheckIcon } from "lucide-react";
 
 import { FormError } from "@/components/form-error";
 import { TextField } from "@/components/text-field";
@@ -64,14 +64,7 @@ export function PlaidKeysForm({ plaid }: { plaid: PlaidKeyStatus }) {
           secret: formText(form, "secret"),
         };
 
-        save.mutate(
-          { body },
-          {
-            onSuccess: () => {
-              toast.success("Plaid keys saved");
-            },
-          },
-        );
+        save.mutate({ body });
       }}
     >
       <EnvironmentChoice defaultValue={plaid.environment ?? "sandbox"} />
@@ -98,7 +91,8 @@ export function PlaidKeysForm({ plaid }: { plaid: PlaidKeyStatus }) {
       {save.isError ? <FormError title="Couldn’t save Plaid keys" error={save.error} /> : null}
       <Button type="submit" disabled={save.isPending}>
         {save.isPending ? <Spinner /> : null}
-        {save.isPending ? "Checking with Plaid…" : "Save Plaid keys"}
+        {save.isSuccess ? <CheckIcon /> : null}
+        {save.isSuccess ? "Saved" : "Save Plaid keys"}
       </Button>
     </form>
   );

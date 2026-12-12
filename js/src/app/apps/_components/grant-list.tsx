@@ -54,11 +54,14 @@ function RevokeGrantButton({ grant }: { grant: OAuthGrant }) {
           <AlertDialogAction
             variant="destructive"
             onClick={() => {
-              toast.promise(revoke.mutateAsync({ params: { path: { grantId: grant.id } } }), {
-                loading: `Disconnecting ${grant.clientName}…`,
-                success: `${grant.clientName} disconnected`,
-                error: (error: unknown) => errorMessage(error),
-              });
+              revoke.mutate(
+                { params: { path: { grantId: grant.id } } },
+                {
+                  onError: (error) => {
+                    toast.error(errorMessage(error));
+                  },
+                },
+              );
             }}
           >
             Revoke

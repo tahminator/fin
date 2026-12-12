@@ -1,4 +1,4 @@
-import { toast } from "sonner";
+import { CheckIcon } from "lucide-react";
 
 import { FormError } from "@/components/form-error";
 import { TextField } from "@/components/text-field";
@@ -20,14 +20,7 @@ export function AlpacaKeysForm({ alpaca }: { alpaca: AlpacaKeyStatus }) {
         const form = new FormData(event.currentTarget);
         const body = { keyId: formText(form, "keyId"), secretKey: formText(form, "secretKey") };
 
-        save.mutate(
-          { body },
-          {
-            onSuccess: () => {
-              toast.success("Alpaca keys saved");
-            },
-          },
-        );
+        save.mutate({ body });
       }}
     >
       <TextField label="Key ID" name="keyId" required autoComplete="off" spellCheck={false} />
@@ -46,7 +39,8 @@ export function AlpacaKeysForm({ alpaca }: { alpaca: AlpacaKeyStatus }) {
       {save.isError ? <FormError title="Couldn’t save Alpaca keys" error={save.error} /> : null}
       <Button type="submit" disabled={save.isPending}>
         {save.isPending ? <Spinner /> : null}
-        {save.isPending ? "Checking with Alpaca…" : "Save Alpaca keys"}
+        {save.isSuccess ? <CheckIcon /> : null}
+        {save.isSuccess ? "Saved" : "Save Alpaca keys"}
       </Button>
     </form>
   );

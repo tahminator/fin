@@ -47,11 +47,14 @@ export function DeleteUserButton({ user }: { user: AllowedUser }) {
           <AlertDialogAction
             variant="destructive"
             onClick={() => {
-              toast.promise(remove.mutateAsync({ params: { path: { userId: user.id } } }), {
-                loading: `Removing ${user.email}…`,
-                success: `${user.email} removed`,
-                error: (error: unknown) => errorMessage(error),
-              });
+              remove.mutate(
+                { params: { path: { userId: user.id } } },
+                {
+                  onError: (error) => {
+                    toast.error(errorMessage(error));
+                  },
+                },
+              );
             }}
           >
             Remove

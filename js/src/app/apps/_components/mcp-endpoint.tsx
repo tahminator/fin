@@ -1,11 +1,12 @@
-import { CopyIcon } from "lucide-react";
+import { CheckIcon, CopyIcon } from "lucide-react";
 
 import { ListRow, ListSection } from "@/components/list-section";
 import { Button } from "@/components/ui/button";
-import { copyToClipboard } from "@/lib/clipboard";
+import { useCopy } from "@/lib/hooks/use-copy";
 
 export function McpEndpoint() {
   const endpoint = `${globalThis.location.origin}/mcp`;
+  const clipboard = useCopy(endpoint, "Couldn’t copy. Select the URL instead.");
 
   return (
     <ListSection
@@ -27,10 +28,10 @@ export function McpEndpoint() {
           variant="ghost"
           aria-label="Copy MCP server URL"
           onClick={() => {
-            void copyToClipboard(endpoint, "Couldn’t copy. Select the URL instead.");
+            void clipboard.copy();
           }}
         >
-          <CopyIcon />
+          {clipboard.copied ? <CheckIcon /> : <CopyIcon />}
         </Button>
       </ListRow>
     </ListSection>

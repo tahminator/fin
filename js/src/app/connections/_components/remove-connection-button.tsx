@@ -50,11 +50,14 @@ export function RemoveConnectionButton({ connectionId, name }: RemoveConnectionB
           <AlertDialogAction
             variant="destructive"
             onClick={() => {
-              toast.promise(remove.mutateAsync({ params: { path: { connectionId } } }), {
-                loading: `Removing ${name}…`,
-                success: `${name} removed`,
-                error: (error: unknown) => errorMessage(error),
-              });
+              remove.mutate(
+                { params: { path: { connectionId } } },
+                {
+                  onError: (error) => {
+                    toast.error(errorMessage(error));
+                  },
+                },
+              );
             }}
           >
             Remove

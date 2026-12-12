@@ -1,6 +1,5 @@
 import { useState } from "react";
 import type { ReactNode } from "react";
-import { toast } from "sonner";
 
 import { BudgetForm } from "@/app/budgets/_components/budget-form";
 import { DeleteBudgetButton } from "@/app/budgets/_components/delete-budget-button";
@@ -65,8 +64,7 @@ export function EditBudgetDialog({ budget, children }: EditBudgetDialogProps) {
             update.mutate(
               { params: { path: { budgetId: budget.id } }, body },
               {
-                onSuccess: (saved) => {
-                  toast.success(`${formatCategory(saved.category)} budget updated`);
+                onSuccess: () => {
                   setOpen(false);
                 },
               },

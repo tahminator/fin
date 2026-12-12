@@ -71,6 +71,14 @@ export function formatCategory(category: string | null): string {
   return `${words.charAt(0).toUpperCase()}${words.slice(1)}`;
 }
 
+export const uncategorized = "UNCATEGORIZED";
+
+export function formatSpendingCategory(category: string | null): string {
+  return category === null || category === uncategorized
+    ? "Uncategorized"
+    : formatCategory(category);
+}
+
 export function formatPeriod(period: BudgetPeriod): string {
   return period === "monthly" ? "Monthly" : "Weekly";
 }

@@ -11,6 +11,8 @@ type TransactionFilter struct {
 	AccountID           *uuid.UUID
 	ExcludeAccountID    []uuid.UUID
 	ExcludeAccountTypes []domain.AccountType
+	Category            *string
+	Uncategorized       bool
 }
 
 type TransactionRepository interface {

@@ -22,6 +22,10 @@ export type CurrencyBalance = Schemas["CurrencyBalance"];
 
 export type CurrencyCashFlow = Schemas["CurrencyCashFlow"];
 
+export type CurrencyCategorySpending = Schemas["CurrencyCategorySpending"];
+
+export type CategoryTotal = Schemas["CategoryTotal"];
+
 export type Connection = Schemas["Connection"];
 
 export type ConnectionStatus = Connection["status"];

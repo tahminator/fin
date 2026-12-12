@@ -72,10 +72,10 @@ func newCashFlow(flows []domain.DailyCashFlow) CashFlow {
 	return CashFlow{Currencies: currencies}
 }
 
-type CashFlowInput struct {
+type SummaryWindowInput struct {
 	Days               int                  `query:"days" minimum:"1" maximum:"365" default:"30" doc:"Number of days, ending today"`
-	ExcludeAccountID   []string             `query:"excludeAccountId,explode" format:"uuid" doc:"Account IDs to exclude from cash flow"`
-	ExcludeAccountType []domain.AccountType `query:"excludeAccountType,explode" enum:"depository,credit,loan,investment,other" doc:"Account types to exclude from cash flow"`
+	ExcludeAccountID   []string             `query:"excludeAccountId,explode" format:"uuid" doc:"Account IDs to exclude"`
+	ExcludeAccountType []domain.AccountType `query:"excludeAccountType,explode" enum:"depository,credit,loan,investment,other" doc:"Account types to exclude"`
 }
 
 func parseExcludeAccountIDs(raw []string) ([]uuid.UUID, error) {
@@ -95,6 +95,39 @@ func parseExcludeAccountIDs(raw []string) ([]uuid.UUID, error) {
 
 type CashFlowOutput struct {
 	Body CashFlow
+}
+
+type CategoryTotal struct {
+	Category *string `json:"category" doc:"Plaid primary category, or null for uncategorized transactions"`
+	Spent    string  `json:"spent" doc:"Decimal string; net money spent, as a positive amount"`
+}
+
+type CurrencyCategorySpending struct {
+	Currency   string          `json:"currency"`
+	Categories []CategoryTotal `json:"categories" nullable:"false" doc:"Largest spending first"`
+}
+
+type CategorySpending struct {
+	Currencies []CurrencyCategorySpending `json:"currencies" nullable:"false"`
+}
+
+func newCategorySpending(rows []domain.CategorySpending) CategorySpending {
+	currencies := []CurrencyCategorySpending{}
+
+	for _, row := range rows {
+		if len(currencies) == 0 || currencies[len(currencies)-1].Currency != row.Currency {
+			currencies = append(currencies, CurrencyCategorySpending{Currency: row.Currency, Categories: []CategoryTotal{}})
+		}
+
+		current := &currencies[len(currencies)-1]
+		current.Categories = append(current.Categories, CategoryTotal{Category: row.Category, Spent: row.Spent})
+	}
+
+	return CategorySpending{Currencies: currencies}
+}
+
+type CategorySpendingOutput struct {
+	Body CategorySpending
 }
 
 type SummaryHandler struct {
@@ -123,6 +156,15 @@ func (h *SummaryHandler) Register(api huma.API) {
 		Tags:        []string{"summary"},
 		Security:    cookieAuth,
 	}, h.cashFlow)
+
+	huma.Register(api, huma.Operation{
+		OperationID: "get-category-spending",
+		Method:      http.MethodGet,
+		Path:        "/summary/categories",
+		Summary:     "Per-currency net spending by category, excluding income, transfers and loans",
+		Tags:        []string{"summary"},
+		Security:    cookieAuth,
+	}, h.categories)
 }
 
 func (h *SummaryHandler) get(ctx context.Context, input *SummaryInput) (*SummaryOutput, error) {
@@ -150,7 +192,7 @@ func (h *SummaryHandler) get(ctx context.Context, input *SummaryInput) (*Summary
 	}}, nil
 }
 
-func (h *SummaryHandler) cashFlow(ctx context.Context, input *CashFlowInput) (*CashFlowOutput, error) {
+func (h *SummaryHandler) cashFlow(ctx context.Context, input *SummaryWindowInput) (*CashFlowOutput, error) {
 	excludeAccountIDs, err := parseExcludeAccountIDs(input.ExcludeAccountID)
 	if err != nil {
 		return nil, err
@@ -162,4 +204,18 @@ func (h *SummaryHandler) cashFlow(ctx context.Context, input *CashFlowInput) (*C
 	}
 
 	return &CashFlowOutput{Body: newCashFlow(flows)}, nil
+}
+
+func (h *SummaryHandler) categories(ctx context.Context, input *SummaryWindowInput) (*CategorySpendingOutput, error) {
+	excludeAccountIDs, err := parseExcludeAccountIDs(input.ExcludeAccountID)
+	if err != nil {
+		return nil, err
+	}
+
+	rows, err := h.summary.SpendingByCategory(ctx, UserFrom(ctx).ID, input.Days, excludeAccountIDs, input.ExcludeAccountType)
+	if err != nil {
+		return nil, problem(ctx, err)
+	}
+
+	return &CategorySpendingOutput{Body: newCategorySpending(rows)}, nil
 }

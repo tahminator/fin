@@ -260,3 +260,51 @@ func TestCashFlowRejectsInvalidExcludeAccountID(t *testing.T) {
 		t.Errorf("status = %d, want %d; body %s", rec.Code, http.StatusUnprocessableEntity, rec.Body.String())
 	}
 }
+
+func TestCategorySpendingGroupsByCurrency(t *testing.T) {
+	user := newUser()
+
+	var gotDays int
+
+	summary := &fakeSummary{
+		spending: func(_ context.Context, userID uuid.UUID, days int, _ []uuid.UUID, _ []domain.AccountType) ([]domain.CategorySpending, error) {
+			if userID != user.ID {
+				t.Errorf("userID = %s, want %s", userID, user.ID)
+			}
+
+			gotDays = days
+
+			return []domain.CategorySpending{
+				{Currency: "CAD", Category: new("TRAVEL"), Spent: "80.0000"},
+				{Currency: "USD", Category: new("FOOD_AND_DRINK"), Spent: "120.5000"},
+				{Currency: "USD", Category: nil, Spent: "9.9900"},
+			}, nil
+		},
+	}
+	api := newAPI(t, user, handler.NewSummaryHandler(summary))
+
+	rec := api.Get("/api/summary/categories")
+
+	if rec.Code != http.StatusOK {
+		t.Fatalf("status = %d, want %d; body %s", rec.Code, http.StatusOK, rec.Body.String())
+	}
+
+	if gotDays != 30 {
+		t.Errorf("days = %d, want 30", gotDays)
+	}
+
+	got := decode[handler.CategorySpending](t, rec)
+	want := handler.CategorySpending{Currencies: []handler.CurrencyCategorySpending{
+		{Currency: "CAD", Categories: []handler.CategoryTotal{
+			{Category: new("TRAVEL"), Spent: "80.0000"},
+		}},
+		{Currency: "USD", Categories: []handler.CategoryTotal{
+			{Category: new("FOOD_AND_DRINK"), Spent: "120.5000"},
+			{Category: nil, Spent: "9.9900"},
+		}},
+	}}
+
+	if !reflect.DeepEqual(got, want) {
+		t.Errorf("category spending = %+v, want %+v", got, want)
+	}
+}

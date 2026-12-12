@@ -11,4 +11,5 @@ type SummaryRepository interface {
 	Balances(ctx context.Context, userID uuid.UUID, excludeAccountIDs []uuid.UUID, excludeAccountTypes []domain.AccountType) ([]domain.CurrencyBalance, error)
 	Counts(ctx context.Context, userID uuid.UUID) (domain.SummaryCounts, error)
 	CashFlow(ctx context.Context, userID uuid.UUID, days int, excludeAccountIDs []uuid.UUID, excludeAccountTypes []domain.AccountType) ([]domain.DailyCashFlow, error)
+	SpendingByCategory(ctx context.Context, userID uuid.UUID, days int, excludeAccountIDs []uuid.UUID, excludeAccountTypes []domain.AccountType) ([]domain.CategorySpending, error)
 }

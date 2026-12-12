@@ -119,3 +119,35 @@ func (r *SummaryRepository) CashFlow(ctx context.Context, userID uuid.UUID, days
 
 	return flows, nil
 }
+
+const summarySpendingByCategory = `
+SELECT
+    COALESCE(t.currency, 'XXX') AS currency,
+    t.category,
+    (-SUM(t.amount))::text      AS spent
+FROM transactions AS t
+JOIN accounts AS a ON a.id = t.account_id
+WHERE t.user_id = $1
+  AND t.posted_on > current_date - $2::int
+  AND t.posted_on <= current_date
+  AND t.account_id <> ALL(COALESCE($3::uuid[], '{}'))
+  AND a.type <> ALL($4::text[])
+  AND (t.category IS NULL OR t.category NOT IN ('INCOME', 'TRANSFER_IN', 'TRANSFER_OUT', 'LOAN_PAYMENTS', 'LOAN_DISBURSEMENTS'))
+GROUP BY COALESCE(t.currency, 'XXX'), t.category
+HAVING SUM(t.amount) < 0
+ORDER BY COALESCE(t.currency, 'XXX'), SUM(t.amount), t.category NULLS LAST;
+`
+
+func (r *SummaryRepository) SpendingByCategory(ctx context.Context, userID uuid.UUID, days int, excludeAccountIDs []uuid.UUID, excludeAccountTypes []domain.AccountType) ([]domain.CategorySpending, error) {
+	rows, err := r.pool.Query(ctx, summarySpendingByCategory, userID, days, excludeAccountIDs, accountTypeStrings(excludeAccountTypes))
+	if err != nil {
+		return nil, fmt.Errorf("query spending by category: %w", err)
+	}
+
+	spending, err := pgx.CollectRows(rows, pgx.RowToStructByName[domain.CategorySpending])
+	if err != nil {
+		return nil, fmt.Errorf("collect spending by category: %w", err)
+	}
+
+	return spending, nil
+}

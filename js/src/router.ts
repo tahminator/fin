@@ -5,7 +5,7 @@ import { AuthenticatedLayout } from "@/app/_components/authenticated-layout";
 import { RootLayout } from "@/app/_components/root-layout";
 import { ConnectionsPage } from "@/app/connections/connections.Page";
 import { OAuthReturnPage } from "@/app/connections/oauth.Page";
-import { HomePage } from "@/app/home.Page";
+import { homeRoute } from "@/app/home-route";
 import { investmentsRoute } from "@/app/investments/investments-route";
 import { LoginPage } from "@/app/login.Page";
 import { transactionsRoute } from "@/app/transactions/transactions-route";
@@ -40,7 +40,7 @@ export const router = createMemoryRouter(
         {
           Component: AuthenticatedLayout,
           children: [
-            { index: true, Component: HomePage },
+            homeRoute,
             { path: "/connections", Component: ConnectionsPage },
             { path: "/connections/oauth", Component: OAuthReturnPage },
             transactionsRoute,

@@ -1,4 +1,4 @@
-import { Link } from "react-router";
+import { Link, Outlet } from "react-router";
 
 import { AccountsOverview } from "@/app/_components/home/accounts-overview";
 import { AdminLink } from "@/app/_components/home/admin-link";
@@ -50,6 +50,7 @@ export function HomePage() {
       <PageHeader title="Home" />
       <HomeContent />
       <AdminLink />
+      <Outlet />
     </>
   );
 }

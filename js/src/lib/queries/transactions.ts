@@ -21,6 +21,22 @@ export function useTransactions(accountId: string | undefined, excludeAccountId:
   );
 }
 
+export function useCategoryTransactions(category: string, excludeAccountId: string[]) {
+  const excludeAccountType: "investment"[] = ["investment"];
+
+  return $api.useInfiniteQuery(
+    "get",
+    "/api/transactions",
+    { params: { query: { pageSize, category, excludeAccountId, excludeAccountType } } },
+    {
+      pageParamName: "page",
+      initialPageParam: 1,
+      getNextPageParam: nextPage,
+      select: (data) => flattenPages(data),
+    },
+  );
+}
+
 export function useTransaction(transactionId: string) {
   return $api.useQuery("get", "/api/transactions/{transactionId}", {
     params: { path: { transactionId } },

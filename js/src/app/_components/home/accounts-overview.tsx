@@ -3,6 +3,7 @@ import { useState } from "react";
 import { AccountList } from "@/app/_components/home/account-list";
 import { BalanceSummary } from "@/app/_components/home/balance-summary";
 import { CashFlowSection } from "@/app/_components/home/cash-flow-section";
+import { CategorySpendingSection } from "@/app/_components/home/category-spending-section";
 import { ErrorState } from "@/components/error-state";
 import { LoadingState } from "@/components/loading-state";
 import { useCashSummary } from "@/lib/queries/summary";
@@ -36,6 +37,7 @@ export function AccountsOverview({
     <>
       <BalanceSummary summary={summary.data} />
       <CashFlowSection excludeAccountId={hiddenAccountIds} />
+      <CategorySpendingSection excludeAccountId={hiddenAccountIds} />
       <AccountList
         accounts={accounts}
         hiddenAccountIds={hiddenAccountIds}

@@ -6,21 +6,12 @@ import { TransactionsFilter } from "@/app/transactions/_components/transactions-
 import { EmptyState } from "@/components/empty-state";
 import { PageHeader } from "@/components/page-header";
 import { Button } from "@/components/ui/button";
+import { hideSearchParams } from "@/lib/search-params";
 
 const transactionsSearchSchema = z.object({
   accountId: z.uuid().optional(),
   hide: z.array(z.uuid()).default([]),
 });
-
-function hideSearchParams(hide: string[]): URLSearchParams {
-  const params = new URLSearchParams();
-
-  for (const accountId of hide) {
-    params.append("hide", accountId);
-  }
-
-  return params;
-}
 
 export function TransactionsPage() {
   const [searchParams] = useSearchParams();

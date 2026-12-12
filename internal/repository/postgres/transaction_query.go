@@ -198,7 +198,7 @@ WHERE t.user_id = $1
   AND t.posted_on >= $2::date
   AND t.posted_on <= $3::date
   AND NOT t.pending
-  AND (t.category IS NULL OR t.category NOT IN ('TRANSFER_IN', 'TRANSFER_OUT'))
+  AND (t.category IS NULL OR t.category NOT IN ('TRANSFER_IN', 'TRANSFER_OUT', 'LOAN_PAYMENTS'))
 ORDER BY merchant, t.posted_on
 LIMIT $4;
 `

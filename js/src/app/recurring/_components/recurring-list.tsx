@@ -1,29 +1,17 @@
 import { ListRow, ListSection } from "@/components/list-section";
 import { RecurringRow } from "@/components/recurring-row";
 import { Skeleton } from "@/components/ui/skeleton";
-import { formatMoney } from "@/lib/format";
-import { monthlyTotals, recurringCurrency } from "@/lib/recurring";
+import { recurringKey } from "@/lib/recurring";
 import type { RecurringSeries } from "@/lib/types/api";
-
-function monthlyFooter(items: RecurringSeries[]): string {
-  return monthlyTotals(items)
-    .map((total) => `About ${formatMoney(total.amount, recurringCurrency(total))} a month`)
-    .join(" · ");
-}
 
 interface RecurringGroupProps {
   title: string;
   items: RecurringSeries[];
+  now: number;
   lapsed?: boolean;
-  showMonthly?: boolean;
 }
 
-export function RecurringGroup({
-  title,
-  items,
-  lapsed = false,
-  showMonthly = false,
-}: RecurringGroupProps) {
+export function RecurringGroup({ title, items, now, lapsed = false }: RecurringGroupProps) {
   if (items.length === 0) {
     return null;
   }
@@ -32,14 +20,10 @@ export function RecurringGroup({
     <ListSection
       header={title}
       label={title}
-      footer={showMonthly ? monthlyFooter(items) : undefined}
+      footer={lapsed ? "No payment showed up within two weeks of the expected date." : undefined}
     >
       {items.map((series) => (
-        <RecurringRow
-          key={`${series.direction}:${series.currency}:${series.merchant}`}
-          series={series}
-          lapsed={lapsed}
-        />
+        <RecurringRow key={recurringKey(series)} series={series} now={now} lapsed={lapsed} />
       ))}
     </ListSection>
   );

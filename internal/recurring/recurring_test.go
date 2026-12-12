@@ -85,3 +85,67 @@ func TestDetectRecurringSortsSoonestFirst(t *testing.T) {
 		t.Errorf("direction = %q, want outflow", found[0].Direction)
 	}
 }
+
+func TestDetectRecurringSplitsTwoSubscriptionsAtOneMerchant(t *testing.T) {
+	monthly := func(d time.Time) time.Time { return d.AddDate(0, 1, 0) }
+	first := recurringCandidates("Contabo GmbH", "-7.35", time.Date(2026, 1, 9, 0, 0, 0, 0, time.UTC), monthly, 6)
+	second := recurringCandidates("Contabo GmbH", "-6.75", time.Date(2026, 2, 21, 0, 0, 0, 0, time.UTC), monthly, 6)
+
+	found := Detect(append(first, second...), 3)
+
+	if len(found) != 2 {
+		t.Fatalf("found = %+v, want two monthly series", found)
+	}
+
+	for _, series := range found {
+		if series.Cadence != domain.RecurringCadenceMonthly || series.Occurrences != 6 {
+			t.Errorf("series = %+v, want monthly with 6 payments", series)
+		}
+	}
+}
+
+func TestDetectRecurringIgnoresOneOffChargesAtTheSameMerchant(t *testing.T) {
+	candidates := recurringCandidates("Cloudflare", "-0.63", time.Date(2026, 3, 15, 0, 0, 0, 0, time.UTC), func(d time.Time) time.Time { return d.AddDate(0, 1, 0) }, 6)
+	candidates = append(candidates,
+		repository.RecurringCandidate{Merchant: "Cloudflare", Amount: "-50.00", Currency: "USD", PostedOn: time.Date(2026, 6, 20, 0, 0, 0, 0, time.UTC)},
+		repository.RecurringCandidate{Merchant: "Cloudflare", Amount: "-14.20", Currency: "USD", PostedOn: time.Date(2026, 7, 20, 0, 0, 0, 0, time.UTC)},
+	)
+
+	found := Detect(candidates, 3)
+
+	if len(found) != 1 || found[0].TypicalAmount != "-0.63" || found[0].Occurrences != 6 {
+		t.Errorf("found = %+v, want one series of 6 payments of -0.63", found)
+	}
+}
+
+func TestDetectRecurringIgnoresFrequentPurchases(t *testing.T) {
+	start := time.Date(2026, 11, 2, 0, 0, 0, 0, time.UTC)
+
+	var fares []repository.RecurringCandidate
+
+	for day := range 23 {
+		if day%7 == 5 || day%7 == 6 {
+			continue
+		}
+
+		for range 2 {
+			fares = append(fares, repository.RecurringCandidate{Merchant: "MTA", Amount: "-3.00", Currency: "USD", PostedOn: start.AddDate(0, 0, day)})
+		}
+	}
+
+	if found := Detect(fares, 3); len(found) != 0 {
+		t.Errorf("found = %+v, want nothing for daily fares", found)
+	}
+}
+
+func TestDetectRecurringDropsASeriesThatWasReplaced(t *testing.T) {
+	monthly := func(d time.Time) time.Time { return d.AddDate(0, 1, 0) }
+	old := recurringCandidates("Gym", "-40.00", time.Date(2026, 1, 1, 0, 0, 0, 0, time.UTC), monthly, 4)
+	current := recurringCandidates("Gym", "-45.00", time.Date(2026, 6, 15, 0, 0, 0, 0, time.UTC), monthly, 4)
+
+	found := Detect(append(old, current...), 3)
+
+	if len(found) != 1 || found[0].TypicalAmount != "-45.00" {
+		t.Errorf("found = %+v, want only the current -45.00 series", found)
+	}
+}

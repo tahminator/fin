@@ -1,6 +1,6 @@
 import { ListRow, ListRowLabel } from "@/components/list-section";
-import { formatMoney, formatShortDate, formatSignedMoney } from "@/lib/format";
-import { formatCadence, recurringCurrency } from "@/lib/recurring";
+import { formatMoney, formatSignedMoney } from "@/lib/format";
+import { recurringCurrency, recurringSubtitle } from "@/lib/recurring";
 import type { RecurringSeries } from "@/lib/types/api";
 
 function amountLabel(series: RecurringSeries): string {
@@ -13,17 +13,16 @@ function amountLabel(series: RecurringSeries): string {
   return formatMoney(series.typicalAmount.replace(/^-/u, ""), currency);
 }
 
-export function RecurringRow({ series, lapsed }: { series: RecurringSeries; lapsed: boolean }) {
-  const when = lapsed
-    ? `last ${formatShortDate(series.lastSeen)}`
-    : `next ${formatShortDate(series.nextExpected)}`;
+interface RecurringRowProps {
+  series: RecurringSeries;
+  now: number;
+  lapsed?: boolean;
+}
 
+export function RecurringRow({ series, now, lapsed = false }: RecurringRowProps) {
   return (
     <ListRow className="not-first:before:left-4">
-      <ListRowLabel
-        title={series.merchant}
-        subtitle={`${formatCadence(series.cadence)} · ${when}`}
-      />
+      <ListRowLabel title={series.merchant} subtitle={recurringSubtitle(series, now, lapsed)} />
       <p className="shrink-0 type-body tabular-nums">{amountLabel(series)}</p>
     </ListRow>
   );

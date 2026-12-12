@@ -62,8 +62,4 @@ export type BudgetCategory = NonNullable<Budget["category"]>;
 
 export type BudgetPeriod = Budget["period"];
 
-export type ReauthNotification = Schemas["ReauthNotification"];
-
-export type BudgetNotification = Schemas["BudgetNotification"];
-
 export type PushSubscriptionBody = Schemas["PutPushSubscriptionBody"];

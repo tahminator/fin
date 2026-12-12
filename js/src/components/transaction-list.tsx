@@ -28,19 +28,19 @@ function groupByDay(transactions: Transaction[]): DayGroup[] {
   return groups;
 }
 
-function TransactionRow({
-  transaction,
-  accountsById,
-}: {
+interface TransactionRowProps {
   transaction: Transaction;
   accountsById: ReadonlyMap<string, Account>;
-}) {
+  basePath: string;
+}
+
+function TransactionRow({ transaction, accountsById, basePath }: TransactionRowProps) {
   const account = accountsById.get(transaction.accountId);
 
   return (
     <ListRow className="p-0">
       <Link
-        to={`/transactions/${transaction.id}`}
+        to={`${basePath}/${transaction.id}`}
         state={{ title: transaction.merchantName ?? transaction.name }}
         preventScrollReset
         className="flex min-h-13 w-full items-center gap-3 px-4 py-2 active:bg-fill"
@@ -68,6 +68,7 @@ function TransactionRow({
 interface TransactionListProps {
   transactions: Transaction[];
   accountsById: ReadonlyMap<string, Account>;
+  basePath: string;
   hasMore: boolean;
   loadingMore: boolean;
   onLoadMore: () => Promise<unknown>;
@@ -76,6 +77,7 @@ interface TransactionListProps {
 export function TransactionList({
   transactions,
   accountsById,
+  basePath,
   hasMore,
   loadingMore,
   onLoadMore,
@@ -89,6 +91,7 @@ export function TransactionList({
               key={transaction.id}
               transaction={transaction}
               accountsById={accountsById}
+              basePath={basePath}
             />
           ))}
         </ListSection>

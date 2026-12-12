@@ -7,7 +7,7 @@ import {
 } from "lucide-react";
 import { ViewTransition } from "react";
 import type { ReactNode } from "react";
-import { NavLink } from "react-router";
+import { NavLink, useMatch } from "react-router";
 
 import { Badge } from "@/components/ui/badge";
 import { useNotifications } from "@/lib/queries/notifications";
@@ -36,6 +36,8 @@ interface TabItemProps {
 }
 
 function TabItem({ to, label, icon, badge }: TabItemProps) {
+  const homeDetail = useMatch("/categories/*") !== null && to === "/";
+
   return (
     <NavLink
       to={to}
@@ -44,13 +46,13 @@ function TabItem({ to, label, icon, badge }: TabItemProps) {
       className={({ isActive }) =>
         cn(
           "relative isolate flex min-h-13.5 flex-1 items-center justify-center rounded-full transition-[color,transform] duration-150 outline-none focus-visible:ring-4 focus-visible:ring-ring/35 active:scale-[0.94] motion-reduce:transition-none motion-reduce:active:scale-100",
-          isActive ? "text-primary" : "text-foreground",
+          isActive || homeDetail ? "text-primary" : "text-foreground",
         )
       }
     >
       {({ isActive }) => (
         <>
-          {isActive ? (
+          {isActive || homeDetail ? (
             <ViewTransition name="tab-indicator" share="tab-indicator">
               <span aria-hidden="true" className="absolute inset-0 -z-10 rounded-full bg-fill" />
             </ViewTransition>

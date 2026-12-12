@@ -68,6 +68,7 @@ type ListTransactionsInput struct {
 	AccountID          string               `query:"accountId" format:"uuid" doc:"Only transactions of this account"`
 	ExcludeAccountID   []string             `query:"excludeAccountId,explode" format:"uuid" doc:"Exclude transactions of these accounts"`
 	ExcludeAccountType []domain.AccountType `query:"excludeAccountType,explode" enum:"depository,credit,loan,investment,other" doc:"Exclude transactions of accounts of these types"`
+	Category           string               `query:"category" pattern:"^[A-Z_]+$" doc:"Only transactions with this Plaid primary category; UNCATEGORIZED for those without one"`
 }
 
 type TransactionHandler struct {
@@ -119,6 +120,14 @@ func (h *TransactionHandler) get(ctx context.Context, input *GetTransactionInput
 
 func (h *TransactionHandler) list(ctx context.Context, input *ListTransactionsInput) (*PageOutput[Transaction], error) {
 	filter := repository.TransactionFilter{ExcludeAccountTypes: input.ExcludeAccountType}
+
+	switch input.Category {
+	case "":
+	case domain.UncategorizedSpending:
+		filter.Uncategorized = true
+	default:
+		filter.Category = &input.Category
+	}
 
 	if input.AccountID != "" {
 		accountID, err := uuid.Parse(input.AccountID)

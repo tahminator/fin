@@ -1,0 +1,42 @@
+import { Outlet, useParams, useSearchParams } from "react-router";
+import { z } from "zod";
+
+import { CategoryTotals } from "@/app/categories/_components/category-totals";
+import { CategoryTransactions } from "@/app/categories/_components/category-transactions";
+import { DetailPanel } from "@/components/detail-panel";
+import { EmptyState } from "@/components/empty-state";
+import { formatSpendingCategory } from "@/lib/format";
+import { useDetailTitle } from "@/lib/hooks/use-detail-title";
+
+const categorySchema = z.object({
+  category: z.string().regex(/^[A-Z_]+$/u),
+  hide: z.array(z.uuid()).default([]),
+});
+
+export function CategoryPage() {
+  const params = useParams();
+  const [searchParams] = useSearchParams();
+  const search = categorySchema.safeParse({
+    category: params["category"],
+    hide: searchParams.getAll("hide"),
+  });
+  const title = useDetailTitle(
+    search.success ? formatSpendingCategory(search.data.category) : "Category",
+  );
+
+  return (
+    <>
+      <DetailPanel title={title} backLabel="Home" backTo="/">
+        {search.success ? (
+          <>
+            <CategoryTotals category={search.data.category} hide={search.data.hide} />
+            <CategoryTransactions category={search.data.category} hide={search.data.hide} />
+          </>
+        ) : (
+          <EmptyState title="Unknown category" />
+        )}
+      </DetailPanel>
+      <Outlet />
+    </>
+  );
+}

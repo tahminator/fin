@@ -1,7 +1,7 @@
-import { TransactionList } from "@/app/transactions/_components/transaction-list";
 import { EmptyState } from "@/components/empty-state";
 import { ErrorState } from "@/components/error-state";
 import { LoadingState } from "@/components/loading-state";
+import { TransactionList } from "@/components/transaction-list";
 import { useAllCashAccounts } from "@/lib/queries/accounts";
 import { useTransactions } from "@/lib/queries/transactions";
 
@@ -32,6 +32,7 @@ export function TransactionResults({
     <TransactionList
       transactions={transactions.data}
       accountsById={accountsById}
+      basePath="/transactions"
       hasMore={transactions.hasNextPage}
       loadingMore={transactions.isFetchingNextPage}
       onLoadMore={transactions.fetchNextPage}

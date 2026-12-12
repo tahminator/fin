@@ -3,6 +3,7 @@ package handler_test
 import (
 	"context"
 	"net/http"
+	"reflect"
 	"slices"
 	"testing"
 	"time"
@@ -216,5 +217,47 @@ func TestListTransactionsRejectsInvalidExcludeAccountID(t *testing.T) {
 
 	if rec.Code != http.StatusUnprocessableEntity {
 		t.Errorf("status = %d, want %d; body %s", rec.Code, http.StatusUnprocessableEntity, rec.Body.String())
+	}
+}
+
+func TestListTransactionsCategoryFilter(t *testing.T) {
+	tests := []struct {
+		name          string
+		query         string
+		category      *string
+		uncategorized bool
+	}{
+		{name: "no category lists every category", query: ""},
+		{name: "category narrows to one category", query: "?category=FOOD_AND_DRINK", category: new("FOOD_AND_DRINK")},
+		{name: "uncategorized narrows to transactions without a category", query: "?category=UNCATEGORIZED", uncategorized: true},
+	}
+
+	for _, tc := range tests {
+		t.Run(tc.name, func(t *testing.T) {
+			var gotFilter repository.TransactionFilter
+
+			transactions := &fakeTransactions{
+				listByUser: func(_ context.Context, _ uuid.UUID, filter repository.TransactionFilter, _, _ int) ([]domain.Transaction, int, error) {
+					gotFilter = filter
+
+					return nil, 0, nil
+				},
+			}
+			api := newAPI(t, newUser(), handler.NewTransactionHandler(transactions))
+
+			rec := api.Get("/api/transactions" + tc.query)
+
+			if rec.Code != http.StatusOK {
+				t.Fatalf("status = %d, want %d; body %s", rec.Code, http.StatusOK, rec.Body.String())
+			}
+
+			if !reflect.DeepEqual(gotFilter.Category, tc.category) {
+				t.Errorf("filter category = %v, want %v", gotFilter.Category, tc.category)
+			}
+
+			if gotFilter.Uncategorized != tc.uncategorized {
+				t.Errorf("filter uncategorized = %t, want %t", gotFilter.Uncategorized, tc.uncategorized)
+			}
+		})
 	}
 }

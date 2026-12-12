@@ -77,6 +77,8 @@ WHERE t.user_id = $1
   AND ($2::uuid IS NULL OR t.account_id = $2)
   AND ($5::uuid[] IS NULL OR t.account_id <> ALL($5::uuid[]))
   AND a.type <> ALL($6::text[])
+  AND ($7::text IS NULL OR t.category = $7)
+  AND (NOT $8::bool OR t.category IS NULL)
 ORDER BY t.posted_on DESC, t.id DESC
 LIMIT $3
 OFFSET $4;
@@ -89,7 +91,9 @@ JOIN accounts AS a ON a.id = t.account_id
 WHERE t.user_id = $1
   AND ($2::uuid IS NULL OR t.account_id = $2)
   AND ($3::uuid[] IS NULL OR t.account_id <> ALL($3::uuid[]))
-  AND a.type <> ALL($4::text[]);
+  AND a.type <> ALL($4::text[])
+  AND ($5::text IS NULL OR t.category = $5)
+  AND (NOT $6::bool OR t.category IS NULL);
 `
 
 func (r *TransactionRepository) ListByUser(
@@ -98,7 +102,9 @@ func (r *TransactionRepository) ListByUser(
 	filter repository.TransactionFilter,
 	limit, offset int,
 ) ([]domain.Transaction, int, error) {
-	rows, err := r.pool.Query(ctx, listTransactionsByUser, userID, filter.AccountID, limit, offset, filter.ExcludeAccountID, accountTypeStrings(filter.ExcludeAccountTypes))
+	excludeAccountTypes := accountTypeStrings(filter.ExcludeAccountTypes)
+
+	rows, err := r.pool.Query(ctx, listTransactionsByUser, userID, filter.AccountID, limit, offset, filter.ExcludeAccountID, excludeAccountTypes, filter.Category, filter.Uncategorized)
 	if err != nil {
 		return nil, 0, fmt.Errorf("query transactions: %w", err)
 	}
@@ -108,7 +114,7 @@ func (r *TransactionRepository) ListByUser(
 		return nil, 0, fmt.Errorf("collect transactions: %w", err)
 	}
 
-	total, err := count(ctx, r.pool, countTransactionsByUser, userID, filter.AccountID, filter.ExcludeAccountID, accountTypeStrings(filter.ExcludeAccountTypes))
+	total, err := count(ctx, r.pool, countTransactionsByUser, userID, filter.AccountID, filter.ExcludeAccountID, excludeAccountTypes, filter.Category, filter.Uncategorized)
 	if err != nil {
 		return nil, 0, err
 	}

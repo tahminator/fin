@@ -20,3 +20,11 @@ type DailyCashFlow struct {
 	In       string    `db:"money_in"`
 	Out      string    `db:"money_out"`
 }
+
+const UncategorizedSpending = "UNCATEGORIZED"
+
+type CategorySpending struct {
+	Currency string  `db:"currency"`
+	Category *string `db:"category"`
+	Spent    string  `db:"spent"`
+}

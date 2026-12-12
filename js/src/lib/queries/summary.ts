@@ -30,3 +30,12 @@ export function useCashFlow(excludeAccountId: string[] = []) {
     { placeholderData: keepPreviousData },
   );
 }
+
+export function useCategorySpending(excludeAccountId: string[] = []) {
+  return $api.useQuery(
+    "get",
+    "/api/summary/categories",
+    { params: { query: { excludeAccountId, excludeAccountType } } },
+    { placeholderData: keepPreviousData },
+  );
+}

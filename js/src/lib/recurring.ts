@@ -99,6 +99,10 @@ function monthlyAmount(series: RecurringSeries): number {
   return (Math.abs(Number(series.typicalAmount)) * daysPerMonth) / cadenceDays[series.cadence];
 }
 
+function monthlyTotal(items: RecurringSeries[]): string {
+  return items.reduce((sum, series) => sum + monthlyAmount(series), 0).toFixed(2);
+}
+
 export interface RecurringSummary {
   currency: string;
   bills: string;
@@ -112,13 +116,11 @@ export function recurringSummaries(groups: RecurringGroups): RecurringSummary[] 
   return [...currencies].map((currency) => {
     const bills = groups.bills.filter((series) => series.currency === currency);
     const income = groups.income.filter((series) => series.currency === currency);
-    const total = (items: RecurringSeries[]) =>
-      items.reduce((sum, series) => sum + monthlyAmount(series), 0).toFixed(2);
 
     return {
       currency,
-      bills: total(bills),
-      income: income.length === 0 ? null : total(income),
+      bills: monthlyTotal(bills),
+      income: income.length === 0 ? null : monthlyTotal(income),
       next: bills.at(0) ?? null,
     };
   });

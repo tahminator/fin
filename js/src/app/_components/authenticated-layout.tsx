@@ -5,11 +5,13 @@ import { Onboarding } from "@/app/_components/onboarding";
 import { ErrorState } from "@/components/error-state";
 import { LoadingState } from "@/components/loading-state";
 import { problemStatus } from "@/lib/errors";
+import { useAlpacaSkipped } from "@/lib/hooks/use-alpaca-skipped";
 import { useMe } from "@/lib/queries/me";
 import { useProviderKeys } from "@/lib/queries/provider-keys";
 
-function ProviderKeysGate() {
+function ProviderKeysGate({ userId }: { userId: string }) {
   const keys = useProviderKeys();
+  const alpaca = useAlpacaSkipped(userId);
 
   if (keys.isPending) {
     return <LoadingState />;
@@ -19,8 +21,10 @@ function ProviderKeysGate() {
     return <ErrorState error={keys.error} onRetry={keys.refetch} />;
   }
 
-  if (!keys.data.plaid.configured || !keys.data.alpaca.configured) {
-    return <Onboarding keys={keys.data} />;
+  if (!keys.data.plaid.configured || (!keys.data.alpaca.configured && !alpaca.skipped)) {
+    return (
+      <Onboarding keys={keys.data} alpacaSkipped={alpaca.skipped} onSkipAlpaca={alpaca.skip} />
+    );
   }
 
   return <AppShell />;
@@ -41,5 +45,5 @@ export function AuthenticatedLayout() {
     return <ErrorState error={me.error} onRetry={me.refetch} />;
   }
 
-  return <ProviderKeysGate />;
+  return <ProviderKeysGate userId={me.data.id} />;
 }

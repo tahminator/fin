@@ -7,7 +7,7 @@ const notices = {
   not_configured: {
     title: "Market prices are off",
     description:
-      "Charts use your brokerage's latest prices until an Alpaca market data key is added for your account.",
+      "Charts use your brokerage's latest prices until you add Alpaca keys from the key button in the toolbar.",
   },
   unavailable: {
     title: "Market prices are unavailable",

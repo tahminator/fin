@@ -1,10 +1,9 @@
-import { ChartLineIcon, HouseIcon, LandmarkIcon, ReceiptTextIcon, ShieldIcon } from "lucide-react";
+import { ChartLineIcon, HouseIcon, LandmarkIcon, ReceiptTextIcon } from "lucide-react";
 import { ViewTransition } from "react";
 import type { ReactNode } from "react";
 import { NavLink } from "react-router";
 
 import { Badge } from "@/components/ui/badge";
-import { useMe } from "@/lib/queries/me";
 import { useNotifications } from "@/lib/queries/notifications";
 import { cn } from "@/lib/utils";
 
@@ -26,7 +25,7 @@ function ReauthBadge() {
 }
 
 interface TabItemProps {
-  to: "/" | "/transactions" | "/investments" | "/connections" | "/admin";
+  to: "/" | "/transactions" | "/investments" | "/connections";
   label: string;
   icon: ReactNode;
   badge?: ReactNode;
@@ -61,16 +60,11 @@ function TabItem({ to, label, icon, badge }: TabItemProps) {
 }
 
 export function TabBar() {
-  const isAdmin = useMe().data?.isAdmin === true;
-
   return (
     <div className="pointer-events-none fixed inset-x-0 bottom-0 z-30 flex justify-center px-6 pb-[max(calc(env(safe-area-inset-bottom)-0.5rem),1rem)]">
       <nav
         aria-label="Primary"
-        className={cn(
-          "pointer-events-auto flex w-full gap-1 rounded-full glass p-1",
-          isAdmin ? "max-w-md" : "max-w-sm",
-        )}
+        className="pointer-events-auto flex w-full max-w-sm gap-1 rounded-full glass p-1"
       >
         <TabItem to="/" label="Home" icon={<HouseIcon className="size-6" />} />
         <TabItem
@@ -89,9 +83,6 @@ export function TabBar() {
           icon={<LandmarkIcon className="size-6" />}
           badge={<ReauthBadge />}
         />
-        {isAdmin ? (
-          <TabItem to="/admin" label="Admin" icon={<ShieldIcon className="size-6" />} />
-        ) : null}
       </nav>
     </div>
   );

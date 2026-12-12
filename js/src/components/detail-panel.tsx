@@ -11,10 +11,11 @@ interface DetailPanelProps {
   title: string;
   backLabel: string;
   backTo: To;
+  actions?: ReactNode;
   children: ReactNode;
 }
 
-export function DetailPanel({ title, backLabel, backTo, children }: DetailPanelProps) {
+export function DetailPanel({ title, backLabel, backTo, actions, children }: DetailPanelProps) {
   const navigate = useNavigate();
   const location = useLocation();
   const { panelRef, back, handlers } = useSwipeBack(() => {
@@ -44,7 +45,7 @@ export function DetailPanel({ title, backLabel, backTo, children }: DetailPanelP
         </div>
       </header>
       <div className="mx-auto flex w-full max-w-2xl flex-col gap-6 px-4 pt-1 pb-[calc(env(safe-area-inset-bottom)+6.5rem)]">
-        <PageHeader title={title} />
+        <PageHeader title={title} actions={actions} />
         {children}
       </div>
     </div>

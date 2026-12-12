@@ -16,6 +16,7 @@ type Handlers struct {
 	Accounts       *handler.AccountHandler
 	CardArt        *handler.CardArtHandler
 	Transactions   *handler.TransactionHandler
+	Recurring      *handler.RecurringHandler
 	Investments    *handler.InvestmentHandler
 	Notifications  *handler.NotificationHandler
 	Budgets        *handler.BudgetHandler
@@ -44,6 +45,7 @@ func RegisterRoutes(mux *http.ServeMux, api huma.API, h Handlers) {
 	h.Accounts.Register(authed)
 	h.CardArt.Register(authed)
 	h.Transactions.Register(authed)
+	h.Recurring.Register(authed)
 	h.Investments.Register(authed)
 	h.Notifications.Register(authed)
 	h.Budgets.Register(authed)

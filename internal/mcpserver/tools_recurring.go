@@ -2,14 +2,36 @@ package mcpserver
 
 import (
 	"context"
-	"time"
+
+	"github.com/tahminator/fin/internal/domain"
+	"github.com/tahminator/fin/internal/service"
 )
 
-const (
-	recurringLookback      = 395 * 24 * time.Hour
-	defaultMinOccurrences  = 3
-	maxRecurringCandidates = 20000
-)
+type RecurringSeries struct {
+	Merchant      string `json:"merchant"`
+	Direction     string `json:"direction" jsonschema:"inflow (such as a paycheck) or outflow (such as a subscription or bill)"`
+	Currency      string `json:"currency"`
+	TypicalAmount string `json:"typical_amount" jsonschema:"Median amount, signed"`
+	Cadence       string `json:"cadence"`
+	Occurrences   int    `json:"occurrences"`
+	FirstSeen     string `json:"first_seen"`
+	LastSeen      string `json:"last_seen"`
+	NextExpected  string `json:"next_expected"`
+}
+
+func newRecurringSeries(series domain.RecurringSeries) RecurringSeries {
+	return RecurringSeries{
+		Merchant:      series.Merchant,
+		Direction:     string(series.Direction),
+		Currency:      series.Currency,
+		TypicalAmount: series.TypicalAmount,
+		Cadence:       string(series.Cadence),
+		Occurrences:   series.Occurrences,
+		FirstSeen:     formatDate(series.FirstSeen),
+		LastSeen:      formatDate(series.LastSeen),
+		NextExpected:  formatDate(series.NextExpected),
+	}
+}
 
 type FindRecurringInput struct {
 	From           string `json:"from,omitempty" jsonschema:"Start date (YYYY-MM-DD). Defaults to 13 months before to."`
@@ -22,14 +44,14 @@ type FindRecurringOutput struct {
 }
 
 func (t *toolset) findRecurring(ctx context.Context, input FindRecurringInput) (FindRecurringOutput, error) {
-	from, to, err := dateRange(input.From, input.To, t.deps.Now(), recurringLookback)
+	from, to, err := dateRange(input.From, input.To, t.deps.Now(), service.RecurringLookback)
 	if err != nil {
 		return FindRecurringOutput{}, err
 	}
 
 	minOccurrences := input.MinOccurrences
 	if minOccurrences == 0 {
-		minOccurrences = defaultMinOccurrences
+		minOccurrences = service.DefaultRecurringOccurrences
 	}
 
 	if minOccurrences < 2 || minOccurrences > 52 {
@@ -39,14 +61,16 @@ func (t *toolset) findRecurring(ctx context.Context, input FindRecurringInput) (
 	ctx, cancel := context.WithTimeout(ctx, queryTimeout)
 	defer cancel()
 
-	candidates, err := t.deps.Transactions.RecurringCandidates(ctx, t.userID(), from, to, maxRecurringCandidates)
+	candidates, err := t.deps.Transactions.RecurringCandidates(ctx, t.userID(), from, to, service.MaxRecurringCandidates)
 	if err != nil {
 		return FindRecurringOutput{}, err
 	}
 
-	series := detectRecurring(candidates, minOccurrences)
-	if series == nil {
-		series = []RecurringSeries{}
+	detected := service.DetectRecurring(candidates, minOccurrences)
+	series := make([]RecurringSeries, 0, len(detected))
+
+	for _, found := range detected {
+		series = append(series, newRecurringSeries(found))
 	}
 
 	return FindRecurringOutput{Series: series}, nil

@@ -68,6 +68,7 @@ func serve() error {
 	connections := postgres.NewConnectionRepository(pool)
 	accounts := postgres.NewAccountRepository(pool)
 	transactions := postgres.NewTransactionRepository(pool)
+	transactionQueries := postgres.NewTransactionQueryRepository(pool)
 	investments := postgres.NewInvestmentRepository(pool)
 	summary := postgres.NewSummaryRepository(pool)
 	metricsRepo := postgres.NewMetricsRepository(pool)
@@ -156,6 +157,7 @@ func serve() error {
 		Accounts:       handler.NewAccountHandler(accounts),
 		CardArt:        handler.NewCardArtHandler(cardArtService),
 		Transactions:   handler.NewTransactionHandler(transactions),
+		Recurring:      handler.NewRecurringHandler(transactionQueries, time.Now),
 		Investments:    handler.NewInvestmentHandler(investments, portfolioService),
 		Notifications:  handler.NewNotificationHandler(notificationService),
 		Budgets:        handler.NewBudgetHandler(budgetService),
@@ -174,7 +176,7 @@ func serve() error {
 			Connections:  connections,
 			Accounts:     accounts,
 			Balances:     summary,
-			Transactions: postgres.NewTransactionQueryRepository(pool),
+			Transactions: transactionQueries,
 			Investments:  investments,
 			Portfolio:    portfolioService,
 			Syncer:       connectionService,

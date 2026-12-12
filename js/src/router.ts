@@ -54,6 +54,14 @@ export const router = createMemoryRouter(
             },
             investmentsRoute,
             {
+              path: "/recurring",
+              lazy: async () => {
+                const { RecurringPage } = await import("@/app/recurring/recurring.Page");
+
+                return { Component: RecurringPage };
+              },
+            },
+            {
               path: "/keys",
               lazy: async () => {
                 const { KeysPage } = await import("@/app/keys/keys.Page");

@@ -62,4 +62,8 @@ export type BudgetCategory = NonNullable<Budget["category"]>;
 
 export type BudgetPeriod = Budget["period"];
 
+export type RecurringSeries = Schemas["RecurringSeries"];
+
+export type RecurringCadence = RecurringSeries["cadence"];
+
 export type PushSubscriptionBody = Schemas["PutPushSubscriptionBody"];

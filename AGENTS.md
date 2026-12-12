@@ -11,6 +11,7 @@ fin is a personal finance tracker: a Go backend (`./`), a Vite + React PWA (`./j
   - [investments.md](agents/plan/investments.md): investment sync, Alpaca market data and the Investments tab.
   - [onboarding.md](agents/plan/onboarding.md): per-user Plaid and Alpaca keys entered during onboarding, and the admin-managed allow-list.
   - [budgets.md](agents/plan/budgets.md): category budgets, over-budget alerts in the app, and Web Push notifications.
+  - [recurring.md](agents/plan/recurring.md): the Recurring page and the upcoming bills on Home, built on the MCP server's recurring detection.
 
 ## Working with the plans
 

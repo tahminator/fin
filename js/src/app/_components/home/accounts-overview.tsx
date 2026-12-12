@@ -3,6 +3,7 @@ import { useState } from "react";
 import { AccountList } from "@/app/_components/home/account-list";
 import { BalanceSummary } from "@/app/_components/home/balance-summary";
 import { CashFlowSection } from "@/app/_components/home/cash-flow-section";
+import { UpcomingRecurring } from "@/app/_components/home/upcoming-recurring";
 import { ErrorState } from "@/components/error-state";
 import { LoadingState } from "@/components/loading-state";
 import { useCashSummary } from "@/lib/queries/summary";
@@ -36,6 +37,7 @@ export function AccountsOverview({
     <>
       <BalanceSummary summary={summary.data} />
       <CashFlowSection excludeAccountId={hiddenAccountIds} />
+      <UpcomingRecurring />
       <AccountList
         accounts={accounts}
         hiddenAccountIds={hiddenAccountIds}

@@ -47,6 +47,18 @@ func RequireSession(api huma.API, sessions sessionResolver) func(ctx huma.Contex
 	}
 }
 
+func RequireAdmin(api huma.API) func(ctx huma.Context, next func(huma.Context)) {
+	return func(ctx huma.Context, next func(huma.Context)) {
+		if !handler.UserFrom(ctx.Context()).IsAdmin {
+			_ = huma.WriteErr(api, ctx, http.StatusForbidden, "admin access required")
+
+			return
+		}
+
+		next(ctx)
+	}
+}
+
 func Observe(next http.Handler, recorder metrics.Recorder, logger *slog.Logger) http.Handler {
 	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		started := time.Now()

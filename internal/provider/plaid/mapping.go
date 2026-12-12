@@ -23,6 +23,7 @@ type plaidError interface {
 }
 
 type Error struct {
+	Type    string
 	Code    string
 	Message string
 	cause   error
@@ -56,7 +57,27 @@ func mapError(err error) error {
 		return fmt.Errorf("%w: %s", domain.ErrUnsupported, body.ErrorMessage)
 	}
 
-	return &Error{Code: body.ErrorCode, Message: body.ErrorMessage, cause: err}
+	return &Error{Type: string(body.ErrorType), Code: body.ErrorCode, Message: body.ErrorMessage, cause: err}
+}
+
+func keysError(err error) error {
+	if err == nil {
+		return nil
+	}
+
+	var mapped *Error
+
+	if !errors.As(err, &mapped) || isTransient(mapped.Type) {
+		return fmt.Errorf("%w: %w", domain.ErrUnavailable, err)
+	}
+
+	return fmt.Errorf("%w: Plaid rejected these keys: %s", domain.ErrInvalidKeys, mapped.Message)
+}
+
+func isTransient(errorType string) bool {
+	return errorType == string(plaidsdk.PlaidErrorTypeAPIError) ||
+		errorType == string(plaidsdk.PlaidErrorTypeRateLimitExceeded) ||
+		errorType == string(plaidsdk.PlaidErrorTypeInstitutionError)
 }
 
 func mapAccount(account *plaidsdk.AccountBase) provider.Account {

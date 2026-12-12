@@ -7,6 +7,7 @@ import (
 )
 
 type Provider interface {
+	VerifyKeys(ctx context.Context, creds domain.Credential, userID, redirectURI string) error
 	CreateLinkToken(ctx context.Context, creds domain.Credential, userID, redirectURI string) (string, error)
 	CreateUpdateLinkToken(ctx context.Context, creds domain.Credential, userID, accessToken, redirectURI string, consentInvestments bool) (string, error)
 	CreateAccountSelectionLinkToken(ctx context.Context, creds domain.Credential, userID, accessToken, redirectURI string) (string, error)

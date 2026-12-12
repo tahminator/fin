@@ -203,6 +203,44 @@ func TestMapErrorOtherPlaidErrorsKeepTheirCode(t *testing.T) {
 	}
 }
 
+func TestKeysErrorSeparatesRejectedKeysFromOutages(t *testing.T) {
+	plaidError := func(errorType plaidsdk.PlaidErrorType, code, message string) error {
+		return mapError(&plaidsdk.BadRequestError{
+			APIError: core.NewAPIError(400, nil, nil),
+			Body:     &plaidsdk.PlaidError{ErrorType: errorType, ErrorCode: code, ErrorMessage: message},
+		})
+	}
+
+	tests := []struct {
+		name        string
+		err         error
+		want        error
+		wantMessage string
+	}{
+		{name: "accepted", err: nil, want: nil},
+		{name: "invalid keys", err: plaidError(plaidsdk.PlaidErrorTypeInvalidInput, "INVALID_API_KEYS", "invalid client_id or secret provided"), want: domain.ErrInvalidKeys, wantMessage: "invalid client_id or secret provided"},
+		{name: "unregistered redirect uri", err: plaidError(plaidsdk.PlaidErrorTypeInvalidRequest, "INVALID_FIELD", "OAuth redirect URI must be configured"), want: domain.ErrInvalidKeys, wantMessage: "OAuth redirect URI must be configured"},
+		{name: "product not enabled", err: plaidError(plaidsdk.PlaidErrorTypeInvalidRequest, "INVALID_PRODUCT", "client is not authorized to access the following products"), want: domain.ErrInvalidKeys, wantMessage: "not authorized"},
+		{name: "plaid outage", err: plaidError(plaidsdk.PlaidErrorTypeAPIError, "INTERNAL_SERVER_ERROR", "unexpected error"), want: domain.ErrUnavailable},
+		{name: "rate limited", err: plaidError(plaidsdk.PlaidErrorTypeRateLimitExceeded, "RATE_LIMIT", "slow down"), want: domain.ErrUnavailable},
+		{name: "network failure", err: mapError(errors.New("dial tcp: timeout")), want: domain.ErrUnavailable},
+	}
+
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			err := keysError(tt.err)
+
+			if !errors.Is(err, tt.want) || (tt.want == nil && err != nil) {
+				t.Fatalf("err = %v, want %v", err, tt.want)
+			}
+
+			if !strings.Contains(fmt.Sprint(err), tt.wantMessage) {
+				t.Errorf("err = %v, want message containing %q", err, tt.wantMessage)
+			}
+		})
+	}
+}
+
 func TestMapErrorWrapsNonPlaidErrors(t *testing.T) {
 	missingBody := &plaidsdk.BadRequestError{APIError: core.NewAPIError(400, nil, nil)}
 

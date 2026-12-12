@@ -10,4 +10,5 @@ var (
 	ErrUnavailable    = errors.New("unavailable")
 	ErrInvalidToken   = errors.New("invalid access token")
 	ErrUnsupported    = errors.New("not supported")
+	ErrInvalidKeys    = errors.New("invalid provider keys")
 )

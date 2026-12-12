@@ -24,6 +24,8 @@ func problem(ctx context.Context, err error) error {
 		return huma.Error403Forbidden(detailOf(err, domain.ErrNotAllowed))
 	case errors.Is(err, domain.ErrConflict):
 		return huma.Error409Conflict(detailOf(err, domain.ErrConflict))
+	case errors.Is(err, domain.ErrInvalidKeys):
+		return huma.Error422UnprocessableEntity(detailOf(err, domain.ErrInvalidKeys))
 	case errors.Is(err, domain.ErrThrottled):
 		return throttled(err)
 	case errors.Is(err, domain.ErrUnavailable):

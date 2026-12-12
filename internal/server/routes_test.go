@@ -61,6 +61,10 @@ type fakeTransactions struct {
 	repository.TransactionRepository
 }
 
+func (fakeUsers) List(context.Context, int, int) ([]domain.UserOverview, int, error) {
+	return []domain.UserOverview{{User: domain.User{ID: uuid.New(), Email: "grace@example.com"}}}, 1, nil
+}
+
 func newRouter(t *testing.T, resolver fakeResolver) http.Handler {
 	t.Helper()
 
@@ -79,6 +83,7 @@ func newRouter(t *testing.T, resolver fakeResolver) http.Handler {
 		Transactions:   handler.NewTransactionHandler(fakeTransactions{}),
 		Notifications:  handler.NewNotificationHandler(service.NewNotificationService(fakeConnections{})),
 		Version:        handler.NewVersionHandler("1.2.3"),
+		AdminUsers:     handler.NewAdminUserHandler(fakeUsers{}, service.NewUserService(fakeUsers{})),
 		RequireSession: server.RequireSession(api, resolver),
 		SPA:            server.NewSPA(newDist(t)),
 	})
@@ -321,5 +326,42 @@ func TestRoutesMCPAndOAuthPathsNeverFallThroughToTheSPA(t *testing.T) {
 		if strings.Contains(rec.Body.String(), "<html") {
 			t.Errorf("%s served the SPA", path)
 		}
+	}
+}
+
+func TestRoutesAdminRequiresAdminUser(t *testing.T) {
+	cookie := &http.Cookie{Name: handler.SessionCookie, Value: "cookie-value", HttpOnly: true, Secure: true, SameSite: http.SameSiteStrictMode}
+	target := "/api/admin/users/" + uuid.New().String()
+
+	tests := []struct {
+		name    string
+		isAdmin bool
+		method  string
+		path    string
+		cookies []*http.Cookie
+		status  int
+	}{
+		{name: "signed out", method: http.MethodGet, path: "/api/admin/users", status: http.StatusUnauthorized},
+		{name: "member cannot list users", method: http.MethodGet, path: "/api/admin/users", cookies: []*http.Cookie{cookie}, status: http.StatusForbidden},
+		{name: "member cannot delete users", method: http.MethodDelete, path: target, cookies: []*http.Cookie{cookie}, status: http.StatusForbidden},
+		{name: "admin lists users", isAdmin: true, method: http.MethodGet, path: "/api/admin/users", cookies: []*http.Cookie{cookie}, status: http.StatusOK},
+	}
+
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			router := newRouter(t, fakeResolver{resolve: func(context.Context, string) (domain.User, error) {
+				return domain.User{ID: uuid.New(), Email: "ada@example.com", IsAdmin: tt.isAdmin}, nil
+			}})
+
+			rec := serve(t, router, tt.method, tt.path, tt.cookies...)
+
+			if rec.Code != tt.status {
+				t.Fatalf("status = %d, want %d; body %s", rec.Code, tt.status, rec.Body.String())
+			}
+
+			if tt.status == http.StatusOK && !strings.Contains(rec.Body.String(), "grace@example.com") {
+				t.Errorf("body = %s, want the allowed users", rec.Body.String())
+			}
+		})
 	}
 }

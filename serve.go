@@ -121,7 +121,9 @@ func serve() error {
 		recorder,
 	)
 	scheduler := service.NewSyncScheduler(cfg.SyncSchedule, connections, connectionService, recorder, logger)
-	portfolioService := service.NewPortfolioService(investments, credentials, marketdata.NewAlpaca(&http.Client{Timeout: marketDataTimeout}))
+	marketData := marketdata.NewAlpaca(&http.Client{Timeout: marketDataTimeout})
+	portfolioService := service.NewPortfolioService(investments, credentials, marketData)
+	credentialService := service.NewCredentialService(credentials, connections, accountProvider, marketData, cfg.PlaidRedirectURI())
 
 	mux := http.NewServeMux()
 	api := server.NewAPI(mux)
@@ -137,6 +139,8 @@ func serve() error {
 		Notifications:  handler.NewNotificationHandler(notificationService),
 		Version:        handler.NewVersionHandler(cfg.Version),
 		OAuthConsent:   handler.NewOAuthConsentHandler(oauthService),
+		ProviderKeys:   handler.NewProviderKeysHandler(credentials, credentialService),
+		AdminUsers:     handler.NewAdminUserHandler(users, service.NewUserService(users)),
 		RequireSession: server.RequireSession(api, authService),
 	}
 

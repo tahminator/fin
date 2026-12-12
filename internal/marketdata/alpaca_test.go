@@ -108,6 +108,42 @@ func TestErrorsAreUnavailable(t *testing.T) {
 	}
 }
 
+func TestVerifyKeys(t *testing.T) {
+	tests := []struct {
+		name    string
+		status  int
+		wantErr error
+	}{
+		{name: "accepted keys", status: http.StatusOK},
+		{name: "unauthorized keys are invalid", status: http.StatusUnauthorized, wantErr: domain.ErrInvalidKeys},
+		{name: "forbidden keys are invalid", status: http.StatusForbidden, wantErr: domain.ErrInvalidKeys},
+		{name: "server errors are an outage", status: http.StatusInternalServerError, wantErr: domain.ErrUnavailable},
+	}
+
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			alpaca := newAlpaca(t, func(w http.ResponseWriter, r *http.Request) {
+				if r.Header.Get("APCA-API-KEY-ID") != testCreds.ClientID || r.URL.Query().Get("symbols") == "" {
+					t.Errorf("request = %s?%s with key %q", r.URL.Path, r.URL.RawQuery, r.Header.Get("APCA-API-KEY-ID"))
+				}
+
+				w.WriteHeader(tt.status)
+				_, _ = w.Write([]byte(`{"message":"nope","trades":{}}`))
+			})
+
+			err := alpaca.VerifyKeys(t.Context(), testCreds)
+
+			if !errors.Is(err, tt.wantErr) || (tt.wantErr == nil && err != nil) {
+				t.Fatalf("err = %v, want %v", err, tt.wantErr)
+			}
+
+			if errors.Is(err, domain.ErrInvalidKeys) && errors.Is(err, domain.ErrUnavailable) {
+				t.Fatalf("err = %v is both invalid and unavailable", err)
+			}
+		})
+	}
+}
+
 func TestNoSymbolsMakesNoRequest(t *testing.T) {
 	alpaca := newAlpaca(t, func(http.ResponseWriter, *http.Request) {
 		t.Error("request made without symbols")

@@ -1,17 +1,8 @@
 import { CopyIcon } from "lucide-react";
-import { toast } from "sonner";
 
 import { ListRow, ListSection } from "@/components/list-section";
 import { Button } from "@/components/ui/button";
-
-async function copyEndpoint(endpoint: string) {
-  try {
-    await navigator.clipboard.writeText(endpoint);
-    toast.success("Copied");
-  } catch {
-    toast.error("Couldn’t copy. Select the URL instead.");
-  }
-}
+import { copyToClipboard } from "@/lib/clipboard";
 
 export function McpEndpoint() {
   const endpoint = `${globalThis.location.origin}/mcp`;
@@ -36,7 +27,7 @@ export function McpEndpoint() {
           variant="ghost"
           aria-label="Copy MCP server URL"
           onClick={() => {
-            void copyEndpoint(endpoint);
+            void copyToClipboard(endpoint, "Couldn’t copy. Select the URL instead.");
           }}
         >
           <CopyIcon />

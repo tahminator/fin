@@ -46,6 +46,33 @@ func (r *CredentialRepository) Find(ctx context.Context, userID uuid.UUID, provi
 	return credential, nil
 }
 
+const listCredentialsByUser = `
+SELECT
+    c.user_id,
+    c.provider,
+    c.environment,
+    c.client_id,
+    c.secret,
+    c.created_at
+FROM user_provider_credentials AS c
+WHERE c.user_id = $1
+ORDER BY c.provider;
+`
+
+func (r *CredentialRepository) ListByUser(ctx context.Context, userID uuid.UUID) ([]domain.Credential, error) {
+	rows, err := r.pool.Query(ctx, listCredentialsByUser, userID)
+	if err != nil {
+		return nil, fmt.Errorf("query credentials: %w", err)
+	}
+
+	credentials, err := pgx.CollectRows(rows, pgx.RowToStructByName[domain.Credential])
+	if err != nil {
+		return nil, fmt.Errorf("collect credentials: %w", err)
+	}
+
+	return credentials, nil
+}
+
 const upsertCredential = `
 INSERT INTO user_provider_credentials (
     user_id,

@@ -4,6 +4,18 @@ type Schemas = components["schemas"];
 
 export type User = Schemas["User"];
 
+export type ProviderKeys = Schemas["ProviderKeys"];
+
+export type PlaidKeyStatus = Schemas["PlaidKeyStatus"];
+
+export type AlpacaKeyStatus = Schemas["AlpacaKeyStatus"];
+
+export type PlaidEnvironment = Schemas["SavePlaidKeysBody"]["environment"];
+
+export type AllowedUser = Schemas["AllowedUser"];
+
+export type AllowedUserBody = Schemas["AllowedUserBody"];
+
 export type Summary = Schemas["Summary"];
 
 export type CurrencyBalance = Schemas["CurrencyBalance"];

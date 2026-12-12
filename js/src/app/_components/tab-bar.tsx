@@ -1,4 +1,10 @@
-import { ChartLineIcon, HouseIcon, LandmarkIcon, ReceiptTextIcon } from "lucide-react";
+import {
+  ChartLineIcon,
+  HouseIcon,
+  LandmarkIcon,
+  PiggyBankIcon,
+  ReceiptTextIcon,
+} from "lucide-react";
 import { ViewTransition } from "react";
 import type { ReactNode } from "react";
 import { NavLink } from "react-router";
@@ -7,25 +13,23 @@ import { Badge } from "@/components/ui/badge";
 import { useNotifications } from "@/lib/queries/notifications";
 import { cn } from "@/lib/utils";
 
-function ReauthBadge() {
-  const notifications = useNotifications();
-
-  if (!notifications.isSuccess || notifications.data.total === 0) {
+function CountBadge({ count }: { count: number }) {
+  if (count === 0) {
     return null;
   }
 
   return (
     <Badge
       variant="destructive"
-      className="absolute top-1 left-1/2 ml-1.5 h-4.5 min-w-4.5 bg-destructive px-1 type-caption2 text-white"
+      className="absolute -right-2.5 -bottom-1.5 h-4.5 min-w-4.5 bg-destructive px-1 type-caption2 text-white"
     >
-      {notifications.data.total}
+      {count}
     </Badge>
   );
 }
 
 interface TabItemProps {
-  to: "/" | "/transactions" | "/investments" | "/connections";
+  to: "/" | "/transactions" | "/budgets" | "/investments" | "/connections";
   label: string;
   icon: ReactNode;
   badge?: ReactNode;
@@ -36,9 +40,10 @@ function TabItem({ to, label, icon, badge }: TabItemProps) {
     <NavLink
       to={to}
       end={to === "/"}
+      aria-label={label}
       className={({ isActive }) =>
         cn(
-          "relative isolate flex min-h-13.5 flex-1 flex-col items-center justify-center gap-0.5 rounded-full px-2 type-caption2 font-medium transition-[color,transform] duration-150 outline-none focus-visible:ring-4 focus-visible:ring-ring/35 active:scale-[0.94] motion-reduce:transition-none motion-reduce:active:scale-100",
+          "relative isolate flex min-h-13.5 flex-1 items-center justify-center rounded-full transition-[color,transform] duration-150 outline-none focus-visible:ring-4 focus-visible:ring-ring/35 active:scale-[0.94] motion-reduce:transition-none motion-reduce:active:scale-100",
           isActive ? "text-primary" : "text-foreground",
         )
       }
@@ -50,9 +55,10 @@ function TabItem({ to, label, icon, badge }: TabItemProps) {
               <span aria-hidden="true" className="absolute inset-0 -z-10 rounded-full bg-fill" />
             </ViewTransition>
           ) : null}
-          {icon}
-          {label}
-          {badge}
+          <span className="relative flex">
+            {icon}
+            {badge}
+          </span>
         </>
       )}
     </NavLink>
@@ -60,6 +66,11 @@ function TabItem({ to, label, icon, badge }: TabItemProps) {
 }
 
 export function TabBar() {
+  const notifications = useNotifications();
+  const items = notifications.data?.items ?? [];
+  const reauthCount = items.filter((item) => item.reauth !== undefined).length;
+  const budgetCount = items.filter((item) => item.budget !== undefined).length;
+
   return (
     <div className="pointer-events-none fixed inset-x-0 bottom-0 z-30 flex justify-center px-6 pb-[max(calc(env(safe-area-inset-bottom)-0.5rem),1rem)]">
       <nav
@@ -73,6 +84,12 @@ export function TabBar() {
           icon={<ReceiptTextIcon className="size-6" />}
         />
         <TabItem
+          to="/budgets"
+          label="Budgets"
+          icon={<PiggyBankIcon className="size-6" />}
+          badge={<CountBadge count={budgetCount} />}
+        />
+        <TabItem
           to="/investments"
           label="Investments"
           icon={<ChartLineIcon className="size-6" />}
@@ -81,7 +98,7 @@ export function TabBar() {
           to="/connections"
           label="Connections"
           icon={<LandmarkIcon className="size-6" />}
-          badge={<ReauthBadge />}
+          badge={<CountBadge count={reauthCount} />}
         />
       </nav>
     </div>

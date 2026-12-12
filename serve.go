@@ -23,6 +23,7 @@ import (
 	"github.com/tahminator/fin/internal/metrics"
 	"github.com/tahminator/fin/internal/oauth"
 	"github.com/tahminator/fin/internal/provider/plaid"
+	"github.com/tahminator/fin/internal/push"
 	"github.com/tahminator/fin/internal/repository/postgres"
 	"github.com/tahminator/fin/internal/server"
 	"github.com/tahminator/fin/internal/service"
@@ -32,6 +33,7 @@ const (
 	providerTimeout   = 30 * time.Second
 	cardArtTimeout    = 10 * time.Second
 	marketDataTimeout = 20 * time.Second
+	pushTimeout       = 10 * time.Second
 	readHeaderTimeout = 10 * time.Second
 	shutdownTimeout   = 15 * time.Second
 )
@@ -70,6 +72,9 @@ func serve() error {
 	summary := postgres.NewSummaryRepository(pool)
 	metricsRepo := postgres.NewMetricsRepository(pool)
 	rateLimits := postgres.NewRateLimitRepository(pool)
+	budgets := postgres.NewBudgetRepository(pool)
+	budgetAlerts := postgres.NewBudgetAlertRepository(pool)
+	pushSubscriptions := postgres.NewPushSubscriptionRepository(pool)
 	oauthRepos := service.OAuthRepositories{
 		Clients:        postgres.NewOAuthClientRepository(pool),
 		Authorizations: postgres.NewOAuthAuthorizationRepository(pool),
@@ -92,6 +97,21 @@ func serve() error {
 	rateLimiter := service.NewRateLimiter(rateLimits)
 	authService := service.NewAuthService(users, sessions, google, recorder, cfg.SessionTTL)
 	cardArtService := service.NewCardArtService(accounts, cardart.NewOpenCard(&http.Client{Timeout: cardArtTimeout}))
+
+	var pushSender service.PushSender = push.Disabled{}
+
+	if cfg.Push.Enabled() {
+		pushSender = push.NewWebPush(&http.Client{Timeout: pushTimeout}, cfg.Push.VAPIDPublicKey, cfg.Push.VAPIDPrivateKey, cfg.Push.VAPIDSubject)
+	}
+
+	pushService := service.NewPushService(
+		pushSubscriptions,
+		pushSender,
+		service.PushConfig{Enabled: cfg.Push.Enabled(), PublicKey: cfg.Push.VAPIDPublicKey},
+		rateLimiter,
+		recorder,
+	)
+	budgetService := service.NewBudgetService(budgets, budgetAlerts, pushService, recorder)
 	connectionService := service.NewConnectionService(
 		service.ConnectionRepositories{
 			Credentials:  credentials,
@@ -106,8 +126,9 @@ func serve() error {
 		recorder,
 		service.SyncCooldown{Limiter: rateLimiter, Window: cfg.SyncCooldown},
 		cfg.PlaidRedirectURI(),
+		budgetService,
 	)
-	notificationService := service.NewNotificationService(connections)
+	notificationService := service.NewNotificationService(connections, budgets, budgetAlerts)
 	oauthService := service.NewOAuthService(
 		service.OAuthConfig{
 			Issuer:          cfg.OAuthIssuer(),
@@ -137,6 +158,8 @@ func serve() error {
 		Transactions:   handler.NewTransactionHandler(transactions),
 		Investments:    handler.NewInvestmentHandler(investments, portfolioService),
 		Notifications:  handler.NewNotificationHandler(notificationService),
+		Budgets:        handler.NewBudgetHandler(budgetService),
+		Push:           handler.NewPushHandler(pushService),
 		Version:        handler.NewVersionHandler(cfg.Version),
 		OAuthConsent:   handler.NewOAuthConsentHandler(oauthService),
 		ProviderKeys:   handler.NewProviderKeysHandler(credentials, credentialService),

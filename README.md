@@ -20,7 +20,7 @@ The frontend uses React Router with an explicit route table in `js/src/router.ts
 
 ## Operations
 
-`SYNC_CRON` controls scheduled account refreshes. The default is `0 */6 * * *`; use `off` to disable scheduled refreshes. Users can also refresh manually. Re-authentication requirements appear in the app after a sync detects them.
+`SYNC_CRON` controls scheduled account refreshes. The default is `*/15 * * * *`; use `off` to disable scheduled refreshes. Users can also refresh manually. Re-authentication requirements appear in the app after a sync detects them.
 
 **Edit accounts** on an active connection reopens Plaid Link in update mode with Account Select, so users can share additional accounts or stop sharing existing ones without relinking. Completing it syncs the connection and deletes de-selected accounts and their transactions from fin. Whether individual accounts can be de-selected depends on the Account Select setting of the Link customization in each user's Plaid dashboard; when it shares all accounts, Link only confirms the full account list.
 
@@ -29,6 +29,8 @@ The server listens on `:8080`; `/openapi.json` and `/swagger` expose the API sch
 Run migrations explicitly with `just migrate`; the server never applies migrations on startup. `just docker-build` builds the runtime image without migrations. Before deploying, apply migrations separately with the golang-migrate CLI against the target database.
 
 Production requires a public HTTPS URL, a cookie domain, secure cookies and Google OAuth credentials. Register the production Google callback at `<PUBLIC_URL>/auth/google/callback`. Bootstrap the first admin once with `just seed-admin <email>` against the production `DATABASE_URL`; admins manage everyone else from the Admin page. Each user registers `<PUBLIC_URL>/connections/oauth` as an allowed redirect URI in their own Plaid dashboard. Protect the database and backups: Plaid access tokens are encrypted, but the Plaid and Alpaca secrets users enter are stored in plaintext.
+
+Push notifications for budget alerts are off until `VAPID_PUBLIC_KEY`, `VAPID_PRIVATE_KEY` and `VAPID_SUBJECT` are all set; in-app alerts work either way. Generate the key pair once per environment with `just vapid-keys` and set `VAPID_SUBJECT` to `mailto:<operator email>` or an `https://` URL. Rotating the keys invalidates every subscription, so users must turn alerts on again.
 
 ## CI/CD
 

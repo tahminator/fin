@@ -1,3 +1,5 @@
+import type { BudgetPeriod } from "@/lib/types/api";
+
 const fallbackCurrency = "USD";
 
 const decimalPattern = /^-?\d+(?:\.\d+)?$/u;
@@ -51,6 +53,20 @@ export function formatDate(date: string): string {
   const formatter = new Intl.DateTimeFormat(undefined, { dateStyle: "medium" });
 
   return formatter.format(new Date(`${date}T00:00:00`));
+}
+
+export function formatCategory(category: string | null): string {
+  if (category === null) {
+    return "All spending";
+  }
+
+  const words = category.toLowerCase().replaceAll("_", " ").trim();
+
+  return `${words.charAt(0).toUpperCase()}${words.slice(1)}`;
+}
+
+export function formatPeriod(period: BudgetPeriod): string {
+  return period === "monthly" ? "Monthly" : "Weekly";
 }
 
 export function formatShortDate(date: string): string {

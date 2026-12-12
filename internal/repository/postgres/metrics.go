@@ -60,7 +60,12 @@ SELECT
         SELECT MIN(c.last_synced_at)
         FROM connections AS c
         WHERE c.user_id = u.id
-    ) AS oldest_sync_at
+    ) AS oldest_sync_at,
+    (
+        SELECT COUNT(*)
+        FROM push_subscriptions AS p
+        WHERE p.user_id = u.id
+    ) AS push_subscriptions
 FROM users AS u
 ORDER BY u.email;
 `

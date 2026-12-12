@@ -48,6 +48,10 @@ func (c SyncCooldown) enabled() bool {
 	return c.Limiter != nil && c.limit().Enabled()
 }
 
+type budgetChecker interface {
+	Check(ctx context.Context, userID uuid.UUID) error
+}
+
 type ConnectionRepositories struct {
 	Credentials  repository.CredentialRepository
 	Connections  repository.ConnectionRepository
@@ -68,6 +72,7 @@ type ConnectionService struct {
 	recorder     metrics.Recorder
 	cooldown     SyncCooldown
 	redirectURI  string
+	budgets      budgetChecker
 	now          func() time.Time
 }
 
@@ -79,6 +84,7 @@ func NewConnectionService(
 	recorder metrics.Recorder,
 	cooldown SyncCooldown,
 	redirectURI string,
+	budgets budgetChecker,
 ) *ConnectionService {
 	return &ConnectionService{
 		credentials:  repos.Credentials,
@@ -92,6 +98,7 @@ func NewConnectionService(
 		recorder:     recorder,
 		cooldown:     cooldown,
 		redirectURI:  redirectURI,
+		budgets:      budgets,
 		now:          time.Now,
 	}
 }
@@ -273,7 +280,17 @@ func (s *ConnectionService) recordSync(ctx context.Context, userID, connectionID
 
 	s.recorder.ConnectionSynced(trigger, syncOutcomeOf(err), s.now().Sub(started))
 
+	if err == nil {
+		s.checkBudgets(ctx, userID)
+	}
+
 	return err
+}
+
+func (s *ConnectionService) checkBudgets(ctx context.Context, userID uuid.UUID) {
+	if err := s.budgets.Check(ctx, userID); err != nil {
+		slog.WarnContext(ctx, "check budgets after sync", "user_id", userID, "err", err)
+	}
 }
 
 func (s *ConnectionService) acquireSyncSlot(ctx context.Context, connectionID uuid.UUID, trigger metrics.SyncTrigger) error {

@@ -16,11 +16,17 @@ const (
 	RateLimitScopeOAuthToken     RateLimitScope = "oauth_token"
 	RateLimitScopeOAuthAuthorize RateLimitScope = "oauth_authorize"
 	RateLimitScopeMCPGrant       RateLimitScope = "mcp_grant"
+	RateLimitScopePushTest       RateLimitScope = "push_test"
 )
 
 func (s RateLimitScope) Valid() bool {
 	switch s {
-	case RateLimitScopeSync, RateLimitScopeOAuthRegister, RateLimitScopeOAuthToken, RateLimitScopeOAuthAuthorize, RateLimitScopeMCPGrant:
+	case RateLimitScopeSync,
+		RateLimitScopeOAuthRegister,
+		RateLimitScopeOAuthToken,
+		RateLimitScopeOAuthAuthorize,
+		RateLimitScopeMCPGrant,
+		RateLimitScopePushTest:
 		return true
 	}
 

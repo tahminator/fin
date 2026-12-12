@@ -26,3 +26,27 @@ export function errorMessage(error: unknown): string {
 
   return "Something went wrong.";
 }
+
+interface Problem {
+  status?: number;
+  title?: string;
+  detail?: string;
+}
+
+export class ProblemError extends Error {
+  readonly status: number | undefined;
+  readonly detail: string | undefined;
+  readonly retryAfter: number | null;
+
+  constructor(problem: Problem, retryAfter: number | null) {
+    super(problem.detail ?? problem.title ?? "Request failed");
+    this.name = "ProblemError";
+    this.status = problem.status;
+    this.detail = problem.detail;
+    this.retryAfter = retryAfter;
+  }
+}
+
+export function retryAfterSeconds(error: unknown): number | null {
+  return error instanceof ProblemError ? error.retryAfter : null;
+}

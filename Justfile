@@ -46,6 +46,10 @@ seed-admin email:
 seed-dev email:
     psql "$DATABASE_URL" -v email={{quote(email)}} -f db/seed/local.sql
 
+[doc("Generate a VAPID key pair for push notifications")]
+vapid-keys:
+    pnpm dlx web-push generate-vapid-keys
+
 [doc("Generate openapi.json and TypeScript API types")]
 gen:
     go run . openapi > openapi.json

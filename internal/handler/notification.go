@@ -3,34 +3,11 @@ package handler
 import (
 	"context"
 	"net/http"
-	"time"
-	"uuid"
 
 	"github.com/danielgtaylor/huma/v2"
 
-	"github.com/tahminator/fin/internal/domain"
 	"github.com/tahminator/fin/internal/service"
 )
-
-type Notification struct {
-	Kind            domain.NotificationKind `json:"kind" enum:"reauth_required"`
-	ConnectionID    uuid.UUID               `json:"connectionId"`
-	InstitutionName string                  `json:"institutionName"`
-	Since           time.Time               `json:"since"`
-}
-
-func newNotification(notification domain.Notification) Notification {
-	return Notification{
-		Kind:            notification.Kind,
-		ConnectionID:    notification.ConnectionID,
-		InstitutionName: notification.InstitutionName,
-		Since:           notification.Since,
-	}
-}
-
-type ListNotificationsInput struct {
-	PageParams
-}
 
 type NotificationHandler struct {
 	notifications *service.NotificationService
@@ -45,7 +22,7 @@ func (h *NotificationHandler) Register(api huma.API) {
 		OperationID: "list-notifications",
 		Method:      http.MethodGet,
 		Path:        "/notifications",
-		Summary:     "Connections that need attention, newest first",
+		Summary:     "Connections and budgets that need attention, newest first",
 		Tags:        []string{"notifications"},
 		Security:    cookieAuth,
 	}, h.list)

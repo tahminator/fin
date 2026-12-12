@@ -18,6 +18,8 @@ type Handlers struct {
 	Transactions   *handler.TransactionHandler
 	Investments    *handler.InvestmentHandler
 	Notifications  *handler.NotificationHandler
+	Budgets        *handler.BudgetHandler
+	Push           *handler.PushHandler
 	Version        *handler.VersionHandler
 	OAuth          *handler.OAuthHandler
 	OAuthConsent   *handler.OAuthConsentHandler
@@ -44,6 +46,8 @@ func RegisterRoutes(mux *http.ServeMux, api huma.API, h Handlers) {
 	h.Transactions.Register(authed)
 	h.Investments.Register(authed)
 	h.Notifications.Register(authed)
+	h.Budgets.Register(authed)
+	h.Push.Register(authed)
 	h.OAuthConsent.Register(authed)
 	h.ProviderKeys.Register(authed)
 

@@ -1,5 +1,5 @@
 import { ListRow, ListRowLabel, ListSection } from "@/components/list-section";
-import { formatDate, formatMoney } from "@/lib/format";
+import { formatCategory, formatDate, formatMoney } from "@/lib/format";
 import type { TransactionDetail } from "@/lib/types/api";
 
 function valueOrDash(value: string | null | undefined): string {
@@ -47,7 +47,7 @@ export function TransactionDetailView({ data }: { data: TransactionDetail }) {
         <ListRow>
           <ListRowLabel title="Category" />
           <p className="max-w-[60%] text-right type-body text-muted-foreground">
-            {valueOrDash(data.category)}
+            {data.category === null || data.category === "" ? "—" : formatCategory(data.category)}
           </p>
         </ListRow>
         <ListRow>

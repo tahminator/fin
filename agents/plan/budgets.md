@@ -1,6 +1,6 @@
 # fin — Budgets and push notifications plan
 
-Users set monthly or weekly spending budgets, overall or per Plaid category. fin shows progress in the app, flags an exceeded budget in the existing notification banner, and sends a Web Push notification to every device that enabled alerts. The base application is planned in [init.md](init.md); "init.md §N" points there. Conventions from [STYLEGUIDE.md](../../STYLEGUIDE.md) apply unchanged.
+Users set monthly or weekly spending budgets, overall or per Plaid category. fin shows progress in the app, badges the Budgets tab while a budget is over, and sends a Web Push notification to every device that enabled alerts. The base application is planned in [init.md](init.md); "init.md §N" points there. Conventions from [STYLEGUIDE.md](../../STYLEGUIDE.md) apply unchanged.
 
 This plan changes these sections of earlier plans:
 
@@ -14,7 +14,7 @@ This plan changes these sections of earlier plans:
 - init.md §5.12 (Re-auth notification): the DTO shape (§4.4 below).
 - init.md §6.2 (Routes): `/budgets` is a fifth bottom tab. Admin stays a link at the bottom of Home (onboarding.md §4), outside the tab bar.
 - init.md §6.5 (PWA): the service worker moves from `generateSW` to `injectManifest`.
-- init.md §6.7 (Re-auth indicator): the banner and badges render both notification kinds.
+- init.md §6.7 (Re-auth indicator): the banner still shows only re-auth items; the Connections badge counts re-auth items and the Budgets tab gets its own badge.
 - init.md §8 (Justfile): `vapid-keys`.
 
 ## 1. Decisions
@@ -27,7 +27,7 @@ This plan changes these sections of earlier plans:
 | Spending           | Net outflow in the budget's currency and window, refunds included, pending included, floored at zero (§3)                                                                                                                       | Matches what the bank shows; pending items are replaced by Plaid when they post                                       |
 | Detection          | `BudgetService.Check(user)` after every successful sync (any trigger) and after a budget is created or updated                                                                                                                  | Sync is the only moment spending changes; an edit can push a budget over                                             |
 | Deduplication      | `budget_alerts` row per `(budget_id, period_start)`, inserted with `ON CONFLICT DO NOTHING RETURNING`; only an inserted row sends pushes                                                                                       | One push per budget per period without database transactions                                                         |
-| In-app alert       | `GET /api/notifications` gains `budget_exceeded`: budgets with an alert row for the current period that are still over                                                                                                       | Reuses the banner, badge and refetch-on-focus already in place                                                       |
+| In-app alert       | `GET /api/notifications` gains `budget_exceeded`: budgets with an alert row for the current period that are still over. Shown only as the Budgets tab badge and the red bar on `/budgets`, never in the global banner | The banner is for problems you must fix; overspending is not fixable and a month-long banner on every page is nagging |
 | Push               | Web Push (RFC 8030/8291/8292) with VAPID, sent by `github.com/SherClockHolmes/webpush-go` (v1.4.0 at writing). No third-party push service                                                                                     | Standard browser push; payloads are end-to-end encrypted so the push service never sees amounts                      |
 | Push config        | The three `VAPID_*` variables are all set or all unset. Unset → push disabled: `/api/push/config` reports `enabled: false` and the UI hides the toggle; in-app alerts still work                                                | Deployable before keys exist; local development needs no keys                                                       |
 | Push failures      | Never fail a sync or a budget save. `404`/`410` from the push service deletes the subscription; other failures are logged and counted. An alert whose push failed is not retried                                            | The in-app alert is the durable record                                                                               |
@@ -201,7 +201,7 @@ type BudgetNotification struct {
 
 - Tabs, in order: Home, Transactions, **Budgets** (`PiggyBankIcon`), Investments, Connections. Admin stays out of the tab bar.
 - The tab bar is icon-only (already shipped for four tabs): each tab has an `aria-label` instead of visible text, and its badge sits at the icon's bottom right. A fifth tab needs no spacing change: four tabs measure an equal 77 px at 375 px and 90 px at 430 px, so five are about 62 px and 72 px, far wider than the 24 px icon.
-- `reauth-banner.tsx` becomes `notification-banner.tsx`. Items with `reauth` keep the destructive alert and **Fix** link; items with `budget` render "**Food and drink** is $12.40 over its monthly budget" with **View** → `/budgets`.
+- The global banner stays `reauth-banner.tsx` and shows only `reauth` items. Budget items are deliberately not in it: the Budgets tab badge and the red progress bars carry them, and the push notification is the one-time interruption.
 - The Connections tab badge counts items with `reauth`; the Budgets tab gets the same badge counting items with `budget`.
 
 ### 5.3 Push
@@ -230,7 +230,7 @@ type BudgetNotification struct {
   - `ConnectionService`: `Check` runs after a successful sync for every trigger, never after a failure, and its error does not change the sync outcome.
   - `NotificationService`: merges both kinds newest first and pages correctly across them.
   - Handlers: `/api/budgets` tenancy (404 for another user's budget), 409 duplicates, `/api/push/subscriptions` returns 409 when disabled, the `Notification` DTO never carries both nested objects.
-- Manual (local, `SYNC_COOLDOWN=0`, seeded data): create a `FOOD_AND_DRINK` budget below the seeded spending → banner and Budgets badge appear and one push arrives; Refresh → no second push; raise the amount above spending → banner clears; lower it again → a new push. Enable alerts on an installed iOS 16.4+ PWA, an Android PWA and desktop Chrome; on each, tap **Send test**, lock the device, and see the notification about 10 seconds later; a second tap within 60 seconds is refused with the remaining time. Tap a notification → `/budgets`. Revoke permission in system settings → the next send records `gone` and removes the row.
+- Manual (local, `SYNC_COOLDOWN=0`, seeded data): create a `FOOD_AND_DRINK` budget below the seeded spending → the Budgets badge appears, no banner appears, and one push arrives; Refresh → no second push; raise the amount above spending → the badge clears; lower it again → a new push. Enable alerts on an installed iOS 16.4+ PWA, an Android PWA and desktop Chrome; on each, tap **Send test**, lock the device, and see the notification about 10 seconds later; a second tap within 60 seconds is refused with the remaining time. Tap a notification → `/budgets`. Revoke permission in system settings → the next send records `gone` and removes the row.
 - Tab bar on an installed PWA at 375 and 430 px: five equal icon tabs, badges at the icons' bottom right inside their tabs, VoiceOver reads each tab's name.
 - Service worker regression: after the `injectManifest` switch, `/api/*`, `/auth/*`, `/oauth/*`, `/.well-known/*`, `/mcp` and `/swagger` still bypass `index.html`; card art still comes from `remote-images`; a new deploy still auto-updates.
 
@@ -240,4 +240,4 @@ type BudgetNotification struct {
 - **Plaid latency**: Plaid refreshes institution data on its own schedule, typically a few times a day. A 15-minute `SYNC_CRON` removes fin's own delay, not the bank's or Plaid's. `/transactions/refresh` is a paid add-on and is not used.
 - **Period boundaries use the database clock**: in production `current_date` is UTC, so a monthly budget for a US user rolls over in the evening of the last day of the month.
 - **webpush-go** has had no release since v1.4.0 (January 2025). The protocol is stable; if the library becomes a problem, replacing it is contained in `internal/push/webpush.go`.
-- **Push after a lost alert**: if sending fails after the alert row is written, that period never pushes again for that budget. The banner still shows it.
+- **Push after a lost alert**: if sending fails after the alert row is written, that period never pushes again for that budget. The Budgets badge still shows it.

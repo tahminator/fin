@@ -42,7 +42,7 @@ jobs:
           persist-credentials: false
 
       - name: Setup Pipeline
-        uses: tahminator/pipeline/actions/setup@565dddd0e1e9d774ef62c24ebb6c5ca7d99b8771 # 1.0.109
+        uses: tahminator/pipeline/actions/setup@b836ad044d16be9a90689f7da93d4b86d5b5d6d9 # 1.0.110
         with:
           SECRETS: ${{ toJSON(secrets) }}
           TAILSCALE_AUTHKEY: ${{ secrets.TAILSCALE_AUTHKEY }}

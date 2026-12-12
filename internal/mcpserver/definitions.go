@@ -87,11 +87,35 @@ var Definitions = sync.OnceValue(func() map[metrics.MCPTool]ToolDefinition {
 			"Returns portfolio value and change over a time range, with a value series and position and account breakdowns. Market data reports whether values use live or brokerage prices.",
 			read, map[string][]any{"range": strings2any("1h", "1d", "3d", "7d", "1mo", "1y", "all")},
 		),
+		metrics.ToolSpendingByCategory: define[SpendingByCategoryInput, SpendingByCategoryOutput](
+			metrics.ToolSpendingByCategory,
+			"Spending by category",
+			"Net spending per category over the last N days, largest first, exactly as the fin app's Home screen shows it: outflows minus refunds, leaving out income, transfers, loan payments, loan disbursements and investment accounts. Use it for questions like what did I spend on food this month; use aggregate_transactions for other breakdowns.",
+			read, nil,
+		),
 		metrics.ToolListBudgets: define[ListBudgetsInput, ListBudgetsOutput](
 			metrics.ToolListBudgets,
 			"List budgets",
 			"Lists the person's spending budgets with this period's spending, what is left and whether each is over. Spending is net outflows in the budget's currency and category, excluding income, transfers and loan payments, the same way the fin app counts it.",
 			read, nil,
+		),
+		metrics.ToolCreateBudget: defineWrite[CreateBudgetInput, BudgetOutput](
+			metrics.ToolCreateBudget,
+			"Create a budget",
+			"Adds a weekly or monthly spending limit for all spending or one category, in one currency. The person gets an alert in the fin app when spending goes over it. A person can have at most one budget per category, period and currency.",
+			false, false, budgetEnums(),
+		),
+		metrics.ToolUpdateBudget: defineWrite[UpdateBudgetInput, BudgetOutput](
+			metrics.ToolUpdateBudget,
+			"Change a budget",
+			"Changes a budget's category, period, amount or currency; omitted fields keep their values.",
+			false, true, budgetEnums(),
+		),
+		metrics.ToolDeleteBudget: defineWrite[DeleteBudgetInput, DeleteBudgetOutput](
+			metrics.ToolDeleteBudget,
+			"Delete a budget",
+			"Deletes a budget and its alerts. Transactions are not affected. Confirm with the person first.",
+			true, true, nil,
 		),
 		metrics.ToolRefreshData: define[RefreshDataInput, RefreshDataOutput](
 			metrics.ToolRefreshData,
@@ -101,3 +125,10 @@ var Definitions = sync.OnceValue(func() map[metrics.MCPTool]ToolDefinition {
 		),
 	}
 })
+
+func budgetEnums() map[string][]any {
+	return map[string][]any{
+		"category": strings2any(budgetCategoryNames()...),
+		"period":   strings2any("weekly", "monthly"),
+	}
+}

@@ -23,7 +23,11 @@ import type { OAuthGrant } from "@/lib/types/api";
 const dateFormat = new Intl.DateTimeFormat(undefined, { dateStyle: "medium" });
 
 function grantSubtitle(grant: OAuthGrant): string {
-  const access = grant.scopes.includes("fin:sync") ? "Read + refresh" : "Read only";
+  const extras = [
+    grant.scopes.includes("fin:sync") ? "refresh" : null,
+    grant.scopes.includes("fin:budgets") ? "budgets" : null,
+  ].filter((extra) => extra !== null);
+  const access = extras.length === 0 ? "Read only" : `Read + ${extras.join(" + ")}`;
   const used =
     grant.lastUsedAt === null
       ? "never used"

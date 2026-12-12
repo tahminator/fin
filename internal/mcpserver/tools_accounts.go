@@ -3,6 +3,7 @@ package mcpserver
 import (
 	"context"
 	"slices"
+	"time"
 	"uuid"
 
 	"github.com/tahminator/fin/internal/domain"
@@ -12,13 +13,15 @@ import (
 type ListConnectionsInput struct{}
 
 type ConnectionOutput struct {
-	ID             string  `json:"id"`
-	Institution    string  `json:"institution"`
-	Status         string  `json:"status" jsonschema:"active, or needs_reauth when the person must reconnect the bank in the fin app"`
-	LastSyncedAt   *string `json:"last_synced_at" jsonschema:"When fin last pulled data from this bank (RFC 3339), or null if never"`
-	HasError       bool    `json:"has_error" jsonschema:"True when the last sync failed"`
-	AccountCount   int     `json:"account_count"`
-	ConnectedSince string  `json:"connected_since"`
+	ID              string  `json:"id"`
+	Institution     string  `json:"institution"`
+	Status          string  `json:"status" jsonschema:"active, or needs_reauth when the person must sign in to the bank again. No tool can do that: tell the person to open the fin app, go to Connections and tap Reconnect."`
+	StatusChangedAt string  `json:"status_changed_at" jsonschema:"When the status last changed (RFC 3339); for needs_reauth, how long the bank has been waiting on the person"`
+	LastSyncedAt    *string `json:"last_synced_at" jsonschema:"When fin last pulled data from this bank (RFC 3339), or null if never"`
+	HasError        bool    `json:"has_error" jsonschema:"True when the last sync failed"`
+	LastError       *string `json:"last_error" jsonschema:"Why the last sync failed, or null. Errors are fixed by the person in the fin app (Connections tab: Reconnect, or remove and link the bank again), never by a tool."`
+	AccountCount    int     `json:"account_count"`
+	ConnectedSince  string  `json:"connected_since"`
 }
 
 type ListConnectionsOutput struct {
@@ -49,13 +52,15 @@ func (t *toolset) listConnections(ctx context.Context, _ ListConnectionsInput) (
 
 	for _, connection := range connections {
 		output.Connections = append(output.Connections, ConnectionOutput{
-			ID:             connection.ID.String(),
-			Institution:    institutionName(connection.InstitutionName),
-			Status:         string(connection.Status),
-			LastSyncedAt:   formatOptionalTime(connection.LastSyncedAt),
-			HasError:       connection.LastError != nil,
-			AccountCount:   counts[connection.ID],
-			ConnectedSince: formatDate(connection.CreatedAt),
+			ID:              connection.ID.String(),
+			Institution:     institutionName(connection.InstitutionName),
+			Status:          string(connection.Status),
+			StatusChangedAt: connection.StatusChangedAt.UTC().Format(time.RFC3339),
+			LastSyncedAt:    formatOptionalTime(connection.LastSyncedAt),
+			HasError:        connection.LastError != nil,
+			LastError:       connection.LastError,
+			AccountCount:    counts[connection.ID],
+			ConnectedSince:  formatDate(connection.CreatedAt),
 		})
 	}
 
@@ -138,7 +143,8 @@ func newAccountOutput(account domain.Account) AccountOutput {
 }
 
 type GetBalancesInput struct {
-	ExcludeAccountIDs []string `json:"exclude_account_ids,omitempty" jsonschema:"Leave these accounts out of the totals."`
+	ExcludeAccountIDs   []string `json:"exclude_account_ids,omitempty" jsonschema:"Leave these accounts out of the totals."`
+	ExcludeAccountTypes []string `json:"exclude_account_types,omitempty" jsonschema:"Leave accounts of these types out of the totals. The fin app's Home screen leaves out investment accounts; pass [\"investment\"] to match its net worth."`
 }
 
 type BalanceOutput struct {
@@ -158,10 +164,15 @@ func (t *toolset) getBalances(ctx context.Context, input GetBalancesInput) (GetB
 		return GetBalancesOutput{}, err
 	}
 
+	excludeTypes, err := parseAccountTypes(input.ExcludeAccountTypes)
+	if err != nil {
+		return GetBalancesOutput{}, err
+	}
+
 	ctx, cancel := context.WithTimeout(ctx, queryTimeout)
 	defer cancel()
 
-	balances, err := t.deps.Balances.Balances(ctx, t.userID(), exclude, nil)
+	balances, err := t.deps.Balances.Balances(ctx, t.userID(), exclude, excludeTypes)
 	if err != nil {
 		return GetBalancesOutput{}, err
 	}

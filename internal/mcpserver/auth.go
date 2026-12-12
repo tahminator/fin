@@ -12,6 +12,7 @@ import (
 	"strings"
 
 	"github.com/tahminator/fin/internal/domain"
+	"github.com/tahminator/fin/internal/oauth"
 )
 
 type grantKey struct{}
@@ -23,7 +24,7 @@ func grantFrom(ctx context.Context) (domain.AccessGrant, bool) {
 }
 
 func requireBearer(deps Deps, next http.Handler) http.Handler {
-	challenge := fmt.Sprintf(`Bearer resource_metadata=%q, scope=%q`, deps.Config.ResourceMetadataURL, string(domain.ScopeRead)+" "+string(domain.ScopeSync))
+	challenge := fmt.Sprintf(`Bearer resource_metadata=%q, scope=%q`, deps.Config.ResourceMetadataURL, oauth.FormatScopes(domain.AllScopes()))
 
 	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		if origin := r.Header.Get("Origin"); origin != "" && !slices.Contains(deps.Config.AllowedOrigins, origin) {

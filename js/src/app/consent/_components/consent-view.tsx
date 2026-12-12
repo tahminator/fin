@@ -2,7 +2,7 @@ import { useState } from "react";
 import { toast } from "sonner";
 
 import { ConsentFrame } from "@/app/consent/_components/consent-frame";
-import { ScopeList } from "@/app/consent/_components/scope-list";
+import { isOptionalScope, ScopeList } from "@/app/consent/_components/scope-list";
 import { VerificationBadge } from "@/app/consent/_components/verification-badge";
 import { Button } from "@/components/ui/button";
 import { Spinner } from "@/components/ui/spinner";
@@ -26,15 +26,15 @@ function showFailure(title: string) {
 }
 
 export function ConsentView({ request, authorization }: ConsentViewProps) {
-  const syncRequested = authorization.scopes.includes("fin:sync");
-  const [allowSync, setAllowSync] = useState(syncRequested);
+  const requested = authorization.scopes.filter(isOptionalScope);
+  const [allowed, setAllowed] = useState(requested);
   const approve = useApproveAuthorization();
   const deny = useDenyAuthorization();
   const busy = approve.isPending || deny.isPending || approve.isSuccess || deny.isSuccess;
   const path = { requestId: request };
 
   const onApprove = () => {
-    const scopes: OAuthScope[] = allowSync ? ["fin:read", "fin:sync"] : ["fin:read"];
+    const scopes: OAuthScope[] = ["fin:read", ...allowed];
 
     approve.mutate(
       { params: { path }, body: { scopes } },
@@ -65,14 +65,19 @@ export function ConsentView({ request, authorization }: ConsentViewProps) {
       subtitle={<VerificationBadge authorization={authorization} />}
     >
       <ScopeList
-        syncRequested={syncRequested}
-        allowSync={allowSync}
-        onAllowSyncChange={setAllowSync}
+        requested={requested}
+        allowed={allowed}
+        onAllowedChange={(scope, allow) => {
+          setAllowed((current) =>
+            allow ? [...current, scope] : current.filter((item) => item !== scope),
+          );
+        }}
       />
 
       <p className="px-1 type-footnote text-muted-foreground">
-        It cannot connect, reconnect or remove banks, and it cannot change anything in fin. Your
-        data will be sent to this app and the AI model it uses. After you choose, you return to{" "}
+        It cannot connect, reconnect or remove banks, and it cannot change anything in fin
+        {allowed.includes("fin:budgets") ? " except your budgets" : ""}. Your data will be sent to
+        this app and the AI model it uses. After you choose, you return to{" "}
         <span className="font-medium text-foreground">{authorization.redirectHost}</span>.
         {authorization.verified
           ? null

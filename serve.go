@@ -178,6 +178,8 @@ func serve() error {
 			Investments:  investments,
 			Portfolio:    portfolioService,
 			Budgets:      budgets,
+			Spending:     summary,
+			BudgetWriter: budgetService,
 			Syncer:       connectionService,
 			Limiter:      rateLimiter,
 			Recorder:     recorder,

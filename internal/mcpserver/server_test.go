@@ -48,6 +48,12 @@ type fakeData struct {
 	performance            domain.PortfolioPerformance
 	portfolioFilters       []domain.PortfolioFilter
 	budgets                []domain.BudgetStatus
+	budgetInputs           []domain.BudgetInput
+	deletedBudgets         []uuid.UUID
+	spending               []domain.CategorySpending
+	spendingDays           int
+	spendingTypes          []domain.AccountType
+	balanceTypes           []domain.AccountType
 }
 
 func (f *fakeData) ListByUser(_ context.Context, userID uuid.UUID, _, _ int) ([]domain.Connection, int, error) {
@@ -98,16 +104,46 @@ func (f *fakeData) ListWithSpending(_ context.Context, userID uuid.UUID) ([]doma
 	return f.budgets, nil
 }
 
+func (f *fakeData) Create(_ context.Context, userID uuid.UUID, input domain.BudgetInput) (domain.BudgetStatus, error) {
+	f.userIDs = append(f.userIDs, userID)
+	f.budgetInputs = append(f.budgetInputs, input)
+
+	return domain.BudgetStatus{Budget: domain.Budget{ID: uuid.New(), Category: input.Category, Period: input.Period, Amount: input.Amount, Currency: input.Currency}}, nil
+}
+
+func (f *fakeData) Update(_ context.Context, userID, id uuid.UUID, input domain.BudgetInput) (domain.BudgetStatus, error) {
+	f.userIDs = append(f.userIDs, userID)
+	f.budgetInputs = append(f.budgetInputs, input)
+
+	return domain.BudgetStatus{Budget: domain.Budget{ID: id, Category: input.Category, Period: input.Period, Amount: input.Amount, Currency: input.Currency}}, nil
+}
+
+func (f *fakeData) Delete(_ context.Context, userID, id uuid.UUID) error {
+	f.userIDs = append(f.userIDs, userID)
+	f.deletedBudgets = append(f.deletedBudgets, id)
+
+	return nil
+}
+
+func (f *fakeData) SpendingByCategory(_ context.Context, userID uuid.UUID, days int, _ []uuid.UUID, excludeTypes []domain.AccountType) ([]domain.CategorySpending, error) {
+	f.userIDs = append(f.userIDs, userID)
+	f.spendingDays = days
+	f.spendingTypes = excludeTypes
+
+	return f.spending, nil
+}
+
+func (f *fakeData) Balances(_ context.Context, userID uuid.UUID, _ []uuid.UUID, excludeTypes []domain.AccountType) ([]domain.CurrencyBalance, error) {
+	f.userIDs = append(f.userIDs, userID)
+	f.balanceTypes = excludeTypes
+
+	return nil, nil
+}
+
 type fakeAccounts struct{}
 
 func (fakeAccounts) ListByUser(context.Context, uuid.UUID, repository.AccountFilter, int, int) ([]domain.Account, int, error) {
 	return nil, 0, nil
-}
-
-type fakeBalances struct{}
-
-func (fakeBalances) Balances(context.Context, uuid.UUID, []uuid.UUID, []domain.AccountType) ([]domain.CurrencyBalance, error) {
-	return nil, nil
 }
 
 type refusingLimiter struct{ refuse bool }
@@ -125,11 +161,13 @@ func newServer(t *testing.T, scopes []domain.Scope, data *fakeData, limiter refu
 		Verifier:     fakeVerifier{grant: grant},
 		Connections:  data,
 		Accounts:     fakeAccounts{},
-		Balances:     fakeBalances{},
+		Balances:     data,
 		Transactions: data,
 		Investments:  data,
 		Portfolio:    data,
 		Budgets:      data,
+		Spending:     data,
+		BudgetWriter: data,
 		Syncer:       data,
 		Limiter:      limiter,
 		Recorder:     metrics.Noop{},
@@ -241,7 +279,7 @@ func TestBearerChecks(t *testing.T) {
 			}
 
 			challenge := resp.header.Get("WWW-Authenticate")
-			if tt.status == http.StatusUnauthorized && !bytes.Contains([]byte(challenge), []byte(`resource_metadata="https://fin.example.test/.well-known/oauth-protected-resource/mcp", scope="fin:read fin:sync"`)) {
+			if tt.status == http.StatusUnauthorized && !bytes.Contains([]byte(challenge), []byte(`resource_metadata="https://fin.example.test/.well-known/oauth-protected-resource/mcp", scope="fin:read fin:sync fin:budgets"`)) {
 				t.Errorf("WWW-Authenticate = %q", challenge)
 			}
 
@@ -418,7 +456,16 @@ func TestInvestmentToolsQueryTokenUsersData(t *testing.T) {
 			StartValue: "150",
 			EndValue:   "200",
 			Change:     "50",
-			Positions:  []domain.PositionPerformance{{SecurityID: securityID, Ticker: &ticker, Quantity: "2", Price: "100", Value: "200"}},
+			Positions: []domain.PositionPerformance{{
+				SecurityID:               securityID,
+				Ticker:                   &ticker,
+				Quantity:                 "2",
+				Price:                    "100",
+				Value:                    "200",
+				MarketPriceChange:        new("4.50"),
+				MarketPriceChangePercent: new("4.71"),
+				MarketPricePoints:        []domain.PortfolioPoint{{Time: now, Value: "100"}},
+			}},
 			Accounts:   []domain.AccountPerformance{{AccountID: accountID, Name: "Brokerage", Value: "200"}},
 			MarketData: domain.MarketDataLive,
 		},
@@ -453,6 +500,11 @@ func TestInvestmentToolsQueryTokenUsersData(t *testing.T) {
 		t.Errorf("performance = %v", performance)
 	}
 
+	position := performance["positions"].([]any)[0].(map[string]any)
+	if position["market_price_change"] != "4.50" || position["market_price_change_percent"] != "4.71" || len(position["market_price_points"].([]any)) != 1 {
+		t.Errorf("position = %v", position)
+	}
+
 	if len(data.investmentFilters) != 2 || len(data.portfolioFilters) != 1 || data.investmentLimit != 1 || data.investmentOffset != 1 {
 		t.Fatalf("investment queries = filters %v, portfolio filters %v, limit %d, offset %d", data.investmentFilters, data.portfolioFilters, data.investmentLimit, data.investmentOffset)
 	}
@@ -481,7 +533,7 @@ func TestInvestmentToolsQueryTokenUsersData(t *testing.T) {
 }
 
 func TestOpenAPIToolsMatchToolsList(t *testing.T) {
-	server, _ := newServer(t, []domain.Scope{domain.ScopeRead, domain.ScopeSync}, &fakeData{}, refusingLimiter{})
+	server, _ := newServer(t, domain.AllScopes(), &fakeData{}, refusingLimiter{})
 
 	var documented []string
 
@@ -492,7 +544,9 @@ func TestOpenAPIToolsMatchToolsList(t *testing.T) {
 			t.Errorf("%s has no schema", document.Name)
 		}
 
-		if (document.Name == "refresh_data") != (document.Scope == string(domain.ScopeSync)) || (document.Scope == string(domain.ScopeRead)) != document.ReadOnly {
+		budgetWrite := slices.Contains([]string{"create_budget", "update_budget", "delete_budget"}, document.Name)
+
+		if (document.Name == "refresh_data") != (document.Scope == string(domain.ScopeSync)) || budgetWrite != (document.Scope == string(domain.ScopeBudgets)) || (document.Scope == string(domain.ScopeRead)) != document.ReadOnly {
 			t.Errorf("%s scope %s readOnly %v", document.Name, document.Scope, document.ReadOnly)
 		}
 	}
@@ -588,5 +642,138 @@ func TestListBudgetsReportsThisPeriodsSpending(t *testing.T) {
 
 	if !slices.Equal(data.userIDs, []uuid.UUID{grant.User.ID}) {
 		t.Errorf("user ids = %v, want the token user", data.userIDs)
+	}
+}
+
+func TestBudgetWriteToolsNeedTheBudgetsScope(t *testing.T) {
+	writes := []string{"create_budget", "delete_budget", "update_budget"}
+
+	readOnly, _ := newServer(t, []domain.Scope{domain.ScopeRead}, &fakeData{}, refusingLimiter{})
+	withBudgets, _ := newServer(t, []domain.Scope{domain.ScopeRead, domain.ScopeBudgets}, &fakeData{}, refusingLimiter{})
+
+	for _, name := range writes {
+		if slices.Contains(toolNames(t, readOnly), name) {
+			t.Errorf("%s listed without fin:budgets", name)
+		}
+
+		if !slices.Contains(toolNames(t, withBudgets), name) {
+			t.Errorf("%s missing with fin:budgets", name)
+		}
+	}
+}
+
+func TestBudgetWriteTools(t *testing.T) {
+	budgetID := uuid.New()
+	category := domain.SpendingCategoryTravel
+	data := &fakeData{budgets: []domain.BudgetStatus{{
+		Budget: domain.Budget{ID: budgetID, Category: &category, Period: domain.BudgetPeriodMonthly, Amount: "300.0000", Currency: "USD"},
+	}}}
+	server, grant := newServer(t, []domain.Scope{domain.ScopeRead, domain.ScopeBudgets}, data, refusingLimiter{})
+
+	created := callTool(t, server, "create_budget", map[string]any{"period": "weekly", "amount": "150", "currency": "USD"})
+	if created["isError"] == true {
+		t.Fatalf("create_budget = %v", created)
+	}
+
+	updated := callTool(t, server, "update_budget", map[string]any{"budget_id": budgetID.String(), "amount": "450.50"})
+	if updated["isError"] == true {
+		t.Fatalf("update_budget = %v", updated)
+	}
+
+	deleted := callTool(t, server, "delete_budget", map[string]any{"budget_id": budgetID.String()})
+	if deleted["structuredContent"].(map[string]any)["deleted"] != budgetID.String() {
+		t.Errorf("delete_budget = %v", deleted)
+	}
+
+	want := []domain.BudgetInput{
+		{Period: domain.BudgetPeriodWeekly, Amount: "150", Currency: "USD"},
+		{Category: &category, Period: domain.BudgetPeriodMonthly, Amount: "450.50", Currency: "USD"},
+	}
+
+	if len(data.budgetInputs) != len(want) {
+		t.Fatalf("budget inputs = %+v, want %+v", data.budgetInputs, want)
+	}
+
+	for i, input := range data.budgetInputs {
+		if input.Period != want[i].Period || input.Amount != want[i].Amount || input.Currency != want[i].Currency || (input.Category == nil) != (want[i].Category == nil) {
+			t.Errorf("budget input %d = %+v, want %+v", i, input, want[i])
+		}
+	}
+
+	if !slices.Equal(data.deletedBudgets, []uuid.UUID{budgetID}) {
+		t.Errorf("deleted = %v, want %s", data.deletedBudgets, budgetID)
+	}
+
+	for _, id := range data.userIDs {
+		if id != grant.User.ID {
+			t.Errorf("repository called for user %s, want %s", id, grant.User.ID)
+		}
+	}
+
+	tests := []struct {
+		name string
+		tool string
+		args map[string]any
+	}{
+		{name: "unknown category", tool: "create_budget", args: map[string]any{"category": "PETS", "period": "monthly", "amount": "10", "currency": "USD"}},
+		{name: "zero amount", tool: "create_budget", args: map[string]any{"period": "monthly", "amount": "0", "currency": "USD"}},
+		{name: "lowercase currency", tool: "create_budget", args: map[string]any{"period": "monthly", "amount": "10", "currency": "usd"}},
+		{name: "unknown budget", tool: "update_budget", args: map[string]any{"budget_id": uuid.New().String(), "amount": "10"}},
+	}
+
+	for _, tc := range tests {
+		t.Run(tc.name, func(t *testing.T) {
+			if result := callTool(t, server, tc.tool, tc.args); result["isError"] != true {
+				t.Errorf("%s accepted %v: %v", tc.tool, tc.args, result)
+			}
+		})
+	}
+}
+
+func TestSpendingByCategoryMatchesTheHomeScreen(t *testing.T) {
+	data := &fakeData{spending: []domain.CategorySpending{
+		{Currency: "USD", Category: new("FOOD_AND_DRINK"), Spent: "120.5000"},
+		{Currency: "USD", Category: nil, Spent: "9.9900"},
+	}}
+	server, _ := newServer(t, []domain.Scope{domain.ScopeRead}, data, refusingLimiter{})
+
+	output := callTool(t, server, "spending_by_category", map[string]any{})["structuredContent"].(map[string]any)
+	categories := output["currencies"].([]any)[0].(map[string]any)["categories"].([]any)
+
+	if categories[0].(map[string]any)["category"] != "FOOD_AND_DRINK" || categories[1].(map[string]any)["category"] != "UNCATEGORIZED" {
+		t.Errorf("categories = %v", categories)
+	}
+
+	if data.spendingDays != 30 || !slices.Equal(data.spendingTypes, []domain.AccountType{domain.AccountTypeInvestment}) {
+		t.Errorf("days = %d, excluded types = %v; want 30 days without investment accounts", data.spendingDays, data.spendingTypes)
+	}
+
+	if result := callTool(t, server, "spending_by_category", map[string]any{"days": 400}); result["isError"] != true {
+		t.Errorf("400 days accepted: %v", result)
+	}
+}
+
+func TestBalancesAndConnectionsReportWhatTheAppShows(t *testing.T) {
+	lastError := "ITEM_LOGIN_REQUIRED"
+	changed := time.Date(2026, time.December, 1, 9, 30, 0, 0, time.UTC)
+	data := &fakeData{connections: []domain.Connection{{
+		ID:              uuid.New(),
+		Status:          domain.ConnectionStatusNeedsReauth,
+		StatusChangedAt: changed,
+		LastError:       &lastError,
+	}}}
+	server, _ := newServer(t, []domain.Scope{domain.ScopeRead}, data, refusingLimiter{})
+
+	callTool(t, server, "get_balances", map[string]any{"exclude_account_types": []string{"investment"}})
+
+	if !slices.Equal(data.balanceTypes, []domain.AccountType{domain.AccountTypeInvestment}) {
+		t.Errorf("excluded types = %v, want investment", data.balanceTypes)
+	}
+
+	connections := callTool(t, server, "list_connections", map[string]any{})["structuredContent"].(map[string]any)["connections"].([]any)
+	connection := connections[0].(map[string]any)
+
+	if connection["last_error"] != lastError || connection["status_changed_at"] != "2026-12-01T09:30:00Z" || connection["status"] != "needs_reauth" {
+		t.Errorf("connection = %v", connection)
 	}
 }

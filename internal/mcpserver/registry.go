@@ -64,6 +64,16 @@ func define[In, Out any](name metrics.MCPTool, title, description string, scope 
 	}
 }
 
+func defineWrite[In, Out any](name metrics.MCPTool, title, description string, destructive, idempotent bool, enums map[string][]any) ToolDefinition {
+	definition := define[In, Out](name, title, description, domain.ScopeBudgets, enums)
+	openWorld := false
+	definition.Tool.Annotations.DestructiveHint = &destructive
+	definition.Tool.Annotations.IdempotentHint = idempotent
+	definition.Tool.Annotations.OpenWorldHint = &openWorld
+
+	return definition
+}
+
 func defineOpenWorld[In, Out any](name metrics.MCPTool, title, description string, scope domain.Scope, enums map[string][]any) ToolDefinition {
 	definition := define[In, Out](name, title, description, scope, enums)
 	openWorld := true

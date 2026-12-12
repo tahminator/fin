@@ -214,21 +214,24 @@ type PortfolioPointOutput struct {
 }
 
 type PositionPerformanceOutput struct {
-	SecurityID         string  `json:"security_id"`
-	Name               *string `json:"name"`
-	Ticker             *string `json:"ticker"`
-	SecurityType       *string `json:"security_type"`
-	Quantity           string  `json:"quantity"`
-	Price              string  `json:"price"`
-	Value              string  `json:"value"`
-	StartValue         string  `json:"start_value"`
-	Change             string  `json:"change"`
-	ChangePercent      *string `json:"change_percent"`
-	CostBasis          *string `json:"cost_basis"`
-	AverageCost        *string `json:"average_cost"`
-	TotalReturn        *string `json:"total_return"`
-	TotalReturnPercent *string `json:"total_return_percent"`
-	MarketPriced       bool    `json:"market_priced" jsonschema:"Whether values use market prices rather than the brokerage's latest price."`
+	SecurityID               string                 `json:"security_id"`
+	Name                     *string                `json:"name"`
+	Ticker                   *string                `json:"ticker"`
+	SecurityType             *string                `json:"security_type"`
+	Quantity                 string                 `json:"quantity"`
+	Price                    string                 `json:"price"`
+	Value                    string                 `json:"value"`
+	StartValue               string                 `json:"start_value"`
+	Change                   string                 `json:"change"`
+	ChangePercent            *string                `json:"change_percent"`
+	MarketPriceChange        *string                `json:"market_price_change" jsonschema:"Change in the market price per share over the range, or null without live market data"`
+	MarketPriceChangePercent *string                `json:"market_price_change_percent" jsonschema:"Percentage change in the market price per share over the range"`
+	MarketPricePoints        []PortfolioPointOutput `json:"market_price_points" jsonschema:"Market price per share over the range; filled only when security_id is set"`
+	CostBasis                *string                `json:"cost_basis"`
+	AverageCost              *string                `json:"average_cost"`
+	TotalReturn              *string                `json:"total_return"`
+	TotalReturnPercent       *string                `json:"total_return_percent"`
+	MarketPriced             bool                   `json:"market_priced" jsonschema:"Whether values use market prices rather than the brokerage's latest price."`
 }
 
 type AccountPerformanceOutput struct {
@@ -251,7 +254,7 @@ type GetInvestmentPerformanceOutput struct {
 	ChangePercent *string                     `json:"change_percent"`
 	Positions     []PositionPerformanceOutput `json:"positions"`
 	Accounts      []AccountPerformanceOutput  `json:"accounts"`
-	MarketData    string                      `json:"market_data" jsonschema:"live, not_configured or unavailable. Non-live values use the brokerage's latest price."`
+	MarketData    string                      `json:"market_data" jsonschema:"live, not_configured or unavailable. Non-live values use the brokerage's latest price. not_configured means the person has not added Alpaca keys; only they can, from the key button in the fin app's toolbar."`
 }
 
 func (t *toolset) getInvestmentPerformance(ctx context.Context, input GetInvestmentPerformanceInput) (GetInvestmentPerformanceOutput, error) {
@@ -288,7 +291,7 @@ func newInvestmentPerformanceOutput(performance domain.PortfolioPerformance) Get
 		Range:         string(performance.Range),
 		Currency:      performance.Currency,
 		Start:         performance.Start.UTC().Format(time.RFC3339),
-		Points:        make([]PortfolioPointOutput, 0, len(performance.Points)),
+		Points:        newPointOutputs(performance.Points),
 		StartValue:    performance.StartValue,
 		EndValue:      performance.EndValue,
 		Change:        performance.Change,
@@ -298,30 +301,26 @@ func newInvestmentPerformanceOutput(performance domain.PortfolioPerformance) Get
 		MarketData:    string(performance.MarketData),
 	}
 
-	for _, point := range performance.Points {
-		output.Points = append(output.Points, PortfolioPointOutput{
-			Time:  point.Time.UTC().Format(time.RFC3339),
-			Value: point.Value,
-		})
-	}
-
 	for _, position := range performance.Positions {
 		output.Positions = append(output.Positions, PositionPerformanceOutput{
-			SecurityID:         position.SecurityID.String(),
-			Name:               position.Name,
-			Ticker:             position.Ticker,
-			SecurityType:       position.SecurityType,
-			Quantity:           position.Quantity,
-			Price:              position.Price,
-			Value:              position.Value,
-			StartValue:         position.StartValue,
-			Change:             position.Change,
-			ChangePercent:      position.ChangePercent,
-			CostBasis:          position.CostBasis,
-			AverageCost:        position.AverageCost,
-			TotalReturn:        position.TotalReturn,
-			TotalReturnPercent: position.TotalReturnPercent,
-			MarketPriced:       position.MarketPriced,
+			SecurityID:               position.SecurityID.String(),
+			Name:                     position.Name,
+			Ticker:                   position.Ticker,
+			SecurityType:             position.SecurityType,
+			Quantity:                 position.Quantity,
+			Price:                    position.Price,
+			Value:                    position.Value,
+			StartValue:               position.StartValue,
+			Change:                   position.Change,
+			ChangePercent:            position.ChangePercent,
+			MarketPriceChange:        position.MarketPriceChange,
+			MarketPriceChangePercent: position.MarketPriceChangePercent,
+			MarketPricePoints:        newPointOutputs(position.MarketPricePoints),
+			CostBasis:                position.CostBasis,
+			AverageCost:              position.AverageCost,
+			TotalReturn:              position.TotalReturn,
+			TotalReturnPercent:       position.TotalReturnPercent,
+			MarketPriced:             position.MarketPriced,
 		})
 	}
 
@@ -333,6 +332,19 @@ func newInvestmentPerformanceOutput(performance domain.PortfolioPerformance) Get
 			StartValue:    account.StartValue,
 			Change:        account.Change,
 			ChangePercent: account.ChangePercent,
+		})
+	}
+
+	return output
+}
+
+func newPointOutputs(points []domain.PortfolioPoint) []PortfolioPointOutput {
+	output := make([]PortfolioPointOutput, 0, len(points))
+
+	for _, point := range points {
+		output = append(output, PortfolioPointOutput{
+			Time:  point.Time.UTC().Format(time.RFC3339),
+			Value: point.Value,
 		})
 	}
 

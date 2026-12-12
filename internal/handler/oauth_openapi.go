@@ -18,8 +18,9 @@ const (
 
 func MCPOAuthSecurityScheme() *huma.SecurityScheme {
 	scopes := map[string]string{
-		string(domain.ScopeRead): "Read connections, accounts, balances and transactions",
-		string(domain.ScopeSync): "Refresh already-linked connections (subject to the sync cooldown)",
+		string(domain.ScopeRead):    "Read connections, accounts, balances and transactions",
+		string(domain.ScopeSync):    "Refresh already-linked connections (subject to the sync cooldown)",
+		string(domain.ScopeBudgets): "Create, change and delete budgets",
 	}
 
 	return &huma.SecurityScheme{
@@ -82,7 +83,7 @@ func DocumentOAuth(api huma.API) {
 			queryParam("code_challenge", "PKCE S256 challenge", true),
 			queryParam("code_challenge_method", "Must be S256", true),
 			queryParam("state", "Opaque value returned to the client", false),
-			queryParam("scope", "Space-separated: fin:read, fin:sync", false),
+			queryParam("scope", "Space-separated: fin:read, fin:sync, fin:budgets", false),
 			queryParam("resource", "Must be PUBLIC_URL/mcp (RFC 8707)", false),
 		},
 	}, map[string]*huma.Response{

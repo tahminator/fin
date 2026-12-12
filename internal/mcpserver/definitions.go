@@ -87,6 +87,12 @@ var Definitions = sync.OnceValue(func() map[metrics.MCPTool]ToolDefinition {
 			"Returns portfolio value and change over a time range, with a value series and position and account breakdowns. Market data reports whether values use live or brokerage prices.",
 			read, map[string][]any{"range": strings2any("1h", "1d", "3d", "7d", "1mo", "1y", "all")},
 		),
+		metrics.ToolListBudgets: define[ListBudgetsInput, ListBudgetsOutput](
+			metrics.ToolListBudgets,
+			"List budgets",
+			"Lists the person's spending budgets with this period's spending, what is left and whether each is over. Spending is net outflows in the budget's currency and category, excluding income, transfers and loan payments, the same way the fin app counts it.",
+			read, nil,
+		),
 		metrics.ToolRefreshData: define[RefreshDataInput, RefreshDataOutput](
 			metrics.ToolRefreshData,
 			"Refresh bank data",

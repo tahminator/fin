@@ -177,6 +177,7 @@ func serve() error {
 			Transactions: postgres.NewTransactionQueryRepository(pool),
 			Investments:  investments,
 			Portfolio:    portfolioService,
+			Budgets:      budgets,
 			Syncer:       connectionService,
 			Limiter:      rateLimiter,
 			Recorder:     recorder,

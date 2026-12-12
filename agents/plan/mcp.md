@@ -50,6 +50,7 @@ internal/
     ├── tools_aggregate.go        aggregate_transactions, cash_flow
     ├── tools_investments.go      list_investment_holdings, search_investment_transactions, get_investment_performance
     ├── tools_recurring.go        find_recurring
+    ├── tools_budgets.go          list_budgets
     ├── tools_refresh.go          refresh_data
     └── openapi.go                Document(api): documentation-only OpenAPI operation for /mcp + x-mcp-tools
 js/src/app/
@@ -286,6 +287,7 @@ Every tool except `refresh_data` is annotated `readOnlyHint: true`, `destructive
 | `list_investment_holdings` | `account_id`, `exclude_account_ids`                                                                                                                                                                                                                                                                                                     | Current holdings with account and security IDs, quantities, brokerage prices and values, cost basis and currency; capped at 1,000 rows with `truncated` |
 | `search_investment_transactions` | `account_id`, `security_id`, `exclude_account_ids`, `page`, `page_size` (≤ 500)                                                                                                                                                                                                                                                  | Investment buys, sells, dividends, fees and other brokerage activity with account and security details, `total` and `has_next` |
 | `get_investment_performance` | `range` (`1h`, `1d`, `3d`, `7d`, `1mo`, `1y`, `all`), `account_id`, `security_id`                                                                                                                                                                                                                                                       | Portfolio value series and start/end change, with position and account breakdowns and `market_data` status |
+| `list_budgets`           | none | every budget with `category` (null for all spending), `period`, `amount`, `currency`, the current `period_start` and `period_end` (inclusive), `spent`, `remaining` and `over`, counted as in [budgets.md](budgets.md) |
 | `refresh_data`           | `connection_ids` (default: all of the user's connections)                                                                                                                                                                                                                                                                                       | per connection: `synced`, `throttled` (with `retry_after_seconds`), `needs_reauth` ("sign in again in the fin app"), or `failed`, with `last_synced_at`; plus counts. Requires `fin:sync`                              |
 
 `aggregate_transactions` is the flexible-analysis core. It never sees SQL from the caller: `group_by`, `metrics` and `order_by` are Go enums mapped to fixed SQL expressions in `repository/postgres/transaction_query.go` (e.g. `month` → `date_trunc('month', t.posted_on)::date`, `merchant` → `coalesce(t.merchant_name, t.name)`, `median` → `percentile_cont(0.5) WITHIN GROUP (ORDER BY t.amount)`, `outflow` → `-sum(t.amount) FILTER (WHERE t.amount < 0)`); every value is a bind parameter, `t.user_id = $1` is always the first predicate, and `t.currency` is always a grouping column. The query builder is a pure function (`buildAggregateQuery(spec) (string, []any)`) and is the one part of `repository/postgres` that gets unit tests: golden SQL per dimension/metric, every identifier comes from the whitelist, user id is always `$1`.
@@ -363,8 +365,8 @@ New `iota` label enums in `metrics/labels.go`: `RouteGroup` gains `mcp` and `oau
 
 | Metric                                            | Type      | Labels                  | Max series      |
 | ------------------------------------------------- | --------- | ----------------------- | --------------- |
-| `fin_mcp_tool_calls_total` (`mcpserver`)          | counter   | `tool`, `outcome`       | 13 × 4          |
-| `fin_mcp_tool_duration_seconds`                   | histogram | `tool`                  | 13 × buckets    |
+| `fin_mcp_tool_calls_total` (`mcpserver`)          | counter   | `tool`, `outcome`       | 14 × 4          |
+| `fin_mcp_tool_duration_seconds`                   | histogram | `tool`                  | 14 × buckets    |
 | `fin_oauth_token_requests_total` (`OAuthService`) | counter   | `grant_type`, `outcome` | 12              |
 | `fin_oauth_client_registrations_total`            | counter   | `source`, `outcome`     | 4               |
 | `fin_oauth_consents_total`                        | counter   | `decision`              | 2               |

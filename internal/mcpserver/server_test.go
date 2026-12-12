@@ -47,6 +47,7 @@ type fakeData struct {
 	investmentOffset       int
 	performance            domain.PortfolioPerformance
 	portfolioFilters       []domain.PortfolioFilter
+	budgets                []domain.BudgetStatus
 }
 
 func (f *fakeData) ListByUser(_ context.Context, userID uuid.UUID, _, _ int) ([]domain.Connection, int, error) {
@@ -91,6 +92,12 @@ func (f *fakeData) Performance(_ context.Context, userID uuid.UUID, _ domain.Por
 	return f.performance, nil
 }
 
+func (f *fakeData) ListWithSpending(_ context.Context, userID uuid.UUID) ([]domain.BudgetStatus, error) {
+	f.userIDs = append(f.userIDs, userID)
+
+	return f.budgets, nil
+}
+
 type fakeAccounts struct{}
 
 func (fakeAccounts) ListByUser(context.Context, uuid.UUID, repository.AccountFilter, int, int) ([]domain.Account, int, error) {
@@ -122,6 +129,7 @@ func newServer(t *testing.T, scopes []domain.Scope, data *fakeData, limiter refu
 		Transactions: data,
 		Investments:  data,
 		Portfolio:    data,
+		Budgets:      data,
 		Syncer:       data,
 		Limiter:      limiter,
 		Recorder:     metrics.Noop{},
@@ -493,5 +501,92 @@ func TestOpenAPIToolsMatchToolsList(t *testing.T) {
 
 	if listed := toolNames(t, server); !slices.Equal(documented, listed) {
 		t.Errorf("documented %v, listed %v", documented, listed)
+	}
+}
+
+func TestListBudgetsReportsThisPeriodsSpending(t *testing.T) {
+	budgetID := uuid.New()
+	category := domain.SpendingCategoryFoodAndDrink
+	data := &fakeData{budgets: []domain.BudgetStatus{
+		{
+			Budget: domain.Budget{
+				ID:       budgetID,
+				Category: &category,
+				Period:   domain.BudgetPeriodMonthly,
+				Amount:   "400.0000",
+				Currency: "USD",
+			},
+			PeriodStart: time.Date(2026, time.December, 1, 0, 0, 0, 0, time.UTC),
+			PeriodEnd:   time.Date(2027, time.January, 1, 0, 0, 0, 0, time.UTC),
+			Spent:       "423.4000",
+			Remaining:   "-23.4000",
+			Over:        true,
+		},
+		{
+			Budget: domain.Budget{
+				ID:       uuid.New(),
+				Period:   domain.BudgetPeriodWeekly,
+				Amount:   "500.0000",
+				Currency: "USD",
+			},
+			PeriodStart: time.Date(2026, time.December, 7, 0, 0, 0, 0, time.UTC),
+			PeriodEnd:   time.Date(2026, time.December, 14, 0, 0, 0, 0, time.UTC),
+			Spent:       "120.0000",
+			Remaining:   "380.0000",
+		},
+	}}
+	server, grant := newServer(t, []domain.Scope{domain.ScopeRead}, data, refusingLimiter{})
+
+	result := callTool(t, server, "list_budgets", map[string]any{})["structuredContent"].(map[string]any)
+	budgets := result["budgets"].([]any)
+
+	if len(budgets) != 2 {
+		t.Fatalf("budgets = %v, want two", budgets)
+	}
+
+	tests := []struct {
+		name   string
+		budget map[string]any
+		want   map[string]any
+	}{
+		{
+			name:   "category budget over its amount",
+			budget: budgets[0].(map[string]any),
+			want: map[string]any{
+				"id":           budgetID.String(),
+				"category":     "FOOD_AND_DRINK",
+				"period":       "monthly",
+				"period_start": "2026-12-01",
+				"period_end":   "2026-12-31",
+				"spent":        "423.4000",
+				"remaining":    "-23.4000",
+				"over":         true,
+			},
+		},
+		{
+			name:   "all-spending budget under its amount",
+			budget: budgets[1].(map[string]any),
+			want: map[string]any{
+				"category":     nil,
+				"period":       "weekly",
+				"period_start": "2026-12-07",
+				"period_end":   "2026-12-13",
+				"over":         false,
+			},
+		},
+	}
+
+	for _, tc := range tests {
+		t.Run(tc.name, func(t *testing.T) {
+			for key, want := range tc.want {
+				if got := tc.budget[key]; got != want {
+					t.Errorf("%s = %v, want %v", key, got, want)
+				}
+			}
+		})
+	}
+
+	if !slices.Equal(data.userIDs, []uuid.UUID{grant.User.ID}) {
+		t.Errorf("user ids = %v, want the token user", data.userIDs)
 	}
 }

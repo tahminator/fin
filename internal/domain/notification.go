@@ -7,11 +7,19 @@ import (
 
 type NotificationKind string
 
-const NotificationKindReauthRequired NotificationKind = "reauth_required"
+const (
+	NotificationKindReauthRequired NotificationKind = "reauth_required"
+	NotificationKindBudgetExceeded NotificationKind = "budget_exceeded"
+)
 
 type Notification struct {
-	Kind            NotificationKind
+	Kind   NotificationKind
+	Since  time.Time
+	Reauth *ReauthNotification
+	Budget *BudgetStatus
+}
+
+type ReauthNotification struct {
 	ConnectionID    uuid.UUID
 	InstitutionName string
-	Since           time.Time
 }

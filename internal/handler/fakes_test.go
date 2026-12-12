@@ -71,9 +71,10 @@ func decode[T any](t *testing.T, rec *httptest.ResponseRecorder) T {
 
 type fakeConnections struct {
 	repository.ConnectionRepository
-	get        func(ctx context.Context, userID, id uuid.UUID) (domain.Connection, error)
-	listByUser func(ctx context.Context, userID uuid.UUID, limit, offset int) ([]domain.Connection, int, error)
-	delete     func(ctx context.Context, userID, id uuid.UUID) error
+	get                 func(ctx context.Context, userID, id uuid.UUID) (domain.Connection, error)
+	listByUser          func(ctx context.Context, userID uuid.UUID, limit, offset int) ([]domain.Connection, int, error)
+	listByUserAndStatus func(ctx context.Context, userID uuid.UUID, status domain.ConnectionStatus, limit, offset int) ([]domain.Connection, int, error)
+	delete              func(ctx context.Context, userID, id uuid.UUID) error
 }
 
 func (f *fakeConnections) Get(ctx context.Context, userID, id uuid.UUID) (domain.Connection, error) {
@@ -82,6 +83,10 @@ func (f *fakeConnections) Get(ctx context.Context, userID, id uuid.UUID) (domain
 
 func (f *fakeConnections) ListByUser(ctx context.Context, userID uuid.UUID, limit, offset int) ([]domain.Connection, int, error) {
 	return f.listByUser(ctx, userID, limit, offset)
+}
+
+func (f *fakeConnections) ListByUserAndStatus(ctx context.Context, userID uuid.UUID, status domain.ConnectionStatus, limit, offset int) ([]domain.Connection, int, error) {
+	return f.listByUserAndStatus(ctx, userID, status, limit, offset)
 }
 
 func (f *fakeConnections) Delete(ctx context.Context, userID, id uuid.UUID) error {
@@ -161,6 +166,7 @@ func newConnectionHandler(
 		metrics.Noop{},
 		service.SyncCooldown{},
 		"https://fin.example.com/connections",
+		nil,
 	)
 
 	return handler.NewConnectionHandler(connections, connectionService)

@@ -9,13 +9,14 @@ const apiTarget = "http://localhost:8080";
 
 const themeColor = "#f2f2f7";
 
-const remoteImageMaxAgeSeconds = 7 * 24 * 60 * 60;
-
 export default defineConfig({
   plugins: [
     react(),
     tailwindcss(),
     VitePWA({
+      strategies: "injectManifest",
+      srcDir: "src",
+      filename: "sw.ts",
       registerType: "autoUpdate",
       includeAssets: [
         "favicon.ico",
@@ -41,33 +42,6 @@ export default defineConfig({
             sizes: "512x512",
             type: "image/png",
             purpose: "maskable",
-          },
-        ],
-      },
-      workbox: {
-        navigateFallback: "/index.html",
-        navigateFallbackDenylist: [
-          /^\/api\//u,
-          /^\/auth\//u,
-          /^\/swagger/u,
-          /^\/openapi/u,
-          /^\/oauth\//u,
-          /^\/\.well-known\//u,
-          /^\/mcp$/u,
-          /^\/version$/u,
-          /^\/healthz$/u,
-          /^\/readyz$/u,
-          /^\/metrics$/u,
-        ],
-        runtimeCaching: [
-          {
-            urlPattern: ({ request, sameOrigin }) => request.destination === "image" && !sameOrigin,
-            handler: "CacheFirst",
-            options: {
-              cacheName: "remote-images",
-              expiration: { maxAgeSeconds: remoteImageMaxAgeSeconds, maxEntries: 200 },
-              cacheableResponse: { statuses: [0, 200] },
-            },
           },
         ],
       },

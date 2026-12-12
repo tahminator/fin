@@ -131,6 +131,18 @@ var (
 		"fin_scheduled_sync_last_success_timestamp_seconds",
 		"Unix time the last fully successful scheduled sync run finished.",
 	)
+
+	budgetAlertsTotal = newCounter(
+		"fin_budget_alerts_total",
+		"Budgets that went over for the first time in their period.",
+	)
+
+	pushDeliveriesTotal = newCounterVec(
+		"fin_push_deliveries_total",
+		"Web Push deliveries, by outcome.",
+		[]string{"outcome"},
+		labelValues(allPushOutcomes()),
+	)
 )
 
 func newRegistry() *prometheus.Registry {
@@ -178,6 +190,14 @@ func newHistogram(name, help string) prometheus.Histogram {
 	registry.MustRegister(histogram)
 
 	return histogram
+}
+
+func newCounter(name, help string) prometheus.Counter {
+	counter := prometheus.NewCounter(prometheus.CounterOpts{Name: name, Help: help})
+
+	registry.MustRegister(counter)
+
+	return counter
 }
 
 func newGauge(name, help string) prometheus.Gauge {

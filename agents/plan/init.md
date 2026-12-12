@@ -17,7 +17,7 @@ A personal finance tracker for a small allow-list of users. Go backend (`./`), V
 | Ops endpoints         | `/healthz`, `/readyz`, `/metrics` on the main `HTTP_ADDR` listener, outside request logging/metrics; the ingress blocks them publicly                                                                                                                                                                                                                                    | Metrics carry per-user labels; one listener is simpler than a second port                                                              |
 | Metric labels         | Every label value is a typed Go enum (`iota` + `String()`), so the set of series is fixed at compile time. Sole exception: `user` (email) on the DB-snapshot gauges, whose values come only from the `users` allow-list                                                                                                                                                  | Easy refactors, locked-down cardinality; per-user counts were requested                                                                |
 | Metrics access        | Instruments are unexported in `internal/metrics`; code records through the `metrics.Recorder` interface (`metrics.Prometheus{}` in prod, zero-sized `metrics.Noop{}` / embedding fakes in tests)                                                                                                                                                                         | No direct manipulation, trivially testable                                                                                             |
-| Sync trigger          | Manual refresh (all of a user's connections, or one), initial sync after linking, and a backend goroutine on a cron schedule from `SYNC_CRON` (default `0 */6 * * *`). On-demand syncs are rate-limited per connection by a cooldown stored in Postgres (`rate_limits` table, `SYNC_COOLDOWN`, default `10m`; §5.5). Every failure is counted in Prometheus. No webhooks | Keeps data fresh and detects re-auth without exposing a public webhook endpoint                                                        |
+| Sync trigger          | Manual refresh (all of a user's connections, or one), initial sync after linking, and a backend goroutine on a cron schedule from `SYNC_CRON` (default `*/15 * * * *`). On-demand syncs are rate-limited per connection by a cooldown stored in Postgres (`rate_limits` table, `SYNC_COOLDOWN`, default `2m`; §5.5). Every failure is counted in Prometheus. No webhooks | Keeps data fresh and detects re-auth without exposing a public webhook endpoint                                                        |
 | DB transactions       | None. Sync is idempotent (upserts) and saves the cursor last                                                                                                                                                                                                                                                                                                             | Requirement (i); a failed sync simply re-runs                                                                                          |
 | Comments              | Zero, enforced by lint on both codebases (Go AST tool + custom oxlint rule). Justfile uses `[doc()]` attributes instead of `#`. Only sanctioned comment: the `SECRET_KEY` hint in `.env.example` (explicitly requested)                                                                                                                                                  | Requirement (d)                                                                                                                        |
 | Code layout           | Natural blank lines between logical blocks in **every** file we write: Go, TS/TSX, SQL, Justfile, Dockerfile, YAML, env files                                                                                                                                                                                                                                            | Non-negotiable readability rule                                                                                                        |
@@ -27,7 +27,7 @@ A personal finance tracker for a small allow-list of users. Go backend (`./`), V
 | Re-auth               | Detected on every sync, stored as `connections.status = needs_reauth`, exposed via `GET /api/notifications`, shown as a banner + nav badge + per-connection **Reconnect** (Plaid update mode)                                                                                                                                                                            | You want to know when a bank needs sign-in again                                                                                       |
 | Tests                 | Backend business logic unit-tested (stdlib `testing`, `humatest`, interface fakes). No frontend tests yet. Complex flows verified manually (§5.13)                                                                                                                                                                                                                       | Explicit requirement                                                                                                                   |
 
-Out of scope: Plaid webhooks, push notifications, `SECRET_KEY` rotation/versioning, and budgets/categorization rules. CI/CD is specified in phase 2 (§12).
+Out of scope: Plaid webhooks, `SECRET_KEY` rotation/versioning, and categorization rules. Budgets and push notifications are planned in [budgets.md](budgets.md). CI/CD is specified in phase 2 (§12).
 
 ## 1. Repository layout
 
@@ -249,8 +249,8 @@ func NewFromEnv() (Config, error) {
 		CookieDomain:      env.optional("COOKIE_DOMAIN", ""),
 		CookieSecure:      env.boolean("COOKIE_SECURE", true),
 		SessionTTL:        env.duration("SESSION_TTL", 30*24*time.Hour),
-		SyncSchedule:      env.schedule("SYNC_CRON", "0 */6 * * *"),
-		SyncCooldown:      env.duration("SYNC_COOLDOWN", 10*time.Minute),
+		SyncSchedule:      env.schedule("SYNC_CRON", "*/15 * * * *"),
+		SyncCooldown:      env.duration("SYNC_COOLDOWN", 2*time.Minute),
 		GoogleClientID:    env.required("GOOGLE_CLIENT_ID"),
 		GoogleSecret:      env.required("GOOGLE_CLIENT_SECRET"),
 		SecretKey:         []byte(env.required("SECRET_KEY")),
@@ -416,8 +416,8 @@ GOOGLE_CLIENT_SECRET=
 # Generate with: LC_ALL=C tr -dc 'A-Za-z0-9' < /dev/urandom | head -c 32 | pbcopy
 SECRET_KEY=
 
-SYNC_CRON="0 */6 * * *"
-SYNC_COOLDOWN=10m
+SYNC_CRON="*/15 * * * *"
+SYNC_COOLDOWN=2m
 PLAID_COUNTRY_CODES=US
 
 VERSION=
@@ -1119,7 +1119,7 @@ Both implementations are zero-sized. `Prometheus{}` writes to the package-level 
 ```
 increase(fin_syncs_total{trigger="scheduled", outcome!="success"}[1d]) > 0
 increase(fin_scheduled_sync_runs_total{outcome="failure"}[1d]) > 0
-time() - fin_scheduled_sync_last_success_timestamp_seconds > 2 * 6 * 3600
+time() - fin_scheduled_sync_last_success_timestamp_seconds > 2 * 15 * 60
 fin_connections{status="needs_reauth"} > 0
 ```
 
@@ -1518,9 +1518,9 @@ oxfmt preserves the single blank lines we write, so it never collapses the natur
 
 - `useNotifications()` (`lib/queries/notifications.ts`): `$api.useQuery("get", "/api/notifications", …)` with `refetchOnWindowFocus: true` and `refetchInterval: 5 * 60_000`, so reopening the PWA re-checks immediately.
 - `reauth-banner.tsx` (rendered by AppShell above every authed page): pending or error → renders nothing (non-blocking); data with items → shadcn destructive `Alert`: "**Chase** needs you to sign in again" + **Fix** link to `/connections`.
-- Bottom-nav Connections tab shows a shadcn `Badge` with `total` when > 0.
+- The bottom nav is icon-only: each tab is a lucide icon with an `aria-label`, and the active tab gets the pill highlight. The Connections tab shows a shadcn `Badge` with `total` when > 0, at the icon's bottom right.
 - Connections page: a `needs_reauth` row shows a "Sign-in needed" badge, the date since, and a **Reconnect** button. `use-plaid-launcher.ts` opens Link in update mode with the token from `useReauthLinkToken(connectionId)`; `onSuccess` → `useCompleteReauth` → invalidations clear the banner.
-- Push notifications are out of scope; the indicator appears whenever the app is opened or refocused.
+- Re-auth stays in-app: the indicator appears whenever the app is opened or refocused. Push notifications exist only for over-budget alerts ([budgets.md](budgets.md)).
 
 ## 7. Infrastructure
 

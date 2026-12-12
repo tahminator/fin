@@ -72,7 +72,7 @@ func newRouter(t *testing.T, resolver fakeResolver) http.Handler {
 	api := server.NewAPI(mux)
 
 	auth := service.NewAuthService(fakeUsers{}, fakeSessions{}, fakeIdentity{}, metrics.Noop{}, time.Hour)
-	connections := service.NewConnectionService(service.ConnectionRepositories{}, nil, nil, nil, metrics.Noop{}, service.SyncCooldown{}, "")
+	connections := service.NewConnectionService(service.ConnectionRepositories{}, nil, nil, nil, metrics.Noop{}, service.SyncCooldown{}, "", nil)
 
 	server.RegisterRoutes(mux, api, server.Handlers{
 		Auth:           handler.NewAuthHandler(auth, handler.CookieConfig{}),
@@ -81,7 +81,7 @@ func newRouter(t *testing.T, resolver fakeResolver) http.Handler {
 		Accounts:       handler.NewAccountHandler(fakeAccounts{}),
 		CardArt:        handler.NewCardArtHandler(service.NewCardArtService(fakeAccounts{}, nil)),
 		Transactions:   handler.NewTransactionHandler(fakeTransactions{}),
-		Notifications:  handler.NewNotificationHandler(service.NewNotificationService(fakeConnections{})),
+		Notifications:  handler.NewNotificationHandler(service.NewNotificationService(fakeConnections{}, nil, nil)),
 		Version:        handler.NewVersionHandler("1.2.3"),
 		AdminUsers:     handler.NewAdminUserHandler(fakeUsers{}, service.NewUserService(fakeUsers{})),
 		RequireSession: server.RequireSession(api, resolver),
@@ -254,7 +254,7 @@ func TestRoutesOpenAPIDocumentListsAPIPaths(t *testing.T) {
 		t.Fatalf("decode openapi: %v", err)
 	}
 
-	for _, path := range []string{"/api/me", "/api/connections", "/api/accounts", "/api/transactions", "/api/notifications", "/api/summary", "/version"} {
+	for _, path := range []string{"/api/me", "/api/connections", "/api/accounts", "/api/transactions", "/api/notifications", "/api/summary", "/api/budgets", "/api/push/config", "/version"} {
 		if _, ok := document.Paths[path]; !ok {
 			t.Errorf("openapi paths missing %s", path)
 		}

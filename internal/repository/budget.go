@@ -1,0 +1,24 @@
+package repository
+
+import (
+	"context"
+	"time"
+	"uuid"
+
+	"github.com/tahminator/fin/internal/domain"
+)
+
+type BudgetRepository interface {
+	ListWithSpending(ctx context.Context, userID uuid.UUID) ([]domain.BudgetStatus, error)
+	Get(ctx context.Context, userID, id uuid.UUID) (domain.Budget, error)
+	Create(ctx context.Context, userID uuid.UUID, input domain.BudgetInput) (domain.Budget, error)
+	Update(ctx context.Context, userID, id uuid.UUID, input domain.BudgetInput) (domain.Budget, error)
+	Delete(ctx context.Context, userID, id uuid.UUID) error
+	Count(ctx context.Context, userID uuid.UUID) (int, error)
+}
+
+type BudgetAlertRepository interface {
+	Record(ctx context.Context, userID, budgetID uuid.UUID, periodStart time.Time) (bool, error)
+	ListCurrent(ctx context.Context, userID uuid.UUID) ([]domain.BudgetAlert, error)
+	DeleteByBudget(ctx context.Context, userID, budgetID uuid.UUID) error
+}

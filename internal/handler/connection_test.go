@@ -291,6 +291,7 @@ func TestConnectionSyncInsideCooldownIsTooManyRequests(t *testing.T) {
 		metrics.Noop{},
 		service.SyncCooldown{Limiter: refusingLimiter{}, Window: 10 * time.Minute},
 		"https://fin.example.com/connections",
+		nil,
 	)
 
 	api := newAPI(t, user, handler.NewConnectionHandler(connections, connectionService))

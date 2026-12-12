@@ -19,6 +19,8 @@ type Recorder interface {
 	OAuthClientRegistered(source ClientSource, outcome OAuthOutcome)
 	OAuthConsentDecided(decision ConsentDecision)
 	MCPToolCalled(tool MCPTool, outcome ToolOutcome, elapsed time.Duration)
+	BudgetAlerted()
+	PushSent(outcome PushOutcome)
 }
 
 type Prometheus struct{}
@@ -70,6 +72,14 @@ func (Prometheus) MCPToolCalled(tool MCPTool, outcome ToolOutcome, elapsed time.
 	mcpToolDuration.WithLabelValues(tool.String()).Observe(elapsed.Seconds())
 }
 
+func (Prometheus) BudgetAlerted() {
+	budgetAlertsTotal.Inc()
+}
+
+func (Prometheus) PushSent(outcome PushOutcome) {
+	pushDeliveriesTotal.WithLabelValues(outcome.String()).Inc()
+}
+
 type Noop struct{}
 
 func (Noop) HTTPRequestServed(RouteGroup, Method, int, time.Duration) {}
@@ -89,6 +99,10 @@ func (Noop) OAuthClientRegistered(ClientSource, OAuthOutcome) {}
 func (Noop) OAuthConsentDecided(ConsentDecision) {}
 
 func (Noop) MCPToolCalled(MCPTool, ToolOutcome, time.Duration) {}
+
+func (Noop) BudgetAlerted() {}
+
+func (Noop) PushSent(PushOutcome) {}
 
 func unixSeconds(t time.Time) float64 {
 	return float64(t.UnixNano()) / float64(time.Second)

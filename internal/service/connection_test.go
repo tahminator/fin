@@ -51,6 +51,9 @@ type connectionFixture struct {
 	holdings    []domain.InvestmentHolding
 	investTx    []domain.InvestmentTransaction
 
+	budgetChecks   []uuid.UUID
+	budgetCheckErr error
+
 	credentials  *fakeCredentials
 	connections  *fakeConnections
 	accounts     *fakeAccounts
@@ -307,7 +310,7 @@ func newConnectionFixture(t *testing.T) *connectionFixture {
 		Accounts:     f.accounts,
 		Transactions: f.transactions,
 		Investments:  f.investments,
-	}, f.provider, f, f.cipher, f.recorder, SyncCooldown{}, testRedirectURI)
+	}, f.provider, f, f.cipher, f.recorder, SyncCooldown{}, testRedirectURI, f)
 	f.service.now = fixedClock
 
 	return f
@@ -324,6 +327,12 @@ func (f *connectionFixture) owns(userID, id uuid.UUID) bool {
 func (f *connectionFixture) MatchConnection(_ context.Context, _, connectionID uuid.UUID) {
 	f.record("cardArt.matchConnection")
 	f.cardArtRuns = append(f.cardArtRuns, connectionID)
+}
+
+func (f *connectionFixture) Check(_ context.Context, userID uuid.UUID) error {
+	f.budgetChecks = append(f.budgetChecks, userID)
+
+	return f.budgetCheckErr
 }
 
 func (f *connectionFixture) called(call string) bool {

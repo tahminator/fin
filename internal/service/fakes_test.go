@@ -317,3 +317,73 @@ type scheduledRunRecorder struct {
 func (r *scheduledRunRecorder) ScheduledRunFinished(run metrics.ScheduledRun) {
 	r.runs = append(r.runs, run)
 }
+
+type fakeBudgets struct {
+	repository.BudgetRepository
+	listWithSpending func(ctx context.Context, userID uuid.UUID) ([]domain.BudgetStatus, error)
+	get              func(ctx context.Context, userID, id uuid.UUID) (domain.Budget, error)
+	create           func(ctx context.Context, userID uuid.UUID, input domain.BudgetInput) (domain.Budget, error)
+	update           func(ctx context.Context, userID, id uuid.UUID, input domain.BudgetInput) (domain.Budget, error)
+	count            func(ctx context.Context, userID uuid.UUID) (int, error)
+}
+
+func (f *fakeBudgets) ListWithSpending(ctx context.Context, userID uuid.UUID) ([]domain.BudgetStatus, error) {
+	return f.listWithSpending(ctx, userID)
+}
+
+func (f *fakeBudgets) Get(ctx context.Context, userID, id uuid.UUID) (domain.Budget, error) {
+	return f.get(ctx, userID, id)
+}
+
+func (f *fakeBudgets) Create(ctx context.Context, userID uuid.UUID, input domain.BudgetInput) (domain.Budget, error) {
+	return f.create(ctx, userID, input)
+}
+
+func (f *fakeBudgets) Update(ctx context.Context, userID, id uuid.UUID, input domain.BudgetInput) (domain.Budget, error) {
+	return f.update(ctx, userID, id, input)
+}
+
+func (f *fakeBudgets) Count(ctx context.Context, userID uuid.UUID) (int, error) {
+	return f.count(ctx, userID)
+}
+
+type fakeBudgetAlerts struct {
+	repository.BudgetAlertRepository
+	record         func(ctx context.Context, userID, budgetID uuid.UUID, periodStart time.Time) (bool, error)
+	listCurrent    func(ctx context.Context, userID uuid.UUID) ([]domain.BudgetAlert, error)
+	deleteByBudget func(ctx context.Context, userID, budgetID uuid.UUID) error
+}
+
+func (f *fakeBudgetAlerts) Record(ctx context.Context, userID, budgetID uuid.UUID, periodStart time.Time) (bool, error) {
+	return f.record(ctx, userID, budgetID, periodStart)
+}
+
+func (f *fakeBudgetAlerts) ListCurrent(ctx context.Context, userID uuid.UUID) ([]domain.BudgetAlert, error) {
+	return f.listCurrent(ctx, userID)
+}
+
+func (f *fakeBudgetAlerts) DeleteByBudget(ctx context.Context, userID, budgetID uuid.UUID) error {
+	return f.deleteByBudget(ctx, userID, budgetID)
+}
+
+type fakeBudgetPusher struct {
+	err      error
+	users    []uuid.UUID
+	messages []domain.PushMessage
+}
+
+func (p *fakeBudgetPusher) SendToUser(_ context.Context, userID uuid.UUID, message domain.PushMessage) error {
+	p.users = append(p.users, userID)
+	p.messages = append(p.messages, message)
+
+	return p.err
+}
+
+type budgetAlertRecorder struct {
+	metrics.Noop
+	alerted int
+}
+
+func (r *budgetAlertRecorder) BudgetAlerted() {
+	r.alerted++
+}

@@ -26,8 +26,10 @@ func problem(ctx context.Context, err error) error {
 		return huma.Error409Conflict(detailOf(err, domain.ErrConflict))
 	case errors.Is(err, domain.ErrInvalidKeys):
 		return huma.Error422UnprocessableEntity(detailOf(err, domain.ErrInvalidKeys))
+	case errors.Is(err, domain.ErrInvalidBudget):
+		return huma.Error422UnprocessableEntity(detailOf(err, domain.ErrInvalidBudget))
 	case errors.Is(err, domain.ErrThrottled):
-		return throttled(err)
+		return throttled(err, "This bank was synced recently.")
 	case errors.Is(err, domain.ErrUnavailable):
 		slog.WarnContext(ctx, "upstream unavailable", "err", err)
 
@@ -39,7 +41,7 @@ func problem(ctx context.Context, err error) error {
 	return huma.Error500InternalServerError("internal error")
 }
 
-func throttled(err error) error {
+func throttled(err error, reason string) error {
 	var throttledErr *domain.ThrottledError
 
 	if !errors.As(err, &throttledErr) {
@@ -51,7 +53,7 @@ func throttled(err error) error {
 	headers.Set("Retry-After", strconv.Itoa(max(seconds, 1)))
 
 	return huma.ErrorWithHeaders(
-		huma.Error429TooManyRequests(fmt.Sprintf("This bank was synced recently. Try again in %s.", waitText(max(seconds, 1)))),
+		huma.Error429TooManyRequests(fmt.Sprintf("%s Try again in %s.", reason, waitText(max(seconds, 1)))),
 		headers,
 	)
 }

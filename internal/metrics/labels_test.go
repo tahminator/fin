@@ -94,6 +94,12 @@ func TestEnumLabels(t *testing.T) {
 			outOfRange: []string{ToolOutcome(-1).String(), (ToolOutcomeError + 1).String()},
 		},
 		{
+			name:       "PushOutcome",
+			labels:     labelValues(allPushOutcomes()),
+			declared:   int(PushOutcomeError) + 1,
+			outOfRange: []string{PushOutcome(-1).String(), (PushOutcomeError + 1).String()},
+		},
+		{
 			name:       "Method",
 			labels:     labelValues(allMethods()),
 			declared:   int(MethodOther) + 1,

@@ -44,6 +44,14 @@ export const router = createMemoryRouter(
             { path: "/connections", Component: ConnectionsPage },
             { path: "/connections/oauth", Component: OAuthReturnPage },
             transactionsRoute,
+            {
+              path: "/budgets",
+              lazy: async () => {
+                const { BudgetsPage } = await import("@/app/budgets/budgets.Page");
+
+                return { Component: BudgetsPage };
+              },
+            },
             investmentsRoute,
             {
               path: "/keys",

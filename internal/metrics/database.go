@@ -24,6 +24,7 @@ var (
 	transactionsDesc          = newDesc("fin_transactions", "Transactions per user.", "user")
 	netWorthDesc              = newDesc("fin_net_worth", "Net worth per user and currency.", "user", "currency")
 	oldestSyncDesc            = newDesc("fin_connection_oldest_sync_timestamp_seconds", "Unix time of the least recently synced connection per user.", "user")
+	pushSubscriptionsDesc     = newDesc("fin_push_subscriptions", "Devices with push notifications enabled, per user.", "user")
 	poolAcquiredDesc          = newDesc("fin_db_pool_acquired_conns", "Database connections currently in use.")
 	poolIdleDesc              = newDesc("fin_db_pool_idle_conns", "Idle database connections.")
 	poolTotalDesc             = newDesc("fin_db_pool_total_conns", "Total database connections.")
@@ -54,6 +55,7 @@ func (c databaseCollector) Describe(descs chan<- *prometheus.Desc) {
 		transactionsDesc,
 		netWorthDesc,
 		oldestSyncDesc,
+		pushSubscriptionsDesc,
 		poolAcquiredDesc,
 		poolIdleDesc,
 		poolTotalDesc,
@@ -99,6 +101,7 @@ func collectUser(metrics chan<- prometheus.Metric, user domain.UserSnapshot) {
 	metrics <- gauge(connectionsWithErrorsDesc, float64(user.ConnectionsWithErrors), user.Email)
 	metrics <- gauge(accountsDesc, float64(user.Accounts), user.Email)
 	metrics <- gauge(transactionsDesc, float64(user.Transactions), user.Email)
+	metrics <- gauge(pushSubscriptionsDesc, float64(user.PushSubscriptions), user.Email)
 
 	for currency, net := range user.NetWorthByCurrency {
 		value, err := strconv.ParseFloat(net, 64)

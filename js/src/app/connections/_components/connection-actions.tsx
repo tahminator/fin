@@ -34,21 +34,14 @@ export function SyncButton({ connectionId }: { connectionId: string }) {
       variant="outline"
       disabled={sync.isPending}
       onClick={() => {
-        const syncing = sync
-          .mutateAsync({ params: { path: { connectionId } } })
-          .then((connection) => {
-            if (connection.status === "needs_reauth") {
-              throw new Error("This bank needs you to sign in again. Use Reconnect.");
-            }
-
-            return connection;
-          });
-
-        toast.promise(syncing, {
-          loading: "Syncing…",
-          success: "Connection synced",
-          error: (error: unknown) => errorMessage(error),
-        });
+        sync.mutate(
+          { params: { path: { connectionId } } },
+          {
+            onError: (error) => {
+              toast.error(errorMessage(error));
+            },
+          },
+        );
       }}
     >
       {sync.isPending ? <Spinner /> : <RefreshCwIcon />}

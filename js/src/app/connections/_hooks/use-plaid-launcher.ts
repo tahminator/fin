@@ -15,12 +15,6 @@ interface PlaidLauncherOptions {
   onExit?: () => void;
 }
 
-const successMessages: Record<LinkFlow["kind"], string> = {
-  connect: "Bank connected",
-  reauth: "Bank reconnected",
-  "account-selection": "Accounts updated",
-};
-
 export function usePlaidLauncher({
   linkToken,
   flow,
@@ -56,14 +50,15 @@ export function usePlaidLauncher({
     }
   };
 
-  const finish = (publicToken: string | null) => {
+  const finish = async (publicToken: string | null) => {
     clearLinkSession();
 
-    toast.promise(complete(publicToken).then(onDone), {
-      loading: "Finishing connection…",
-      success: successMessages[flow.kind],
-      error: (error: unknown) => errorMessage(error),
-    });
+    try {
+      await complete(publicToken);
+      onDone?.();
+    } catch (error: unknown) {
+      toast.error(errorMessage(error));
+    }
   };
 
   const exit = () => {
@@ -73,7 +68,9 @@ export function usePlaidLauncher({
 
   const plaid = usePlaidLink({
     token: linkToken ?? null,
-    onSuccess: finish,
+    onSuccess: (publicToken) => {
+      void finish(publicToken);
+    },
     onExit: exit,
     ...(resumingOAuth ? { receivedRedirectUri: globalThis.location.href } : {}),
   });

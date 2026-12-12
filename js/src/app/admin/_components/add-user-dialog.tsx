@@ -1,6 +1,5 @@
 import { PlusIcon } from "lucide-react";
 import { useState } from "react";
-import { toast } from "sonner";
 
 import { AllowedUserForm } from "@/app/admin/_components/allowed-user-form";
 import { Button } from "@/components/ui/button";
@@ -50,8 +49,7 @@ export function AddUserDialog() {
             create.mutate(
               { body },
               {
-                onSuccess: (user) => {
-                  toast.success(`${user.email} can now sign in`);
+                onSuccess: () => {
                   setOpen(false);
                 },
               },

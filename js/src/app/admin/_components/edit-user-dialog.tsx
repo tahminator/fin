@@ -1,6 +1,5 @@
 import { PencilIcon } from "lucide-react";
 import { useState } from "react";
-import { toast } from "sonner";
 
 import { AllowedUserForm } from "@/app/admin/_components/allowed-user-form";
 import { Button } from "@/components/ui/button";
@@ -53,8 +52,7 @@ export function EditUserDialog({ user, isSelf }: EditUserDialogProps) {
             update.mutate(
               { params: { path: { userId: user.id } }, body },
               {
-                onSuccess: (saved) => {
-                  toast.success(`${saved.email} updated`);
+                onSuccess: () => {
                   setOpen(false);
                 },
               },

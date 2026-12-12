@@ -1276,7 +1276,7 @@ Manual verification (complex, cross-system flows):
 5. Install gate on every platform in §6.5.
 6. `/readyz` flips to 503 with Postgres stopped and back to 200 after restart.
 7. Docker image serves the PWA, API, `/swagger`.
-8. Cooldown: tap Refresh twice within `SYNC_COOLDOWN` → the second toast says the connections were refreshed recently, `fin_syncs_total{trigger="manual",outcome="throttled"}` increments; per-connection Sync returns 429. Restart the server and tap again → still throttled (`SELECT * FROM rate_limits` shows the row). Fire two per-connection syncs at once with `curl` → exactly one runs.
+8. Cooldown: tap Refresh twice within `SYNC_COOLDOWN` → the second tap shows no toast, `fin_syncs_total{trigger="manual",outcome="throttled"}` increments; per-connection Sync returns 429. Restart the server and tap again → still throttled (`SELECT * FROM rate_limits` shows the row). Fire two per-connection syncs at once with `curl` → exactly one runs.
 9. Scheduler failure: with `SYNC_CRON="* * * * *"`, break the seeded credential (`UPDATE user_provider_credentials SET secret = 'invalid'`) → within a minute `fin_syncs_total{trigger="scheduled",outcome="error"}`, `fin_scheduled_sync_runs_total{outcome="partial_failure"}` and `fin_scheduled_sync_last_run_failed_connections` rise on `:8080/metrics`; re-running `just seed` with the real values restores the credential.
 
 ## 6. Frontend
@@ -1332,7 +1332,8 @@ The root layout gates access on PWA installation. An authenticated layout uses R
 - `lib/types/api.ts`: `export type Transaction = components["schemas"]["Transaction"];` etc. — components never index the generated schema directly.
 - Link token: `useLinkToken` is a query over `POST /api/connections/link-token` (`staleTime` 30 min) so the Connect button opens Plaid in one tap. The token is mirrored to `localStorage` by `lib/plaid/link-token-store.ts` purely so `connections/oauth.tsx` can resume Link after a bank OAuth redirect.
 - Card art: credit account rows on the Connections page show **Wrong card?** (or **Pick card** when nothing matched), opening a dialog with the current art, a catalog search prefilled with the account's official name, and a **Use the default icon instead** action.
-- Refresh: `showSyncSummary` in `app/_components/refresh-button.tsx` adds `throttled` to its toast ("2 refreshed recently, try again in a few minutes"); a toast whose only result is `throttled` uses `toast.info`. The per-connection Sync button shows the 429's `Retry-After` as "Try again in N min".
+- Feedback: actions whose result is already visible (a dialog closing, a row appearing or disappearing, a spinner stopping, a badge changing) show no success or loading toast; toasts are for errors. Copy buttons swap to a check icon briefly; saving provider keys turns the button into **Saved**.
+- Refresh: `showSyncProblems` in `app/_components/refresh-button.tsx` toasts only when connections failed ("2 connections failed to refresh"); synced and `throttled` connections show nothing, and connections needing sign-in surface through the re-auth banner. The per-connection Sync button shows the 429's `Retry-After` as "Try again in N min".
 
 ### 6.4 Component contract (requirement w)
 
@@ -1637,7 +1638,7 @@ Each milestone ends with `just lint && just test` green, and any business logic 
 | `SECRET_KEY` token encryption + `.env.example` hint                  | §3, §5.11                                                                                                |
 | Natural newlines everywhere                                          | §0, §5.10, every snippet                                                                                 |
 | Manual refresh + cron goroutine (env-configurable)                   | §3 `SYNC_CRON`, §5.5 `SyncAll` + `SyncScheduler`, §5.6 `POST /api/connections/sync`, §6.2 Refresh button |
-| On-demand sync cooldown in Postgres, `SYNC_COOLDOWN` (default `10m`) | §3, §4 `rate_limits`, §5.5 rate limits + sync cooldown, §5.6 429, §5.8 `throttled`, §6.3 Refresh toast   |
+| On-demand sync cooldown in Postgres, `SYNC_COOLDOWN` (default `10m`) | §3, §4 `rate_limits`, §5.5 rate limits + sync cooldown, §5.6 429, §5.8 `throttled`, §6.3 Refresh        |
 | Sync failures visible in Prometheus                                  | §5.8 `fin_syncs_total`, `fin_scheduled_sync_*`, alerts                                                   |
 | `iota` enum labels, cardinality locked                               | §5.8 labels table + max-series column                                                                    |
 | Metrics only via high-level functions; zero-sized recorder for tests | §5.8 `Recorder`, `Prometheus{}`, `Noop{}`                                                                |

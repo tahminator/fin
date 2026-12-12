@@ -231,6 +231,7 @@ func (f *fakeInvestments) ListTransactionsSince(ctx context.Context, userID uuid
 type fakeMarket struct {
 	bars         func(ctx context.Context, creds domain.Credential, symbols []string, timeframe marketdata.Timeframe, start, end time.Time) (map[string][]marketdata.Bar, error)
 	latestTrades func(ctx context.Context, creds domain.Credential, symbols []string) (map[string]marketdata.Trade, error)
+	verifyKeys   func(ctx context.Context, creds domain.Credential) error
 }
 
 func (f *fakeMarket) Bars(ctx context.Context, creds domain.Credential, symbols []string, timeframe marketdata.Timeframe, start, end time.Time) (map[string][]marketdata.Bar, error) {
@@ -239,6 +240,10 @@ func (f *fakeMarket) Bars(ctx context.Context, creds domain.Credential, symbols 
 
 func (f *fakeMarket) LatestTrades(ctx context.Context, creds domain.Credential, symbols []string) (map[string]marketdata.Trade, error) {
 	return f.latestTrades(ctx, creds, symbols)
+}
+
+func (f *fakeMarket) VerifyKeys(ctx context.Context, creds domain.Credential) error {
+	return f.verifyKeys(ctx, creds)
 }
 
 func (f *fakeInvestments) ReplaceHoldings(ctx context.Context, userID uuid.UUID, accountIDs map[string]uuid.UUID, securities []domain.InvestmentSecurity, holdings []domain.InvestmentHolding) error {

@@ -9,7 +9,6 @@ import (
 
 	"github.com/jackc/pgx/v5/pgxpool"
 
-	"github.com/tahminator/fin/internal/domain"
 	"github.com/tahminator/fin/internal/repository/postgres"
 )
 
@@ -22,20 +21,14 @@ func main() {
 
 func run() error {
 	email := flag.String("email", "", "Google account email to allow")
-	providerName := flag.String("provider", string(domain.ProviderPlaid), "Credential provider: plaid or alpaca")
-	clientID := flag.String("client-id", "", "Plaid client ID or Alpaca API key ID")
-	secret := flag.String("secret", "", "Plaid secret or Alpaca API secret key")
-	environment := flag.String("env", "sandbox", "Provider environment: sandbox or production")
+	admin := flag.Bool("admin", false, "Grant admin access")
 
 	flag.Parse()
 
-	provider := domain.Provider(*providerName)
-	providerEnv := domain.ProviderEnvironment(*environment)
-
-	if *email == "" || *clientID == "" || *secret == "" || !provider.Valid() || !providerEnv.Valid() {
+	if *email == "" {
 		flag.Usage()
 
-		return errors.New("email, client-id, secret, a valid provider and a valid env are required")
+		return errors.New("email is required")
 	}
 
 	ctx := context.Background()
@@ -47,23 +40,24 @@ func run() error {
 
 	defer pool.Close()
 
-	user, err := postgres.NewUserRepository(pool).Upsert(ctx, *email)
+	users := postgres.NewUserRepository(pool)
+
+	user, err := users.Upsert(ctx, *email)
 	if err != nil {
 		return fmt.Errorf("upsert user: %w", err)
 	}
 
-	err = postgres.NewCredentialRepository(pool).Upsert(ctx, domain.Credential{
-		UserID:      user.ID,
-		Provider:    provider,
-		Environment: providerEnv,
-		ClientID:    *clientID,
-		Secret:      *secret,
-	})
-	if err != nil {
-		return fmt.Errorf("upsert credential: %w", err)
+	if !*admin {
+		fmt.Printf("allowed %s\n", user.Email)
+
+		return nil
 	}
 
-	fmt.Printf("allowed %s with %s %s credentials\n", user.Email, provider, providerEnv)
+	if _, err := users.Update(ctx, user.ID, user.Email, true); err != nil {
+		return fmt.Errorf("grant admin: %w", err)
+	}
+
+	fmt.Printf("allowed %s as an admin\n", user.Email)
 
 	return nil
 }

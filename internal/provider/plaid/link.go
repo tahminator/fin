@@ -26,6 +26,12 @@ func (p *Provider) CreateLinkToken(ctx context.Context, creds domain.Credential,
 	return token, err
 }
 
+func (p *Provider) VerifyKeys(ctx context.Context, creds domain.Credential, userID, redirectURI string) error {
+	_, err := p.CreateLinkToken(ctx, creds, userID, redirectURI)
+
+	return keysError(err)
+}
+
 func (p *Provider) CreateUpdateLinkToken(ctx context.Context, creds domain.Credential, userID, accessToken, redirectURI string, consentInvestments bool) (string, error) {
 	request := p.updateLinkTokenRequest(userID, accessToken, redirectURI)
 	if consentInvestments {

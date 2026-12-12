@@ -1,4 +1,4 @@
-import { BotIcon } from "lucide-react";
+import { BotIcon, KeyRoundIcon } from "lucide-react";
 import { Link } from "react-router";
 
 import { RefreshButton } from "@/app/_components/refresh-button";
@@ -24,6 +24,11 @@ export function Toolbar() {
           <Button variant="ghost" size="icon-lg" className="text-foreground" asChild>
             <Link to="/apps" aria-label="Connected apps">
               <BotIcon />
+            </Link>
+          </Button>
+          <Button variant="ghost" size="icon-lg" className="text-foreground" asChild>
+            <Link to="/keys" aria-label="Provider keys">
+              <KeyRoundIcon />
             </Link>
           </Button>
           <RefreshButton />

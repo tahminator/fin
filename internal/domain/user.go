@@ -10,5 +10,13 @@ type User struct {
 	Email     string    `db:"email"`
 	GoogleSub *string   `db:"google_sub"`
 	Name      *string   `db:"name"`
+	IsAdmin   bool      `db:"is_admin"`
 	CreatedAt time.Time `db:"created_at"`
+}
+
+type UserOverview struct {
+	User
+
+	PlaidConfigured  bool `db:"plaid_configured"`
+	AlpacaConfigured bool `db:"alpaca_configured"`
 }

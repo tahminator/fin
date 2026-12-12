@@ -30,4 +30,5 @@ type Trade struct {
 type Provider interface {
 	Bars(ctx context.Context, creds domain.Credential, symbols []string, timeframe Timeframe, start, end time.Time) (map[string][]Bar, error)
 	LatestTrades(ctx context.Context, creds domain.Credential, symbols []string) (map[string]Trade, error)
+	VerifyKeys(ctx context.Context, creds domain.Credential) error
 }

@@ -9,5 +9,6 @@ import (
 
 type CredentialRepository interface {
 	Find(ctx context.Context, userID uuid.UUID, provider domain.Provider) (domain.Credential, error)
+	ListByUser(ctx context.Context, userID uuid.UUID) ([]domain.Credential, error)
 	Upsert(ctx context.Context, credential domain.Credential) error
 }

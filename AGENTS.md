@@ -9,6 +9,7 @@ fin is a personal finance tracker: a Go backend (`./`), a Vite + React PWA (`./j
   - [init.md](agents/plan/init.md): the base application, CI/CD included.
   - [mcp.md](agents/plan/mcp.md): the MCP server and its OAuth authorization server at `/mcp`.
   - [investments.md](agents/plan/investments.md): investment sync, Alpaca market data and the Investments tab.
+  - [onboarding.md](agents/plan/onboarding.md): per-user Plaid and Alpaca keys entered during onboarding, and the admin-managed allow-list.
 
 ## Working with the plans
 

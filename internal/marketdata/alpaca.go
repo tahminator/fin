@@ -3,6 +3,7 @@ package marketdata
 import (
 	"context"
 	"encoding/json"
+	"errors"
 	"fmt"
 	"io"
 	"net/http"
@@ -14,10 +15,20 @@ import (
 )
 
 const (
-	alpacaHost       = "data.alpaca.markets"
-	alpacaPageLimit  = "10000"
-	maxResponseBytes = 32 << 20
+	alpacaHost         = "data.alpaca.markets"
+	alpacaPageLimit    = "10000"
+	maxResponseBytes   = 32 << 20
+	verificationSymbol = "SPY"
 )
+
+type statusError struct {
+	code    int
+	message string
+}
+
+func (e *statusError) Error() string {
+	return fmt.Sprintf("alpaca returned status %d: %s", e.code, e.message)
+}
 
 type Alpaca struct {
 	httpClient *http.Client
@@ -117,6 +128,18 @@ func (a *Alpaca) LatestTrades(ctx context.Context, creds domain.Credential, symb
 	return trades, nil
 }
 
+func (a *Alpaca) VerifyKeys(ctx context.Context, creds domain.Credential) error {
+	_, err := a.LatestTrades(ctx, creds, []string{verificationSymbol})
+
+	var status *statusError
+
+	if errors.As(err, &status) && (status.code == http.StatusUnauthorized || status.code == http.StatusForbidden) {
+		return fmt.Errorf("%w: Alpaca rejected these keys; copy the key ID and secret key from the same key pair", domain.ErrInvalidKeys)
+	}
+
+	return err
+}
+
 func (a *Alpaca) get(ctx context.Context, creds domain.Credential, path string, query url.Values, target any) error {
 	endpoint := a.baseURL.JoinPath(path)
 	endpoint.RawQuery = query.Encode()
@@ -144,7 +167,7 @@ func (a *Alpaca) get(ctx context.Context, creds domain.Credential, path string, 
 
 		_ = json.NewDecoder(body).Decode(&apiErr)
 
-		return fmt.Errorf("%w: alpaca returned status %d: %s", domain.ErrUnavailable, response.StatusCode, apiErr.Message)
+		return fmt.Errorf("%w: %w", domain.ErrUnavailable, &statusError{code: response.StatusCode, message: apiErr.Message})
 	}
 
 	decoder := json.NewDecoder(body)

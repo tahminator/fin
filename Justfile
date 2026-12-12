@@ -34,13 +34,13 @@ migrate-version:
 migration name:
     migrate create -ext sql -dir db -seq -digits 6 {{name}}
 
-[doc("Allow an email and store its Plaid credentials (DATABASE_URL from .env)")]
-seed email client_id secret env="sandbox":
-    @go run ./cmd/seed -email {{quote(email)}} -client-id {{quote(client_id)}} -secret {{quote(secret)}} -env {{quote(env)}}
+[doc("Allow a Google account email to sign in (DATABASE_URL from .env)")]
+seed email:
+    @go run ./cmd/seed -email {{quote(email)}}
 
-[doc("Store a user's Alpaca market data key (DATABASE_URL from .env)")]
-seed-alpaca email key_id secret_key:
-    @go run ./cmd/seed -provider alpaca -env production -email {{quote(email)}} -client-id {{quote(key_id)}} -secret {{quote(secret_key)}}
+[doc("Allow an email and grant it admin access (DATABASE_URL from .env)")]
+seed-admin email:
+    @go run ./cmd/seed -email {{quote(email)}} -admin
 
 [doc("Add fictional sample data to the local database")]
 seed-dev email:

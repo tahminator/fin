@@ -7,7 +7,7 @@ A personal finance tracker for a small allow-list of users. Go backend (`./`), V
 | Topic                 | Decision                                                                                                                                                                                                                                                                                                                                                                 | Why                                                                                                                                    |
 | --------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ | -------------------------------------------------------------------------------------------------------------------------------------- |
 | "Stripe key" per user | Read as **per-user aggregation-provider credentials** (Plaid `client_id` + `secret` + environment), stored in `user_provider_credentials` keyed by `(user_id, provider)`                                                                                                                                                                                                 | Plaid is the account provider; the table is provider-agnostic, so a future Stripe Financial Connections provider adds rows, not schema |
-| Allow-list            | A row in `users` = allowed. Rows inserted manually (no admin UI)                                                                                                                                                                                                                                                                                                         | Requirement (o)                                                                                                                        |
+| Allow-list            | A row in `users` = allowed. Admins (`users.is_admin`) manage rows from the Admin tab ([onboarding.md](onboarding.md))                                                                                                                                                                                                                                                    | Requirement (o)                                                                                                                        |
 | Money                 | `numeric(19,4)` in Postgres, decimal **string** in Go and JSON. Outflows negative                                                                                                                                                                                                                                                                                        | No float math, currency-exponent agnostic, sums happen in SQL                                                                          |
 | IDs                   | `uuid DEFAULT uuidv7()` (Postgres 18+)                                                                                                                                                                                                                                                                                                                                   | Time-ordered, non-enumerable                                                                                                           |
 | Enums                 | `text` columns, no `CHECK`; Go `type X string` + consts + `Valid()`; exposed to OpenAPI via huma `enum:"..."` tags                                                                                                                                                                                                                                                       | Requirement (ad); openapi-typescript emits string unions                                                                               |
@@ -27,7 +27,7 @@ A personal finance tracker for a small allow-list of users. Go backend (`./`), V
 | Re-auth               | Detected on every sync, stored as `connections.status = needs_reauth`, exposed via `GET /api/notifications`, shown as a banner + nav badge + per-connection **Reconnect** (Plaid update mode)                                                                                                                                                                            | You want to know when a bank needs sign-in again                                                                                       |
 | Tests                 | Backend business logic unit-tested (stdlib `testing`, `humatest`, interface fakes). No frontend tests yet. Complex flows verified manually (§5.13)                                                                                                                                                                                                                       | Explicit requirement                                                                                                                   |
 
-Out of scope: admin UI, Plaid webhooks, push notifications, `SECRET_KEY` rotation/versioning, and budgets/categorization rules. CI/CD is specified in phase 2 (§12).
+Out of scope: Plaid webhooks, push notifications, `SECRET_KEY` rotation/versioning, and budgets/categorization rules. CI/CD is specified in phase 2 (§12).
 
 ## 1. Repository layout
 
@@ -49,7 +49,7 @@ Out of scope: admin UI, Plaid webhooks, push notifications, `SECRET_KEY` rotatio
 ├── serve.go                      config, cipher, pool, repos, services, handlers, scheduler, servers (DI)
 ├── openapi.go                    prints spec with zero-value handlers, no DB/env needed
 ├── cmd/
-│   ├── seed/main.go              tiny CLI: allow an email + store its Plaid credentials
+│   ├── seed/main.go              tiny CLI: allow an email, optionally as admin
 │   └── sandbox-reset-login/main.go  dev-only: force a Plaid sandbox item into re-auth
 ├── db/
 │   ├── 000001_create_users.up.sql / .down.sql
@@ -553,9 +553,9 @@ CREATE INDEX transactions_user_posted_idx ON transactions (user_id, posted_on DE
 CREATE INDEX transactions_account_posted_idx ON transactions (account_id, posted_on DESC, id DESC);
 ```
 
-Onboarding a user = `just seed <email> <plaid-client-id> <plaid-secret> [sandbox|production]` (§5.1). Point `DATABASE_URL` at production to onboard the real two users the same way.
+Onboarding a user = `just seed <email>` (or an admin adds them in the app); the user then enters their own Plaid and Alpaca keys in the app ([onboarding.md](onboarding.md)). Point `DATABASE_URL` at production and run `just seed-admin <email>` once to bootstrap the first admin.
 
-Plaid access tokens are encrypted at rest (§5.11). Per-user Plaid `secret`s stay plaintext because they are inserted by hand; protect the DB (network + backups).
+Plaid access tokens are encrypted at rest (§5.11). Per-user Plaid and Alpaca `secret`s stay plaintext; protect the DB (network + backups).
 
 ## 5. Backend
 
@@ -570,7 +570,7 @@ Migrations are not a command of this binary: `just migrate`, `just migrate-down 
 
 `cmd/sandbox-reset-login/main.go` (dev-only, `just sandbox-reset-login <connection-id>`): loads the connection via `ConnectionRepository.FindByID`, refuses unless the owner's credential environment is `sandbox`, decrypts the token, calls the Plaid provider's `ResetLogin` (`/sandbox/item/reset_login`). Not part of `provider.Provider` and not in the production binary.
 
-`cmd/seed/main.go` — a separate dev/onboarding binary. It reads `DATABASE_URL` from the environment (`just` loads `.env`), takes everything else as flags, and reuses the postgres repositories instead of carrying its own SQL. Both writes are upserts, so re-running with the same email updates the credential instead of creating duplicate rows:
+`cmd/seed/main.go` — a separate dev/onboarding binary. It reads `DATABASE_URL` from the environment (`just` loads `.env`), takes everything else as flags, and reuses the postgres repositories instead of carrying its own SQL. [onboarding.md](onboarding.md) replaced the credential flags below with `-email` and `-admin`; users now enter their keys in the app. The original version:
 
 ```go
 package main

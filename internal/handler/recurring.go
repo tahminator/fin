@@ -8,8 +8,8 @@ import (
 	"github.com/danielgtaylor/huma/v2"
 
 	"github.com/tahminator/fin/internal/domain"
+	"github.com/tahminator/fin/internal/recurring"
 	"github.com/tahminator/fin/internal/repository"
-	"github.com/tahminator/fin/internal/service"
 )
 
 type RecurringSeries struct {
@@ -68,14 +68,14 @@ func (h *RecurringHandler) Register(api huma.API) {
 
 func (h *RecurringHandler) list(ctx context.Context, _ *struct{}) (*RecurringOutput, error) {
 	to := h.now()
-	from := to.Add(-service.RecurringLookback)
+	from := to.Add(-recurring.Lookback)
 
-	candidates, err := h.transactions.RecurringCandidates(ctx, UserFrom(ctx).ID, from, to, service.MaxRecurringCandidates)
+	candidates, err := h.transactions.RecurringCandidates(ctx, UserFrom(ctx).ID, from, to, recurring.MaxCandidates)
 	if err != nil {
 		return nil, problem(ctx, err)
 	}
 
-	detected := service.DetectRecurring(candidates, service.DefaultRecurringOccurrences)
+	detected := recurring.Detect(candidates, recurring.DefaultOccurrences)
 
 	return &RecurringOutput{Body: Recurring{Items: mapItems(detected, newRecurringSeries)}}, nil
 }

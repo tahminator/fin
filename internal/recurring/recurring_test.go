@@ -1,4 +1,4 @@
-package service
+package recurring
 
 import (
 	"testing"
@@ -24,7 +24,7 @@ func TestDetectRecurringCadences(t *testing.T) {
 	biweekly := recurringCandidates("ACME PAYROLL", "2500.00", start, func(d time.Time) time.Time { return d.AddDate(0, 0, 14) }, 8)
 	yearly := recurringCandidates("Domain renewal", "-12.00", start, func(d time.Time) time.Time { return d.AddDate(1, 0, 0) }, 3)
 
-	found := DetectRecurring(append(append(monthly, biweekly...), yearly...), 3)
+	found := Detect(append(append(monthly, biweekly...), yearly...), 3)
 
 	cadences := map[string]domain.RecurringCadence{}
 	for _, s := range found {
@@ -54,7 +54,7 @@ func TestDetectRecurringToleratesJitterButNotAmountDrift(t *testing.T) {
 		drifting = append(drifting, repository.RecurringCandidate{Merchant: "Grocer", Amount: []string{"-12.00", "-80.00", "-35.00", "-150.00", "-9.00", "-60.00"}[i], Currency: "USD", PostedOn: start.AddDate(0, 0, day)})
 	}
 
-	found := DetectRecurring(append(jittered, drifting...), 3)
+	found := Detect(append(jittered, drifting...), 3)
 
 	if len(found) != 1 || found[0].Merchant != "Gym" || found[0].NextExpected.Format(time.DateOnly) != "2026-07-01" {
 		t.Errorf("found = %+v, want only Gym, next expected 2026-07-01", found)
@@ -65,7 +65,7 @@ func TestDetectRecurringNeedsMinimumOccurrences(t *testing.T) {
 	start := time.Date(2026, 1, 1, 0, 0, 0, 0, time.UTC)
 	two := recurringCandidates("Spotify", "-9.99", start, func(d time.Time) time.Time { return d.AddDate(0, 1, 0) }, 2)
 
-	if found := DetectRecurring(two, 3); len(found) != 0 {
+	if found := Detect(two, 3); len(found) != 0 {
 		t.Errorf("found = %+v, want nothing below min_occurrences", found)
 	}
 }
@@ -75,7 +75,7 @@ func TestDetectRecurringSortsSoonestFirst(t *testing.T) {
 	rent := recurringCandidates("Rent", "-1800.00", time.Date(2026, 1, 20, 0, 0, 0, 0, time.UTC), monthly, 4)
 	phone := recurringCandidates("Phone", "-45.00", time.Date(2026, 1, 3, 0, 0, 0, 0, time.UTC), monthly, 4)
 
-	found := DetectRecurring(append(rent, phone...), 3)
+	found := Detect(append(rent, phone...), 3)
 
 	if len(found) != 2 || found[0].Merchant != "Phone" || found[1].Merchant != "Rent" {
 		t.Fatalf("found = %+v, want Phone before Rent", found)

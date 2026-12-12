@@ -4,7 +4,7 @@ import (
 	"context"
 
 	"github.com/tahminator/fin/internal/domain"
-	"github.com/tahminator/fin/internal/service"
+	"github.com/tahminator/fin/internal/recurring"
 )
 
 type RecurringSeries struct {
@@ -44,14 +44,14 @@ type FindRecurringOutput struct {
 }
 
 func (t *toolset) findRecurring(ctx context.Context, input FindRecurringInput) (FindRecurringOutput, error) {
-	from, to, err := dateRange(input.From, input.To, t.deps.Now(), service.RecurringLookback)
+	from, to, err := dateRange(input.From, input.To, t.deps.Now(), recurring.Lookback)
 	if err != nil {
 		return FindRecurringOutput{}, err
 	}
 
 	minOccurrences := input.MinOccurrences
 	if minOccurrences == 0 {
-		minOccurrences = service.DefaultRecurringOccurrences
+		minOccurrences = recurring.DefaultOccurrences
 	}
 
 	if minOccurrences < 2 || minOccurrences > 52 {
@@ -61,12 +61,12 @@ func (t *toolset) findRecurring(ctx context.Context, input FindRecurringInput) (
 	ctx, cancel := context.WithTimeout(ctx, queryTimeout)
 	defer cancel()
 
-	candidates, err := t.deps.Transactions.RecurringCandidates(ctx, t.userID(), from, to, service.MaxRecurringCandidates)
+	candidates, err := t.deps.Transactions.RecurringCandidates(ctx, t.userID(), from, to, recurring.MaxCandidates)
 	if err != nil {
 		return FindRecurringOutput{}, err
 	}
 
-	detected := service.DetectRecurring(candidates, minOccurrences)
+	detected := recurring.Detect(candidates, minOccurrences)
 	series := make([]RecurringSeries, 0, len(detected))
 
 	for _, found := range detected {

@@ -4,17 +4,17 @@ fin shows the subscriptions, bills and paychecks it detects in a user's transact
 
 This plan changes these sections of earlier plans:
 
-- init.md §5.5 (Services): `service.DetectRecurring` is a pure function over `repository.RecurringCandidate` rows, returning `domain.RecurringSeries`.
+- init.md §1 (Repository layout): a new `internal/recurring` package holds `recurring.Detect`, a pure function over `repository.RecurringCandidate` rows returning `domain.RecurringSeries`. It is its own package because the MCP server may not import `internal/service` (depguard).
 - init.md §5.6 (HTTP surface): `GET /api/recurring`.
 - init.md §6.2 (Routes): `/recurring`, reached from Home, outside the tab bar.
-- mcp.md §1 (Layout) and §4 (Tools): `find_recurring` calls `service.DetectRecurring`; `internal/mcpserver/recurring.go` moves to `internal/service/recurring.go` with its tests. The tool's input and output are unchanged.
+- mcp.md §1 (Layout) and §4 (Tools): `find_recurring` calls `recurring.Detect`; `internal/mcpserver/recurring.go` moves to `internal/recurring/recurring.go` with its tests. The tool's input and output are unchanged.
 
 ## 1. Decisions
 
 | Topic         | Decision                                                                                                                                         | Why                                                                     |
 | ------------- | ------------------------------------------------------------------------------------------------------------------------------------------------ | ----------------------------------------------------------------------- |
 | Detection     | Unchanged from mcp.md: group by normalized merchant, currency and direction; accept a known cadence and amounts within 15% of the median        | One definition of "recurring" for the app and AI clients                |
-| Window        | The last 13 months (`service.RecurringLookback`), at least 3 payments (`service.DefaultRecurringOccurrences`), at most 20000 candidate rows       | Same defaults as `find_recurring`; yearly payments need 13 months       |
+| Window        | The last 13 months (`recurring.Lookback`), at least 3 payments (`recurring.DefaultOccurrences`), at most 20000 candidate rows       | Same defaults as `find_recurring`; yearly payments need 13 months       |
 | Persistence   | None. Computed on each request from `TransactionQueryRepository.RecurringCandidates`                                                            | No migration; results follow every sync                                 |
 | Layering      | `RecurringHandler` reads the repository directly and calls the pure detection function                                                          | Read-only endpoint (STYLEGUIDE); no pass-through service                 |
 | Enums         | `domain.RecurringDirection` (`inflow`, `outflow`) and `domain.RecurringCadence` (`weekly`, `biweekly`, `monthly`, `quarterly`, `yearly`)        | Exposed with huma `enum` tags                                           |
@@ -39,5 +39,5 @@ This plan changes these sections of earlier plans:
 
 | Package                          | Covers                                                                                                   |
 | -------------------------------- | -------------------------------------------------------------------------------------------------------- |
-| `internal/service` — recurring   | cadences detected; jitter accepted; amount drift rejected; minimum occurrences; soonest next payment first |
+| `internal/recurring`             | cadences detected; jitter accepted; amount drift rejected; minimum occurrences; soonest next payment first |
 | `internal/handler` — recurring   | user ID and 13-month window passed to the repository; DTO mapping; empty result is `[]`                   |

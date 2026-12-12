@@ -1,4 +1,4 @@
-package service
+package recurring
 
 import (
 	"math"
@@ -12,13 +12,13 @@ import (
 )
 
 const (
-	RecurringLookback           = 395 * 24 * time.Hour
-	DefaultRecurringOccurrences = 3
-	MaxRecurringCandidates      = 20000
-	recurringCadenceTolerance   = 0.25
-	recurringAmountTolerance    = 0.15
-	recurringMinimumAgreement   = 0.7
-	hoursPerDay                 = 24
+	Lookback           = 395 * 24 * time.Hour
+	DefaultOccurrences = 3
+	MaxCandidates      = 20000
+	cadenceTolerance   = 0.25
+	amountTolerance    = 0.15
+	minimumAgreement   = 0.7
+	hoursPerDay        = 24
 )
 
 type recurringCadence struct {
@@ -47,7 +47,7 @@ type recurringOccurrence struct {
 	display string
 }
 
-func DetectRecurring(candidates []repository.RecurringCandidate, minOccurrences int) []domain.RecurringSeries {
+func Detect(candidates []repository.RecurringCandidate, minOccurrences int) []domain.RecurringSeries {
 	groups := map[recurringKey][]recurringOccurrence{}
 
 	var order []recurringKey
@@ -98,7 +98,7 @@ func recurringSeries(key recurringKey, occurrences []recurringOccurrence, minOcc
 	}
 
 	match, ok := matchCadence(median(gaps))
-	if !ok || agreement(gaps, match.days, recurringCadenceTolerance) < recurringMinimumAgreement {
+	if !ok || agreement(gaps, match.days, cadenceTolerance) < minimumAgreement {
 		return domain.RecurringSeries{}, false
 	}
 
@@ -109,7 +109,7 @@ func recurringSeries(key recurringKey, occurrences []recurringOccurrence, minOcc
 	}
 
 	typical := median(amounts)
-	if agreement(amounts, typical, recurringAmountTolerance) < recurringMinimumAgreement {
+	if agreement(amounts, typical, amountTolerance) < minimumAgreement {
 		return domain.RecurringSeries{}, false
 	}
 
@@ -135,7 +135,7 @@ func recurringSeries(key recurringKey, occurrences []recurringOccurrence, minOcc
 
 func matchCadence(days float64) (recurringCadence, bool) {
 	for _, c := range recurringCadences {
-		if math.Abs(days-c.days) <= c.days*recurringCadenceTolerance {
+		if math.Abs(days-c.days) <= c.days*cadenceTolerance {
 			return c, true
 		}
 	}

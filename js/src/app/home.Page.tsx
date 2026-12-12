@@ -1,6 +1,7 @@
 import { Link } from "react-router";
 
 import { AccountsOverview } from "@/app/_components/home/accounts-overview";
+import { AdminLink } from "@/app/_components/home/admin-link";
 import { EmptyState } from "@/components/empty-state";
 import { ErrorState } from "@/components/error-state";
 import { LoadingState } from "@/components/loading-state";
@@ -48,6 +49,7 @@ export function HomePage() {
     <>
       <PageHeader title="Home" />
       <HomeContent />
+      <AdminLink />
     </>
   );
 }

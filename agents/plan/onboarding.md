@@ -11,7 +11,7 @@ This plan changes these sections of earlier plans:
 - init.md §5.4 (Provider abstraction): `provider.Provider` gains `VerifyKeys`.
 - init.md §5.5 (Services): `CredentialService` and `UserService`.
 - init.md §5.6 (HTTP surface): `/api/provider-keys` and `/api/admin/users`; `/api/me` returns `isAdmin`.
-- init.md §6.2 (Routes): the onboarding gate, `/keys`, and an admin-only `/admin` tab.
+- init.md §6.2 (Routes): the onboarding gate, `/keys`, and an admin-only `/admin` page linked from the bottom of Home.
 - init.md §8 (Justfile): `seed email` and `seed-admin email` replace the credential recipes.
 - investments.md §1 and §8: Alpaca keys are entered during onboarding; `seed-alpaca` is removed.
 
@@ -20,7 +20,7 @@ This plan changes these sections of earlier plans:
 | Topic            | Decision                                                                                                                                                                                                  | Why                                                                                                           |
 | ---------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------- |
 | Who enters keys  | Each allowed user, after signing in. The operator never sees them                                                                                                                                         | Users own their Plaid and Alpaca accounts and rate limits                                                     |
-| Onboarding gate  | The app is unusable until both Plaid and Alpaca keys are stored. The gate is in the frontend; the backend still refuses Plaid operations without keys and falls back to brokerage prices without Alpaca | Both are needed for a working app; backend behaviour without keys was already defined                         |
+| Onboarding gate  | The app is unusable until Plaid keys are stored. Alpaca is required too unless the user taps **Skip Alpaca for now**, remembered per user in `localStorage` (`fin.alpaca-skipped.<userId>`); the gate is frontend-only | Plaid is essential; without Alpaca the backend already falls back to brokerage prices (`marketData: not_configured`) |
 | Verification     | Keys are stored only after the provider accepts them: Plaid by creating a Link token with fin's redirect URI and products, Alpaca by fetching the latest `SPY` trade                                       | Catches wrong keys, an unregistered redirect URI and missing products at entry instead of at first bank link |
 | Switching Plaid  | Changing the Plaid client ID or environment is refused while the user has connections; rotating the secret is allowed                                                                                     | Access tokens belong to the client and environment that created them                                          |
 | Storage          | Unchanged `user_provider_credentials` rows; secrets stay plaintext and never appear in a DTO                                                                                                              | No key versioning or migration; protect the database and backups as before                                    |
@@ -56,16 +56,16 @@ This plan changes these sections of earlier plans:
 
 ## 4. Frontend
 
-`AuthenticatedLayout` loads `/api/me` and `/api/provider-keys`. Until both providers are configured it renders the onboarding screen (no tab bar) with step-by-step instructions and a form per provider; saving updates the cached status, so the app opens as soon as both are stored.
+`AuthenticatedLayout` loads `/api/me` and `/api/provider-keys`. Until Plaid is configured, and Alpaca is configured or skipped, it renders the onboarding screen (no tab bar) with step-by-step instructions and a form per provider; saving updates the cached status, so the app opens as soon as both are stored.
 
 The Plaid instructions cover creating a dashboard account, copying the client ID and Sandbox or Production secret from Developers → Keys, adding the exact `plaidRedirectUri` under Developers → API → Allowed redirect URIs (HTTPS, or `http://localhost` in Sandbox only), applying for the free Trial plan or Pay-as-you-go with Transactions and Investments for real banks, and completing the compliance profile for OAuth banks. The Alpaca instructions cover a free Paper account and generating a key pair from the dashboard's API Keys panel; the free Basic market data plan is enough.
 
-`/keys` reuses the same forms to rotate keys later and is linked from the toolbar. Admins see an **Admin** tab (`/admin`) listing allowed users with add, edit and remove dialogs; the UI disables the email of users who have signed in and the admin toggle and removal for the current user.
+`/keys` reuses the same forms to rotate keys later and is linked from the toolbar. Admins get an **Admin** link at the bottom of Home (kept out of the tab bar) that opens `/admin`, listing allowed users with add, edit and remove dialogs; the UI disables the email of users who have signed in and the admin toggle and removal for the current user.
 
 ## 5. Operations
 
 - Run migrations before rolling out, then bootstrap the first admin once: `DATABASE_URL=<production> just seed-admin a@tahmid.io` (or `UPDATE users SET is_admin = true WHERE lower(email) = lower('a@tahmid.io');`).
-- Existing users keep any stored keys; users missing either key see onboarding on their next visit.
+- Existing users keep any stored keys; users without Plaid keys, or without Alpaca keys who have not skipped it on that device, see onboarding on their next visit.
 - Each user's Plaid dashboard must list `<PUBLIC_URL>/connections/oauth` as an allowed redirect URI; verification fails with Plaid's message until it does.
 
 ## 6. Verification

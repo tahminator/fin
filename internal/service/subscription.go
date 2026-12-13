@@ -108,7 +108,7 @@ func (s *SubscriptionService) add(ctx context.Context, userID, transactionID uui
 
 func (s *SubscriptionService) remove(ctx context.Context, userID, transactionID uuid.UUID, streams []domain.TransactionStream) ([]domain.TransactionStream, error) {
 	for _, stream := range streams {
-		if !stream.Subscription {
+		if stream.Dismissed {
 			continue
 		}
 

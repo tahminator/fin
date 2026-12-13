@@ -45,7 +45,7 @@ A subscription is not a category. Netflix stays `ENTERTAINMENT` for budgets and 
 
 `UNIQUE (account_id, external_id)`, and `UNIQUE (account_id, merchant_key) WHERE origin = 'user'`.
 
-A stream is a **subscription** when `direction = 'outflow'`, `dismissed` is false, and either `origin = 'user'`, or `status` is `MATURE` and the category is none of `LOAN_PAYMENTS`, `INCOME`, `TRANSFER_IN`, `BANK_FEES` and the detailed category is not `RENT_AND_UTILITIES_RENT`. One SQL predicate holds this rule; every read uses it. `TRANSFER_OUT` stays in because Plaid files some subscriptions there (OpenAI in Sandbox).
+A stream is a **subscription** when `direction = 'outflow'`, `dismissed` is false, and either `origin = 'user'` with no provider subscription on the same account and merchant key (so one Plaid later confirms is never listed twice), or `status` is `MATURE` and the category is none of `LOAN_PAYMENTS`, `INCOME`, `TRANSFER_IN`, `BANK_FEES` and the detailed category is not `RENT_AND_UTILITIES_RENT`. One SQL predicate holds this rule; every read uses it. `TRANSFER_OUT` stays in because Plaid files some subscriptions there (OpenAI in Sandbox).
 
 A subscription is **stopped** when `active` is false. A `user` stream follows its charges on read: `first_on`, `last_on`, `last_amount` and `average_amount` come from the account's outflows with its merchant key, `next_on` is `last_on` plus the frequency, and `active` is `next_on + 7 days >= today`. Without this, a `user` subscription would show as stopped one period after it was added even while the charges continue.
 
@@ -64,8 +64,9 @@ The **monthly amount** converts `last_amount` by frequency: weekly × 52 / 12, b
   - On, when the transaction already belongs to a subscription: changes nothing.
   - On, when the transaction belongs to a dismissed provider stream (its external ID is in `transaction_external_ids`): clears `dismissed`. If that stream still is not a subscription (not `MATURE`, or an excluded category), the next rule applies too.
   - On, otherwise: creates a `user` stream from the transaction: its account, name, `merchant_key`, amount and date. `frequency` comes from the median gap between that merchant's outflows on the account (the nearest of 7, 14, 30 and 365 days), `MONTHLY` with one charge. Adding the same merchant on the same account twice keeps one stream.
-  - Off calls **Not a subscription** on every subscription the transaction belongs to, so the switch always ends off.
-  - Returns the `TransactionDetail`. Its `subscriptionId` names the subscription the transaction belongs to: the provider stream listing it, or the `user` stream with its account and merchant key; null otherwise or when that stream is not a subscription.
+  - Off calls **Not a subscription** on every stream the transaction belongs to that is not already dismissed, including a provider stream that is not a subscription yet, so it cannot appear later when Plaid confirms it.
+  - A transaction belongs to a stream that lists its external ID, or to any stream on its account with its merchant key, so a pending or newer charge Plaid has not listed yet still shows the switch on.
+  - Returns the `TransactionDetail`. Its `subscriptionId` names the subscription the transaction belongs to; null otherwise or when that stream is not a subscription.
 
 ## API
 

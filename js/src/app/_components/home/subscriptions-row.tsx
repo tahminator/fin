@@ -8,7 +8,9 @@ import { hideSearchParams } from "@/lib/search-params";
 
 export function SubscriptionsRow({ hide }: { hide: string[] }) {
   const subscriptions = useSubscriptions(hide);
-  const currencies = subscriptions.data?.currencies ?? [];
+  const currencies = (subscriptions.data?.currencies ?? []).filter(
+    (currency) => currency.active.length > 0,
+  );
 
   if (currencies.length === 0) {
     return null;

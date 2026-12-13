@@ -2,7 +2,6 @@ package metrics
 
 import (
 	"context"
-	"strconv"
 	"time"
 
 	"github.com/jackc/pgx/v5/pgxpool"
@@ -22,7 +21,6 @@ var (
 	connectionsWithErrorsDesc = newDesc("fin_connections_with_errors", "Connections whose last sync failed, per user.", "user")
 	accountsDesc              = newDesc("fin_accounts", "Accounts per user.", "user")
 	transactionsDesc          = newDesc("fin_transactions", "Transactions per user.", "user")
-	netWorthDesc              = newDesc("fin_net_worth", "Net worth per user and currency.", "user", "currency")
 	oldestSyncDesc            = newDesc("fin_connection_oldest_sync_timestamp_seconds", "Unix time of the least recently synced connection per user.", "user")
 	pushSubscriptionsDesc     = newDesc("fin_push_subscriptions", "Devices with push notifications enabled, per user.", "user")
 	poolAcquiredDesc          = newDesc("fin_db_pool_acquired_conns", "Database connections currently in use.")
@@ -53,7 +51,6 @@ func (c databaseCollector) Describe(descs chan<- *prometheus.Desc) {
 		connectionsWithErrorsDesc,
 		accountsDesc,
 		transactionsDesc,
-		netWorthDesc,
 		oldestSyncDesc,
 		pushSubscriptionsDesc,
 		poolAcquiredDesc,
@@ -102,13 +99,6 @@ func collectUser(metrics chan<- prometheus.Metric, user domain.UserSnapshot) {
 	metrics <- gauge(accountsDesc, float64(user.Accounts), user.Email)
 	metrics <- gauge(transactionsDesc, float64(user.Transactions), user.Email)
 	metrics <- gauge(pushSubscriptionsDesc, float64(user.PushSubscriptions), user.Email)
-
-	for currency, net := range user.NetWorthByCurrency {
-		value, err := strconv.ParseFloat(net, 64)
-		if err == nil {
-			metrics <- gauge(netWorthDesc, value, user.Email, currency)
-		}
-	}
 
 	byStatus := make(map[ConnectionStatus]int)
 

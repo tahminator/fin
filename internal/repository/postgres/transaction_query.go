@@ -3,7 +3,6 @@ package postgres
 import (
 	"context"
 	"fmt"
-	"time"
 	"uuid"
 
 	"github.com/jackc/pgx/v5"
@@ -185,34 +184,4 @@ func (r *TransactionQueryRepository) Facets(
 	}
 
 	return facets, nil
-}
-
-const listRecurringCandidates = `
-SELECT
-    coalesce(t.merchant_name, t.name) AS merchant,
-    t.amount::text                    AS amount,
-    coalesce(t.currency, '')          AS currency,
-    t.posted_on
-FROM transactions AS t
-WHERE t.user_id = $1
-  AND t.posted_on >= $2::date
-  AND t.posted_on <= $3::date
-  AND NOT t.pending
-  AND (t.category IS NULL OR t.category NOT IN ('TRANSFER_IN', 'TRANSFER_OUT'))
-ORDER BY merchant, t.posted_on
-LIMIT $4;
-`
-
-func (r *TransactionQueryRepository) RecurringCandidates(ctx context.Context, userID uuid.UUID, from, to time.Time, limit int) ([]repository.RecurringCandidate, error) {
-	rows, err := r.pool.Query(ctx, listRecurringCandidates, userID, from, to, limit)
-	if err != nil {
-		return nil, fmt.Errorf("recurring candidates: %w", err)
-	}
-
-	candidates, err := pgx.CollectRows(rows, pgx.RowToStructByName[repository.RecurringCandidate])
-	if err != nil {
-		return nil, fmt.Errorf("scan recurring candidates: %w", err)
-	}
-
-	return candidates, nil
 }

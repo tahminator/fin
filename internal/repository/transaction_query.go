@@ -121,17 +121,9 @@ type TransactionDetail struct {
 	Pending         bool       `db:"pending"`
 }
 
-type RecurringCandidate struct {
-	Merchant string    `db:"merchant"`
-	Amount   string    `db:"amount"`
-	Currency string    `db:"currency"`
-	PostedOn time.Time `db:"posted_on"`
-}
-
 type TransactionQueryRepository interface {
 	Search(ctx context.Context, userID uuid.UUID, query TransactionQuery, sort TransactionSort, limit, offset int) ([]TransactionDetail, int, error)
 	Get(ctx context.Context, userID, id uuid.UUID) (TransactionDetail, error)
 	Aggregate(ctx context.Context, userID uuid.UUID, spec AggregateSpec) ([]AggregateRow, bool, error)
 	Facets(ctx context.Context, userID uuid.UUID, query TransactionQuery, facet Facet, limit int) ([]FacetRow, error)
-	RecurringCandidates(ctx context.Context, userID uuid.UUID, from, to time.Time, limit int) ([]RecurringCandidate, error)
 }

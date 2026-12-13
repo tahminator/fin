@@ -49,6 +49,17 @@ type fakeData struct {
 	portfolioFilters       []domain.PortfolioFilter
 	aggregateSpecs         []repository.AggregateSpec
 	aggregateTruncated     bool
+	recurring              []domain.RecurringStream
+}
+
+type fakeRecurring struct {
+	data *fakeData
+}
+
+func (f fakeRecurring) ListByUser(_ context.Context, userID uuid.UUID) ([]domain.RecurringStream, error) {
+	f.data.userIDs = append(f.data.userIDs, userID)
+
+	return f.data.recurring, nil
 }
 
 func (f *fakeData) Aggregate(_ context.Context, userID uuid.UUID, spec repository.AggregateSpec) ([]repository.AggregateRow, bool, error) {
@@ -138,6 +149,7 @@ func newServerFor(t *testing.T, user domain.User, scopes []domain.Scope, data *f
 		Balances:     fakeBalances{},
 		Transactions: data,
 		Investments:  data,
+		Recurring:    fakeRecurring{data: data},
 		Portfolio:    data,
 		Syncer:       data,
 		Limiter:      limiter,
@@ -406,6 +418,54 @@ func TestToolsPassTheTokenUserAndHideInternalErrors(t *testing.T) {
 	invalid := callTool(t, server, "search_transactions", map[string]any{"from": "2020-01-01", "to": "2026-01-01"})
 	if invalid["isError"] != true {
 		t.Errorf("a 6-year range was accepted: %v", invalid)
+	}
+}
+
+func TestFindRecurringReadsStoredStreams(t *testing.T) {
+	next := time.Date(2027, 1, 3, 0, 0, 0, 0, time.UTC)
+	data := &fakeData{recurring: []domain.RecurringStream{
+		{
+			Name:          "Netflix",
+			Direction:     domain.RecurringDirectionOutflow,
+			Frequency:     domain.RecurringFrequencyMonthly,
+			LastAmount:    "-15.49",
+			AverageAmount: "-15.49",
+			Currency:      "USD",
+			FirstOn:       time.Date(2026, 1, 3, 0, 0, 0, 0, time.UTC),
+			LastOn:        time.Date(2026, 12, 3, 0, 0, 0, 0, time.UTC),
+			NextOn:        &next,
+			Active:        true,
+			Subscription:  true,
+		},
+		{
+			Name:          "Payroll",
+			Direction:     domain.RecurringDirectionInflow,
+			Frequency:     domain.RecurringFrequencySemiMonthly,
+			LastAmount:    "2500",
+			AverageAmount: "2450.5",
+			Currency:      "USD",
+		},
+	}}
+	server, grant := newServer(t, []domain.Scope{domain.ScopeRead}, data, refusingLimiter{})
+
+	series := callTool(t, server, "find_recurring", map[string]any{})["structuredContent"].(map[string]any)["series"].([]any)
+	if len(series) != 2 {
+		t.Fatalf("series = %v, want both streams", series)
+	}
+
+	netflix := series[0].(map[string]any)
+	if netflix["merchant"] != "Netflix" || netflix["direction"] != "outflow" || netflix["cadence"] != "monthly" ||
+		netflix["typical_amount"] != "-15.49" || netflix["next_expected"] != "2027-01-03" || netflix["is_subscription"] != true || netflix["active"] != true {
+		t.Errorf("netflix = %v", netflix)
+	}
+
+	payroll := series[1].(map[string]any)
+	if _, ok := payroll["next_expected"]; ok || payroll["cadence"] != "semi_monthly" || payroll["is_subscription"] != false {
+		t.Errorf("payroll = %v", payroll)
+	}
+
+	if !slices.Equal(data.userIDs, []uuid.UUID{grant.User.ID}) {
+		t.Errorf("user ids = %v, want the token's user", data.userIDs)
 	}
 }
 

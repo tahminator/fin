@@ -55,6 +55,10 @@ type PortfolioReader interface {
 	Performance(ctx context.Context, userID uuid.UUID, portfolioRange domain.PortfolioRange, filter domain.PortfolioFilter) (domain.PortfolioPerformance, error)
 }
 
+type RecurringReader interface {
+	ListByUser(ctx context.Context, userID uuid.UUID) ([]domain.RecurringStream, error)
+}
+
 type ConnectionSyncer interface {
 	Sync(ctx context.Context, userID, connectionID uuid.UUID, trigger metrics.SyncTrigger) error
 }
@@ -77,6 +81,7 @@ type Deps struct {
 	Balances     BalanceReader
 	Transactions repository.TransactionQueryRepository
 	Investments  InvestmentReader
+	Recurring    RecurringReader
 	Portfolio    PortfolioReader
 	Syncer       ConnectionSyncer
 	Limiter      RateLimiter

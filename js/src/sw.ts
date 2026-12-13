@@ -23,7 +23,6 @@ interface PushPayload {
 
 const remoteImageMaxAgeSeconds = 7 * 24 * 60 * 60;
 
-void self.skipWaiting();
 clientsClaim();
 
 precacheAndRoute(self.__WB_MANIFEST);
@@ -105,6 +104,12 @@ const openUrl = async (url: string) => {
   const focused = await existing.focus();
   await focused.navigate(url);
 };
+
+self.addEventListener("message", (event) => {
+  if (stringField(event.data, "type") === "SKIP_WAITING") {
+    void self.skipWaiting();
+  }
+});
 
 self.addEventListener("push", (event) => {
   const payload = parsePushPayload(event.data);

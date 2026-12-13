@@ -2,6 +2,7 @@ import { Outlet, ScrollRestoration, useMatch } from "react-router";
 
 import { InstallGuide } from "@/app/_components/install-guide";
 import { ThemeProvider } from "@/app/_components/theme-provider";
+import { UpdatePrompt } from "@/app/_components/update-prompt";
 import { Toaster } from "@/components/ui/sonner";
 import { useIsStandalone } from "@/lib/hooks/use-is-standalone";
 import { detectPlatform, isDesktopPlatform } from "@/lib/pwa/platform";
@@ -22,6 +23,7 @@ export function RootLayout() {
         <InstallGuide />
       )}
       <ScrollRestoration />
+      <UpdatePrompt />
       <Toaster position="top-center" richColors />
     </ThemeProvider>
   );

@@ -78,6 +78,7 @@ func serve() error {
 	accounts := postgres.NewAccountRepository(pool)
 	transactions := postgres.NewTransactionRepository(pool)
 	investments := postgres.NewInvestmentRepository(pool)
+	recurringStreams := postgres.NewRecurringStreamRepository(pool)
 	summary := postgres.NewSummaryRepository(pool)
 	metricsRepo := postgres.NewMetricsRepository(pool)
 	rateLimits := postgres.NewRateLimitRepository(pool)
@@ -127,6 +128,7 @@ func serve() error {
 			Accounts:     accounts,
 			Transactions: transactions,
 			Investments:  investments,
+			Recurring:    recurringStreams,
 		},
 		accountProvider,
 		cardArtService,

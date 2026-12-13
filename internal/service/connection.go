@@ -58,6 +58,7 @@ type ConnectionRepositories struct {
 	Accounts     repository.AccountRepository
 	Transactions repository.TransactionRepository
 	Investments  repository.InvestmentRepository
+	Recurring    repository.RecurringStreamRepository
 }
 
 type ConnectionService struct {
@@ -66,6 +67,7 @@ type ConnectionService struct {
 	accounts     repository.AccountRepository
 	transactions repository.TransactionRepository
 	investments  repository.InvestmentRepository
+	recurring    repository.RecurringStreamRepository
 	provider     provider.Provider
 	cardArt      CardArtMatcher
 	cipher       *encryption.Cipher
@@ -92,6 +94,7 @@ func NewConnectionService(
 		accounts:     repos.Accounts,
 		transactions: repos.Transactions,
 		investments:  repos.Investments,
+		recurring:    repos.Recurring,
 		provider:     accountProvider,
 		cardArt:      cardArt,
 		cipher:       cipher,
@@ -399,6 +402,8 @@ func (s *ConnectionService) pull(ctx context.Context, connection domain.Connecti
 		return fmt.Errorf("save sync cursor: %w", err)
 	}
 
+	s.pullRecurring(ctx, connection, credential, accessToken, accountIDs)
+
 	hasInvestments := slices.ContainsFunc(accounts, func(account provider.Account) bool {
 		return account.Type == domain.AccountTypeInvestment
 	})
@@ -438,6 +443,17 @@ func (s *ConnectionService) pullInvestments(ctx context.Context, userID uuid.UUI
 	}
 
 	return nil
+}
+
+func (s *ConnectionService) pullRecurring(ctx context.Context, connection domain.Connection, credential domain.Credential, accessToken string, accountIDs map[string]uuid.UUID) {
+	streams, err := s.provider.RecurringStreams(ctx, credential, accessToken)
+	if err == nil {
+		err = s.recurring.ReplaceForConnection(ctx, connection.UserID, connection.ID, toDomainRecurringStreams(streams, accountIDs))
+	}
+
+	if err != nil {
+		slog.WarnContext(ctx, "sync recurring streams", "connection_id", connection.ID, "err", err)
+	}
 }
 
 func (s *ConnectionService) credential(ctx context.Context, userID uuid.UUID) (domain.Credential, error) {

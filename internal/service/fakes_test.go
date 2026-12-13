@@ -207,6 +207,20 @@ type fakeProvider struct {
 	institution                     func(ctx context.Context, creds domain.Credential, institutionID string) (provider.InstitutionInfo, error)
 	investmentHoldings              func(ctx context.Context, creds domain.Credential, accessToken string) (provider.InvestmentHoldingsResult, error)
 	investmentTransactions          func(ctx context.Context, creds domain.Credential, accessToken string) (provider.InvestmentTransactionsResult, error)
+	recurringStreams                func(ctx context.Context, creds domain.Credential, accessToken string) ([]provider.RecurringStream, error)
+}
+
+func (f *fakeProvider) RecurringStreams(ctx context.Context, creds domain.Credential, accessToken string) ([]provider.RecurringStream, error) {
+	return f.recurringStreams(ctx, creds, accessToken)
+}
+
+type fakeRecurringStreams struct {
+	repository.RecurringStreamRepository
+	replaceForConnection func(ctx context.Context, userID, connectionID uuid.UUID, streams []domain.ProviderRecurringStream) error
+}
+
+func (f *fakeRecurringStreams) ReplaceForConnection(ctx context.Context, userID, connectionID uuid.UUID, streams []domain.ProviderRecurringStream) error {
+	return f.replaceForConnection(ctx, userID, connectionID, streams)
 }
 
 func (f *fakeProvider) InvestmentHoldings(ctx context.Context, creds domain.Credential, accessToken string) (provider.InvestmentHoldingsResult, error) {

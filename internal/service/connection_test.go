@@ -54,11 +54,16 @@ type connectionFixture struct {
 	budgetChecks   []uuid.UUID
 	budgetCheckErr error
 
+	providerStreams []provider.RecurringStream
+	recurringErr    error
+	replacedStreams []domain.ProviderRecurringStream
+
 	credentials  *fakeCredentials
 	connections  *fakeConnections
 	accounts     *fakeAccounts
 	transactions *fakeTransactions
 	investments  *fakeInvestments
+	recurring    *fakeRecurringStreams
 	provider     *fakeProvider
 	recorder     *syncRecorder
 	service      *ConnectionService
@@ -247,6 +252,15 @@ func newConnectionFixture(t *testing.T) *connectionFixture {
 		},
 	}
 
+	f.recurring = &fakeRecurringStreams{
+		replaceForConnection: func(_ context.Context, _, _ uuid.UUID, streams []domain.ProviderRecurringStream) error {
+			f.record("recurring.replaceForConnection")
+			f.replacedStreams = streams
+
+			return nil
+		},
+	}
+
 	f.provider = &fakeProvider{
 		createLinkToken: func(context.Context, domain.Credential, string, string) (string, error) {
 			f.record("provider.createLinkToken")
@@ -283,6 +297,12 @@ func newConnectionFixture(t *testing.T) *connectionFixture {
 
 			return nil
 		},
+		recurringStreams: func(_ context.Context, _ domain.Credential, accessToken string) ([]provider.RecurringStream, error) {
+			f.record("provider.recurringStreams")
+			f.tokens = append(f.tokens, accessToken)
+
+			return f.providerStreams, f.recurringErr
+		},
 		investmentHoldings: func(context.Context, domain.Credential, string) (provider.InvestmentHoldingsResult, error) {
 			f.record("provider.investmentHoldings")
 
@@ -310,6 +330,7 @@ func newConnectionFixture(t *testing.T) *connectionFixture {
 		Accounts:     f.accounts,
 		Transactions: f.transactions,
 		Investments:  f.investments,
+		Recurring:    f.recurring,
 	}, f.provider, f, f.cipher, f.recorder, SyncCooldown{}, testRedirectURI, f)
 	f.service.now = fixedClock
 
@@ -534,8 +555,8 @@ func TestLinkStoresCiphertextThatDecryptsToProviderToken(t *testing.T) {
 		t.Errorf("linked connection = %v, want %v", linked.ID, f.connection.ID)
 	}
 
-	if !slices.Equal(f.tokens, []string{testProviderToken, testProviderToken}) {
-		t.Errorf("provider tokens after link = %q, want decrypted token for accounts and transactions", f.tokens)
+	if !slices.Equal(f.tokens, []string{testProviderToken, testProviderToken, testProviderToken}) {
+		t.Errorf("provider tokens after link = %q, want decrypted token for accounts, transactions and recurring streams", f.tokens)
 	}
 
 	f.assertSynced(t, syncedCall{trigger: metrics.SyncTriggerLink, outcome: metrics.SyncOutcomeSuccess})
@@ -554,7 +575,7 @@ func TestProviderAlwaysReceivesDecryptedToken(t *testing.T) {
 			run: func(f *connectionFixture, ctx context.Context) error {
 				return f.service.Sync(ctx, f.userID, f.connection.ID, metrics.SyncTriggerManual)
 			},
-			wantCalls: []string{"provider.accounts", "provider.syncTransactions"},
+			wantCalls: []string{"provider.accounts", "provider.syncTransactions", "provider.recurringStreams"},
 		},
 		{
 			name:   "create reauth link token",
@@ -648,6 +669,8 @@ func TestSyncWritesInOrderAndSavesCursorLast(t *testing.T) {
 		"transactions.upsert",
 		"transactions.deleteByExternalIDs",
 		"connections.updateSyncState",
+		"provider.recurringStreams",
+		"recurring.replaceForConnection",
 	}
 
 	if !slices.Equal(f.calls, wantCalls) {
@@ -1311,6 +1334,8 @@ func TestCompleteAccountSelectionKeepsOnlySelectedAccounts(t *testing.T) {
 		"transactions.upsert",
 		"transactions.deleteByExternalIDs",
 		"connections.updateSyncState",
+		"provider.recurringStreams",
+		"recurring.replaceForConnection",
 		"connections.get",
 	}
 
@@ -1599,6 +1624,8 @@ func TestSyncPullsInvestmentsAfterSavingCursor(t *testing.T) {
 
 	wantTail := []string{
 		"connections.updateSyncState",
+		"provider.recurringStreams",
+		"recurring.replaceForConnection",
 		"provider.investmentHoldings",
 		"investments.replaceHoldings",
 		"provider.investmentTransactions",
@@ -1711,4 +1738,50 @@ func TestCreateReauthLinkTokenConsentsInvestmentsOnlyForInvestmentAccounts(t *te
 			}
 		})
 	}
+}
+
+func TestSyncStoresRecurringStreamsForKnownAccounts(t *testing.T) {
+	f := newConnectionFixture(t)
+	f.providerStreams = []provider.RecurringStream{
+		{ExternalID: "stream-netflix", AccountExternalID: "acct-1", Direction: domain.RecurringDirectionOutflow, Name: "Netflix", LastAmount: "-15.49"},
+		{ExternalID: "stream-payroll", AccountExternalID: "acct-1", Direction: domain.RecurringDirectionInflow, Name: "Payroll", LastAmount: "2500"},
+		{ExternalID: "stream-orphan", AccountExternalID: "acct-unknown", Direction: domain.RecurringDirectionOutflow},
+	}
+
+	if err := f.service.Sync(t.Context(), f.userID, f.connection.ID, metrics.SyncTriggerScheduled); err != nil {
+		t.Fatalf("Sync: %v", err)
+	}
+
+	var stored []string
+
+	for _, stream := range f.replacedStreams {
+		stored = append(stored, stream.ExternalID)
+
+		if stream.AccountID != f.accountID {
+			t.Errorf("stream %s account = %v, want %v", stream.ExternalID, stream.AccountID, f.accountID)
+		}
+	}
+
+	if !slices.Equal(stored, []string{"stream-netflix", "stream-payroll"}) {
+		t.Errorf("stored streams = %v, want both directions for known accounts", stored)
+	}
+}
+
+func TestSyncSucceedsWhenRecurringStreamsFail(t *testing.T) {
+	f := newConnectionFixture(t)
+	f.recurringErr = errors.New("plaid PRODUCT_NOT_READY")
+
+	if err := f.service.Sync(t.Context(), f.userID, f.connection.ID, metrics.SyncTriggerScheduled); err != nil {
+		t.Fatalf("Sync: %v", err)
+	}
+
+	if f.called("recurring.replaceForConnection") {
+		t.Errorf("calls = %v, want stored streams left alone after a failed fetch", f.calls)
+	}
+
+	if f.savedCursor != "cursor-2" {
+		t.Errorf("saved cursor = %q, want cursor-2", f.savedCursor)
+	}
+
+	f.assertSynced(t, syncedCall{trigger: metrics.SyncTriggerScheduled, outcome: metrics.SyncOutcomeSuccess})
 }

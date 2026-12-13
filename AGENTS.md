@@ -21,6 +21,7 @@ fin is a personal finance tracker: a Go backend (`./`), a Vite + React PWA (`./j
   - [budget-transactions.md](agents/plan/budget-transactions.md): the per-budget page listing the transactions counted toward it in the current period.
   - [transaction-category.md](agents/plan/transaction-category.md): changing a transaction's category, kept across syncs.
   - [settings.md](agents/plan/settings.md): the Settings page behind the toolbar cog, holding theme, provider keys, MCP and sign out.
+  - [subscriptions.md](agents/plan/subscriptions.md): recurring charges from Plaid, the Subscriptions row on Home, adding and removing subscriptions, and the MCP `find_recurring` tool.
 
 ## Working with the plans
 

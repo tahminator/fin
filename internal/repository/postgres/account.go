@@ -167,7 +167,7 @@ JOIN connections AS c ON c.id = a.connection_id
 WHERE a.user_id = $1
   AND ($2::uuid IS NULL OR a.connection_id = $2)
   AND a.type <> ALL($5::text[])
-ORDER BY c.institution_name, a.name, a.id
+ORDER BY c.institution_name, COALESCE(a.nickname, a.name), a.id
 LIMIT $3
 OFFSET $4;
 `

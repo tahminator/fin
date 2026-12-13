@@ -244,3 +244,102 @@ func TestCredentialSyncSkipsWithWrongKey(t *testing.T) {
 		t.Fatal("expected no ciphertext to be written with the wrong key")
 	}
 }
+
+func TestCredentialFindReadsCiphertext(t *testing.T) {
+	fixture := newCredentialFixture(t)
+	ctx := context.Background()
+
+	err := fixture.repo.Upsert(ctx, domain.Credential{UserID: fixture.userID, Provider: domain.ProviderPlaid, Environment: domain.ProviderEnvironmentSandbox, ClientID: "client", Secret: "secret-v1"})
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	if _, err := fixture.pool.Exec(ctx, "UPDATE user_provider_credentials SET client_id = 'plain-client', secret = 'plain-secret' WHERE user_id = $1", fixture.userID); err != nil {
+		t.Fatal(err)
+	}
+
+	credential, err := fixture.repo.Find(ctx, fixture.userID, domain.ProviderPlaid)
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	if credential.ClientID != "client" || credential.Secret != "secret-v1" {
+		t.Fatalf("got %q/%q, want the encrypted client/secret-v1", credential.ClientID, credential.Secret)
+	}
+
+	credentials, err := fixture.repo.ListByUser(ctx, fixture.userID)
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	if len(credentials) != 1 || credentials[0].Secret != "secret-v1" {
+		t.Fatalf("got %+v, want one credential with secret-v1", credentials)
+	}
+}
+
+func TestCredentialFindRejectsCiphertextFromAnotherUser(t *testing.T) {
+	fixture := newCredentialFixture(t)
+	ctx := context.Background()
+	otherUserID := uuid.New()
+
+	if _, err := fixture.pool.Exec(ctx, "INSERT INTO users (id) VALUES ($1)", otherUserID); err != nil {
+		t.Fatal(err)
+	}
+
+	for _, userID := range []uuid.UUID{fixture.userID, otherUserID} {
+		err := fixture.repo.Upsert(ctx, domain.Credential{UserID: userID, Provider: domain.ProviderPlaid, Environment: domain.ProviderEnvironmentSandbox, ClientID: "client", Secret: "secret-" + userID.String()})
+		if err != nil {
+			t.Fatal(err)
+		}
+	}
+
+	_, err := fixture.pool.Exec(
+		ctx,
+		"UPDATE user_provider_credentials SET secret_ciphertext = (SELECT secret_ciphertext FROM user_provider_credentials WHERE user_id = $1) WHERE user_id = $2",
+		otherUserID,
+		fixture.userID,
+	)
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	if _, err := fixture.repo.Find(ctx, fixture.userID, domain.ProviderPlaid); err == nil {
+		t.Fatal("expected another user's ciphertext to fail to decrypt")
+	}
+}
+
+func TestCredentialSyncSkipsRowsWithoutPlaintext(t *testing.T) {
+	fixture := newCredentialFixture(t)
+	ctx := context.Background()
+
+	if _, err := fixture.pool.Exec(ctx, "ALTER TABLE user_provider_credentials ALTER COLUMN client_id DROP NOT NULL, ALTER COLUMN secret DROP NOT NULL"); err != nil {
+		t.Fatal(err)
+	}
+
+	err := fixture.repo.Upsert(ctx, domain.Credential{UserID: fixture.userID, Provider: domain.ProviderPlaid, Environment: domain.ProviderEnvironmentSandbox, ClientID: "client", Secret: "secret-v1"})
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	if _, err := fixture.pool.Exec(ctx, "UPDATE user_provider_credentials SET client_id = NULL, secret = NULL WHERE user_id = $1", fixture.userID); err != nil {
+		t.Fatal(err)
+	}
+
+	result, err := fixture.repo.SyncCiphertext(ctx)
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	if result.Encrypted != 0 {
+		t.Fatalf("got %d encrypted, want 0", result.Encrypted)
+	}
+
+	credential, err := fixture.repo.Find(ctx, fixture.userID, domain.ProviderPlaid)
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	if credential.Secret != "secret-v1" {
+		t.Fatalf("got %q, want secret-v1", credential.Secret)
+	}
+}

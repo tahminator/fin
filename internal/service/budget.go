@@ -53,6 +53,19 @@ func (s *BudgetService) List(ctx context.Context, userID uuid.UUID, limit, offse
 	return pageOf(statuses, limit, offset), len(statuses), nil
 }
 
+func (s *BudgetService) Transactions(ctx context.Context, userID, id uuid.UUID, limit, offset int) ([]domain.Transaction, int, error) {
+	if _, err := s.budgets.Get(ctx, userID, id); err != nil {
+		return nil, 0, err
+	}
+
+	transactions, total, err := s.budgets.ListTransactions(ctx, userID, id, limit, offset)
+	if err != nil {
+		return nil, 0, fmt.Errorf("list budget transactions: %w", err)
+	}
+
+	return transactions, total, nil
+}
+
 func (s *BudgetService) Create(ctx context.Context, userID uuid.UUID, input domain.BudgetInput) (domain.BudgetStatus, error) {
 	if err := validateBudget(input); err != nil {
 		return domain.BudgetStatus{}, err

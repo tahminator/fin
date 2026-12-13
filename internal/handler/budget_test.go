@@ -4,6 +4,8 @@ import (
 	"net/http"
 	"reflect"
 	"testing"
+	"time"
+	"uuid"
 
 	"github.com/tahminator/fin/internal/domain"
 	"github.com/tahminator/fin/internal/handler"
@@ -80,6 +82,82 @@ func TestBudgetListMapsSpending(t *testing.T) {
 	if page.Total != 1 || !reflect.DeepEqual(page.Items, []handler.Budget{want}) {
 		t.Errorf("page = %+v, want one item %+v", page, want)
 	}
+}
+
+func TestBudgetTransactions(t *testing.T) {
+	owner := newUser()
+	budget := foodBudget(owner)
+	coffee := domain.Transaction{
+		ID:           uuid.New(),
+		AccountID:    uuid.New(),
+		AccountName:  "Checking",
+		Amount:       "-4.5000",
+		Currency:     new("USD"),
+		PostedOn:     time.Date(2026, time.March, 12, 0, 0, 0, 0, time.UTC),
+		Name:         "BLUE BOTTLE 123",
+		MerchantName: new("Blue Bottle"),
+		Category:     new("FOOD_AND_DRINK"),
+	}
+	groceries := domain.Transaction{
+		ID:          uuid.New(),
+		AccountID:   coffee.AccountID,
+		AccountName: "Checking",
+		Amount:      "-59.5000",
+		Currency:    new("USD"),
+		PostedOn:    time.Date(2026, time.March, 3, 0, 0, 0, 0, time.UTC),
+		Name:        "Market",
+		Category:    new("FOOD_AND_DRINK"),
+		Pending:     true,
+	}
+	budgets := &fakeBudgets{
+		statuses:     []domain.BudgetStatus{budget},
+		transactions: map[uuid.UUID][]domain.Transaction{budget.ID: {coffee, groceries}},
+	}
+	path := "/api/budgets/" + budget.ID.String() + "/transactions"
+
+	t.Run("owner", func(t *testing.T) {
+		rec := newAPI(t, owner, newBudgetHandler(budgets)).Get(path)
+		if rec.Code != http.StatusOK {
+			t.Fatalf("status = %d; body %s", rec.Code, rec.Body.String())
+		}
+
+		page := decode[handler.Page[handler.Transaction]](t, rec)
+
+		if page.Total != 2 || len(page.Items) != 2 {
+			t.Fatalf("page = %+v, want two items", page)
+		}
+
+		if got := page.Items[0]; got.ID != coffee.ID || got.PostedOn != "2026-03-12" || got.Amount != "-4.5000" || *got.MerchantName != "Blue Bottle" {
+			t.Errorf("first item = %+v, want the coffee", got)
+		}
+
+		if got := page.Items[1]; got.ID != groceries.ID || !got.Pending {
+			t.Errorf("second item = %+v, want the pending groceries", got)
+		}
+	})
+
+	t.Run("pages", func(t *testing.T) {
+		rec := newAPI(t, owner, newBudgetHandler(budgets)).Get(path + "?page=2&pageSize=1")
+		page := decode[handler.Page[handler.Transaction]](t, rec)
+
+		if page.Total != 2 || page.HasNext || len(page.Items) != 1 || page.Items[0].ID != groceries.ID {
+			t.Errorf("page 2 = %+v, want only the groceries", page)
+		}
+	})
+
+	t.Run("another user", func(t *testing.T) {
+		rec := newAPI(t, newUser(), newBudgetHandler(budgets)).Get(path)
+		if rec.Code != http.StatusNotFound {
+			t.Errorf("status = %d, want %d; body %s", rec.Code, http.StatusNotFound, rec.Body.String())
+		}
+	})
+
+	t.Run("not a uuid", func(t *testing.T) {
+		rec := newAPI(t, owner, newBudgetHandler(budgets)).Get("/api/budgets/nope/transactions")
+		if rec.Code != http.StatusUnprocessableEntity {
+			t.Errorf("status = %d, want %d", rec.Code, http.StatusUnprocessableEntity)
+		}
+	})
 }
 
 func TestBudgetWrites(t *testing.T) {

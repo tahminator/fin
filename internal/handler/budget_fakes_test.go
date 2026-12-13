@@ -18,7 +18,20 @@ var budgetPeriodStart = time.Date(2026, time.March, 1, 0, 0, 0, 0, time.UTC)
 
 type fakeBudgets struct {
 	repository.BudgetRepository
-	statuses []domain.BudgetStatus
+	statuses     []domain.BudgetStatus
+	transactions map[uuid.UUID][]domain.Transaction
+}
+
+func (f *fakeBudgets) ListTransactions(_ context.Context, userID, id uuid.UUID, limit, offset int) ([]domain.Transaction, int, error) {
+	if f.find(userID, id) < 0 {
+		return nil, 0, nil
+	}
+
+	all := f.transactions[id]
+	start := min(offset, len(all))
+	end := min(start+limit, len(all))
+
+	return all[start:end], len(all), nil
 }
 
 func (f *fakeBudgets) ListWithSpending(_ context.Context, userID uuid.UUID) ([]domain.BudgetStatus, error) {

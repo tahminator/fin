@@ -51,6 +51,27 @@ export const router = createMemoryRouter(
 
                 return { Component: BudgetsPage };
               },
+              children: [
+                {
+                  path: ":budgetId",
+                  lazy: async () => {
+                    const { BudgetPage } = await import("@/app/budgets/budget.Page");
+
+                    return { Component: BudgetPage };
+                  },
+                  children: [
+                    {
+                      path: ":transactionId",
+                      lazy: async () => {
+                        const { TransactionDetailPage } =
+                          await import("@/app/transactions/transaction-detail.Page");
+
+                        return { Component: TransactionDetailPage };
+                      },
+                    },
+                  ],
+                },
+              ],
             },
             investmentsRoute,
             {

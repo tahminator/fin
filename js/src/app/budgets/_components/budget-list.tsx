@@ -1,4 +1,11 @@
-import { EditBudgetDialog } from "@/app/budgets/_components/edit-budget-dialog";
+import { ChevronRightIcon } from "lucide-react";
+import { Link } from "react-router";
+
+import {
+  overIndicator,
+  percentSpent,
+  remainingLabel,
+} from "@/app/budgets/_components/budget-progress";
 import { ListRow, ListSection } from "@/components/list-section";
 import { Progress } from "@/components/ui/progress";
 import { Skeleton } from "@/components/ui/skeleton";
@@ -6,56 +13,43 @@ import { formatCategory, formatMoney, formatPeriod } from "@/lib/format";
 import type { Budget } from "@/lib/types/api";
 import { cn } from "@/lib/utils";
 
-function percentSpent(budget: Budget): number {
-  const amount = Number(budget.amount);
-
-  return amount > 0 ? Math.min(100, (Number(budget.spent) / amount) * 100) : 100;
-}
-
-function remainingLabel(budget: Budget): string {
-  const remaining = formatMoney(budget.remaining.replace(/^-/u, ""), budget.currency);
-
-  return budget.over ? `${remaining} over` : `${remaining} left`;
-}
-
 function BudgetRow({ budget }: { budget: Budget }) {
   const name = formatCategory(budget.category);
 
   return (
     <ListRow className="p-0 not-first:before:left-4">
-      <EditBudgetDialog budget={budget}>
-        <button
-          type="button"
-          aria-label={`Edit ${name} budget`}
-          className="flex w-full flex-col gap-2 px-4 py-3 text-left outline-none focus-visible:bg-fill active:bg-fill"
-        >
-          <span className="flex w-full items-baseline justify-between gap-3">
-            <span className="min-w-0">
-              <span className="block truncate type-body">{name}</span>
-              <span className="block type-subheadline text-muted-foreground">
-                {formatPeriod(budget.period)}
-              </span>
+      <Link
+        to={`/budgets/${budget.id}`}
+        state={{ title: name }}
+        preventScrollReset
+        className="flex w-full flex-col gap-2 px-4 py-3 text-left outline-none focus-visible:bg-fill active:bg-fill"
+      >
+        <span className="flex w-full items-baseline justify-between gap-3">
+          <span className="min-w-0">
+            <span className="block truncate type-body">{name}</span>
+            <span className="block type-subheadline text-muted-foreground">
+              {formatPeriod(budget.period)}
             </span>
+          </span>
+          <span className="flex shrink-0 items-center gap-1">
             <span
-              className={cn(
-                "shrink-0 type-headline tabular-nums",
-                budget.over ? "text-destructive" : null,
-              )}
+              className={cn("type-headline tabular-nums", budget.over ? "text-destructive" : null)}
             >
               {remainingLabel(budget)}
             </span>
+            <ChevronRightIcon aria-hidden className="size-4 text-muted-foreground" />
           </span>
-          <Progress
-            value={percentSpent(budget)}
-            aria-label={`${name} spending`}
-            className={budget.over ? "*:data-[slot=progress-indicator]:bg-destructive" : undefined}
-          />
-          <span className="type-footnote text-muted-foreground tabular-nums">
-            {formatMoney(budget.spent, budget.currency)} of{" "}
-            {formatMoney(budget.amount, budget.currency)}
-          </span>
-        </button>
-      </EditBudgetDialog>
+        </span>
+        <Progress
+          value={percentSpent(budget)}
+          aria-label={`${name} spending`}
+          className={budget.over ? overIndicator : undefined}
+        />
+        <span className="type-footnote text-muted-foreground tabular-nums">
+          {formatMoney(budget.spent, budget.currency)} of{" "}
+          {formatMoney(budget.amount, budget.currency)}
+        </span>
+      </Link>
     </ListRow>
   );
 }

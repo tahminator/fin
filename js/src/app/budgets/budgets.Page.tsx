@@ -1,3 +1,5 @@
+import { Outlet } from "react-router";
+
 import { AddBudgetDialog } from "@/app/budgets/_components/add-budget-dialog";
 import { AlertsCard } from "@/app/budgets/_components/alerts-card";
 import { BudgetList, BudgetListSkeleton } from "@/app/budgets/_components/budget-list";
@@ -36,6 +38,7 @@ export function BudgetsPage() {
       <PageHeader title="Budgets" actions={<AddBudgetDialog />} />
       <BudgetResults />
       <AlertsCard />
+      <Outlet />
     </>
   );
 }

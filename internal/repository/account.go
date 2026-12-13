@@ -19,4 +19,5 @@ type AccountRepository interface {
 	Get(ctx context.Context, userID, id uuid.UUID) (domain.Account, error)
 	MatchCardArt(ctx context.Context, userID, id uuid.UUID, art domain.CardArt) error
 	SelectCardArt(ctx context.Context, userID, id uuid.UUID, art domain.CardArt) (domain.Account, error)
+	SetNickname(ctx context.Context, userID, id uuid.UUID, nickname *string) (domain.Account, error)
 }

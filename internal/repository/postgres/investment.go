@@ -433,7 +433,7 @@ const listInvestmentHoldingsByUser = `
 SELECT
     h.id,
     h.account_id,
-    a.name AS account_name,
+    COALESCE(a.nickname, a.name) AS account_name,
     h.security_id,
     s.name AS security_name,
     s.ticker_symbol,
@@ -477,7 +477,7 @@ const listInvestmentTransactionsByUser = `
 SELECT
     t.id,
     t.account_id,
-    a.name AS account_name,
+    COALESCE(a.nickname, a.name) AS account_name,
     t.security_id,
     s.name AS security_name,
     s.ticker_symbol,
@@ -510,7 +510,7 @@ const listInvestmentTransactionsSince = `
 SELECT
     t.id,
     t.account_id,
-    a.name AS account_name,
+    COALESCE(a.nickname, a.name) AS account_name,
     t.security_id,
     s.name AS security_name,
     s.ticker_symbol,
@@ -553,7 +553,7 @@ const getInvestmentTransactionByUser = `
 SELECT
     t.id,
     t.account_id,
-    a.name AS account_name,
+    COALESCE(a.nickname, a.name) AS account_name,
     t.security_id,
     s.name AS security_name,
     s.ticker_symbol,

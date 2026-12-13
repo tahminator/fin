@@ -26,7 +26,7 @@ var dimensionExpressions = map[repository.Dimension]string{
 	repository.DimensionWeekday:     "to_char(t.posted_on, 'FMDay')",
 	repository.DimensionCategory:    "coalesce(t.category, 'UNCATEGORIZED')",
 	repository.DimensionMerchant:    "coalesce(t.merchant_name, t.name)",
-	repository.DimensionAccount:     "a.name || coalesce(' ••' || a.mask, '')",
+	repository.DimensionAccount:     "coalesce(a.nickname, a.name) || coalesce(' ••' || a.mask, '')",
 	repository.DimensionConnection:  "coalesce(c.institution_name, 'Unknown institution')",
 	repository.DimensionAccountType: "a.type",
 	repository.DimensionDirection:   "CASE WHEN t.amount < 0 THEN 'outflow' ELSE 'inflow' END",

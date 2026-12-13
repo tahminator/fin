@@ -126,7 +126,7 @@ func newAccountOutput(account domain.Account) AccountOutput {
 		ID:               account.ID.String(),
 		ConnectionID:     account.ConnectionID.String(),
 		Institution:      institutionName(account.InstitutionName),
-		Name:             account.Name,
+		Name:             account.DisplayName(),
 		OfficialName:     account.OfficialName,
 		Mask:             account.Mask,
 		Type:             string(account.Type),

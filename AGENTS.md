@@ -30,4 +30,13 @@ fin is a personal finance tracker: a Go backend (`./`), a Vite + React PWA (`./j
 - Fill in [.github/pull_request_template.md](.github/pull_request_template.md): summary, testing, and mobile screenshots.
 - A PR that adds or changes UI must embed mobile screenshots of every new or changed screen, dialog, and state (loading, empty, and error included when they changed). A PR without them is not ready for review. Write "No UI changes" when nothing visible changed.
 - Capture them in a real browser (such as Playwright) at a 390x844 viewport with `deviceScaleFactor: 2`, once with `colorScheme: "light"` and once with `colorScheme: "dark"`. Mock the API when there is no backend with data.
-- To embed them, commit the PNGs under `agents/screenshots/<branch>/` and reference each by commit SHA: `https://raw.githubusercontent.com/tahminator/fin/<sha>/agents/screenshots/<branch>/<name>.png`. Then delete the directory in a later commit so the images stay out of the tree. After a rebase or force-push, update the SHAs in the PR description, since the old commits are no longer part of the PR.
+- Never commit screenshots, not even temporarily: they stay in git history. Upload each PNG the way the web editor does and embed the returned `https://github.com/user-attachments/assets/...` URL:
+
+  ```sh
+  curl -sS -X POST \
+    "https://uploads.github.com/user-attachments/assets?name=home-light.png&content_type=image/png&repository_id=$(gh api repos/tahminator/fin --jq .id)" \
+    -H "Authorization: Bearer $(gh auth token)" -H "Accept: application/json" \
+    --data-binary @home-light.png
+  ```
+
+  The endpoint is undocumented and may change. If it fails, or your environment can't reach it, share the screenshots where the requester can see them, such as the chat or thread that asked for the PR, and say in the PR's Mobile screenshots section where they are.

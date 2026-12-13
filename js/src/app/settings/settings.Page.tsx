@@ -27,10 +27,10 @@ function ProviderKeyCards() {
   );
 }
 
-export function KeysPage() {
+export function SettingsPage() {
   return (
     <>
-      <PageHeader title="Provider keys" />
+      <PageHeader title="Settings" />
       <ProviderKeyCards />
       <DeleteAccountCard />
       <p className="px-1 text-center type-footnote text-muted-foreground">

@@ -1,4 +1,4 @@
-import { createMemoryRouter, createPath } from "react-router";
+import { createMemoryRouter, createPath, redirect } from "react-router";
 import type { Location } from "react-router";
 
 import { AuthenticatedLayout } from "@/app/_components/authenticated-layout";
@@ -54,13 +54,14 @@ export const router = createMemoryRouter(
             },
             investmentsRoute,
             {
-              path: "/keys",
+              path: "/settings",
               lazy: async () => {
-                const { KeysPage } = await import("@/app/keys/keys.Page");
+                const { SettingsPage } = await import("@/app/settings/settings.Page");
 
-                return { Component: KeysPage };
+                return { Component: SettingsPage };
               },
             },
+            { path: "/keys", loader: () => redirect("/settings") },
             {
               path: "/terms",
               lazy: async () => {

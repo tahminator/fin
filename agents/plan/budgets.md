@@ -195,7 +195,7 @@ type BudgetNotification struct {
 - `lib/queries/budgets.ts`: `useBudgets`, `useCreateBudget`, `useUpdateBudget`, `useDeleteBudget`. Mutations invalidate budgets and notifications. `invalidateFinanceData` also invalidates budgets, so a sync refreshes progress.
 - `lib/format.ts` gains `formatCategory` (`FOOD_AND_DRINK` → `Food and drink`), also used by the transaction detail row.
 - `/budgets` is a bottom tab (§5.2): the full list, over budgets first, each a list row with a shadcn `Progress` bar (destructive when over) and `spent of amount`; an **Add budget** dialog (category select with "All spending", period, amount, currency defaulting to `USD`); edit and delete per row; and the alerts card (§5.3). With no budgets it shows an empty state with **Add budget**.
-- `/budgets` is a lazy route like `/keys` and `/admin`, which keeps `router.ts` under the import limit. A 409 on save shows the server's problem detail inline, because the same status covers both a duplicate and the 50-budget limit.
+- `/budgets` is a lazy route like `/settings` and `/admin`, which keeps `router.ts` under the import limit. A 409 on save shows the server's problem detail inline, because the same status covers both a duplicate and the 50-budget limit.
 
 ### 5.2 Tab bar and notifications
 

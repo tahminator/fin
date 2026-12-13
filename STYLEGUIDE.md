@@ -70,7 +70,7 @@ This guide collects the engineering conventions and technical constraints in the
 - Do not call `useEffect`, `useLayoutEffect`, or `useInsertionEffect` outside `src/lib/hooks/`. Put browser subscriptions in shared hooks using `useSyncExternalStore`.
 - Use at most one `useState` per component; move additional state into a composite hook, page-local under `_hooks/` or shared under `lib/hooks/`.
 - fin is mobile-first, so prefer icon-only buttons when the icon is self-describing (such as `+` to add or a filter icon to filter). Use an `icon` button size and keep an `aria-label` that names the action. Keep visible text when the icon alone would be ambiguous, or for the primary call to action in an empty state.
-- Links do not look like web links: the base styles in `index.css` give every `a` the default cursor and no text decoration, and they still navigate on click. Do not add `underline`, `hover:underline`, or `cursor-pointer` to links.
+- Links do not look like web links: the base styles in `index.css` give every `a` the default cursor, no text decoration, and `-webkit-touch-callout: none` so a long press on iOS doesn't open the link preview. They still navigate on click. Do not add `underline`, `hover:underline`, or `cursor-pointer` to links.
 - Use shadcn components for UI; custom UI is reserved for the install guide and list rows. Keep the implementation simple.
 - The PWA install gate precedes login and authenticated routes, with a development-only escape hatch. Do not cache API responses; exclude API, auth, and documentation routes from the service worker's navigation fallback.
 

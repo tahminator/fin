@@ -313,6 +313,7 @@
   a {
     cursor: default;
     text-decoration: none;
+    -webkit-touch-callout: none;
   }
   html {
     @apply font-sans;

@@ -32,7 +32,7 @@ This guide collects the engineering conventions and technical constraints in the
 - Store money as `numeric(19,4)` in Postgres and decimal strings in Go and JSON; do not use floating-point arithmetic for stored amounts. Outflows are negative. Select numeric values as text, cast input to numeric, and perform sums in SQL. Map Plaid's positive outflows to negative values at the provider boundary.
 - Use raw SQL constants near the methods that execute them. Use `pgx.CollectRows` and `pgx.RowToStructByName` with `db` tags where appropriate. Use separate readable page and count queries for lists.
 - Format SQL with uppercase keywords, one column per line, aligned types in table definitions, explicit `AS` aliases, and trailing semicolons. Apply the same style in migrations and Go SQL strings.
-- Use sequential golang-migrate migrations, one table per migration, with matching up and down files. Run migrations explicitly through the CLI or Justfile, never from the application at startup. Do not use database transactions; sync writes are idempotent and the cursor is saved last.
+- Use sequential golang-migrate migrations, one table per migration, with matching up and down files, shipped as described in [Database changes](#database-changes). Run migrations explicitly through the CLI or Justfile, never from the application at startup. Do not use database transactions; sync writes are idempotent and the cursor is saved last.
 
 ### Security and operations
 
@@ -80,6 +80,25 @@ This guide collects the engineering conventions and technical constraints in the
 - Enforce alias imports, no comments, route-private imports, effect placement, and the component state limit with the custom `fin` oxlint plugin. Restrict direct API client and React Query hook imports outside `src/lib`. Exclude generated API types from lint and formatting.
 - Enable the plan's correctness, suspicious, pedantic, performance, and style categories, accessibility and React rules, exhaustive switches, strict booleans, promise checks, import-cycle checks, and no-console rule. Turn off noisy rules explicitly in config, not with inline disables.
 - Use oxfmt with a 100-column print width, sorted imports and Tailwind classes, preserving natural blank lines. Run `pnpm check` for typecheck, lint, and format checks; run `just lint-js` for the repository entry point.
+
+## Database changes
+
+CI enforces the first three rules with `.github/scripts/src/check/migrations`.
+
+- Ship every migration in its own DB-only PR. A PR that adds a migration changes nothing outside `db/`: Go, frontend, plans and CI changes go in a separate PR. `db/seed/` may change with either.
+- Never edit, rename or delete a migration that is on main; production may already have applied it. Add a new migration instead.
+- Number a new migration one after the latest on main (`just migration name`), with matching up and down files. Versions run 1, 2, 3 and so on with no gaps or duplicates. Rebase onto main and renumber before pushing if another migration landed first.
+- Keep each DB PR narrowly scoped: one table, one purpose, ideally one migration. Split unrelated schema changes into separate DB PRs.
+- Make every migration backward compatible so that both the image running in production and the next image work against the new schema. Use expand and contract: add nullable columns or columns with defaults, new tables and new indexes first; ship the app change that uses them; then remove old columns or tables in a later DB PR once no running image reads them. Never rename or drop something the current production image uses, and never add a `NOT NULL` column without a default in the same step.
+- Make each migration safe to re-run after a partial failure with `IF NOT EXISTS` and `IF EXISTS`. Create an index on a large table with `CREATE INDEX CONCURRENTLY` as the only statement in its migration.
+- Order the work as DB PR first, then the app PR that depends on it. The app PR can be open meanwhile, but it is rebased, tried and merged only after the DB PR is merged, so no image ever runs ahead of its schema.
+- Roll back with a follow-up DB-only PR that applies the reverse change as a new migration, not with `/revert` down-migrations. Down files still exist for local development and the CI migration test, but production only moves forward.
+
+### DB PR merge queue
+
+- Keep at most one open DB PR at a time. Before opening one, check open PRs for changes under `db/`; if another exists, wait for it to merge, then rebase and renumber.
+- Merge a DB PR right after its `/try` lands and `/version` shows its image, before any other `/try` runs. A `/try` that applied a migration main does not have yet makes CD on main fail at the migrate step until that PR merges.
+- Do not `/try` an app PR while a DB PR is between its `/try` and its merge.
 
 ## CI/CD scripts and infrastructure
 

@@ -26,7 +26,7 @@ export function SettingsPage() {
       </ListSection>
       <DeleteAccountCard />
       <p className="px-1 text-center type-footnote text-muted-foreground">
-        <Link to="/terms" className="font-medium text-primary underline-offset-3 hover:underline">
+        <Link to="/terms" className="font-medium text-primary">
           Terms you accepted
         </Link>
       </p>

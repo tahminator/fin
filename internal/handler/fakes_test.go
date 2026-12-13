@@ -239,8 +239,8 @@ type fakeSummary struct {
 	repository.SummaryRepository
 	balances func(ctx context.Context, userID uuid.UUID, excludeAccountIDs []uuid.UUID, excludeAccountTypes []domain.AccountType) ([]domain.CurrencyBalance, error)
 	counts   func(ctx context.Context, userID uuid.UUID) (domain.SummaryCounts, error)
-	cashFlow func(ctx context.Context, userID uuid.UUID, days int, excludeAccountIDs []uuid.UUID, excludeAccountTypes []domain.AccountType) ([]domain.DailyCashFlow, error)
-	spending func(ctx context.Context, userID uuid.UUID, days int, excludeAccountIDs []uuid.UUID, excludeAccountTypes []domain.AccountType) ([]domain.CategorySpending, error)
+	cashFlow func(ctx context.Context, userID uuid.UUID, days *int, excludeAccountIDs []uuid.UUID, excludeAccountTypes []domain.AccountType) ([]domain.DailyCashFlow, error)
+	spending func(ctx context.Context, userID uuid.UUID, days *int, excludeAccountIDs []uuid.UUID, excludeAccountTypes []domain.AccountType) ([]domain.CategorySpending, error)
 }
 
 func (f *fakeSummary) Balances(ctx context.Context, userID uuid.UUID, excludeAccountIDs []uuid.UUID, excludeAccountTypes []domain.AccountType) ([]domain.CurrencyBalance, error) {
@@ -251,10 +251,10 @@ func (f *fakeSummary) Counts(ctx context.Context, userID uuid.UUID) (domain.Summ
 	return f.counts(ctx, userID)
 }
 
-func (f *fakeSummary) CashFlow(ctx context.Context, userID uuid.UUID, days int, excludeAccountIDs []uuid.UUID, excludeAccountTypes []domain.AccountType) ([]domain.DailyCashFlow, error) {
+func (f *fakeSummary) CashFlow(ctx context.Context, userID uuid.UUID, days *int, excludeAccountIDs []uuid.UUID, excludeAccountTypes []domain.AccountType) ([]domain.DailyCashFlow, error) {
 	return f.cashFlow(ctx, userID, days, excludeAccountIDs, excludeAccountTypes)
 }
 
-func (f *fakeSummary) SpendingByCategory(ctx context.Context, userID uuid.UUID, days int, excludeAccountIDs []uuid.UUID, excludeAccountTypes []domain.AccountType) ([]domain.CategorySpending, error) {
+func (f *fakeSummary) SpendingByCategory(ctx context.Context, userID uuid.UUID, days *int, excludeAccountIDs []uuid.UUID, excludeAccountTypes []domain.AccountType) ([]domain.CategorySpending, error) {
 	return f.spending(ctx, userID, days, excludeAccountIDs, excludeAccountTypes)
 }

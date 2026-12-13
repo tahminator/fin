@@ -1,6 +1,7 @@
 import { Outlet, useParams, useSearchParams } from "react-router";
 import { z } from "zod";
 
+import { useSummaryRange } from "@/app/_hooks/use-summary-range";
 import { CategoryTotals } from "@/app/categories/_components/category-totals";
 import { CategoryTransactions } from "@/app/categories/_components/category-transactions";
 import { DetailPanel } from "@/components/detail-panel";
@@ -16,6 +17,7 @@ const categorySchema = z.object({
 export function CategoryPage() {
   const params = useParams();
   const [searchParams] = useSearchParams();
+  const range = useSummaryRange();
   const search = categorySchema.safeParse({
     category: params["category"],
     hide: searchParams.getAll("hide"),
@@ -26,10 +28,14 @@ export function CategoryPage() {
 
   return (
     <>
-      <DetailPanel title={title} backLabel="Home" backTo="/">
+      <DetailPanel
+        title={title}
+        backLabel="Home"
+        backTo={{ pathname: "/", search: new URLSearchParams({ range }).toString() }}
+      >
         {search.success ? (
           <>
-            <CategoryTotals category={search.data.category} hide={search.data.hide} />
+            <CategoryTotals category={search.data.category} hide={search.data.hide} range={range} />
             <CategoryTransactions category={search.data.category} hide={search.data.hide} />
           </>
         ) : (

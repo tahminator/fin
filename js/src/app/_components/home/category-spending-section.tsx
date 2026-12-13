@@ -6,6 +6,8 @@ import { Skeleton } from "@/components/ui/skeleton";
 import { formatMoney, formatSpendingCategory, uncategorized } from "@/lib/format";
 import { useCategorySpending } from "@/lib/queries/summary";
 import { hideSearchParams } from "@/lib/search-params";
+import { summaryRangeDescription } from "@/lib/summary-range";
+import type { SummaryRange } from "@/lib/summary-range";
 import type { CategoryTotal, CurrencyCategorySpending } from "@/lib/types/api";
 
 function share(spent: string, total: number): string {
@@ -17,9 +19,10 @@ interface CategoryRowProps {
   currency: string;
   overall: number;
   hide: string[];
+  range: SummaryRange;
 }
 
-function CategoryRow({ total, currency, overall, hide }: CategoryRowProps) {
+function CategoryRow({ total, currency, overall, hide, range }: CategoryRowProps) {
   const name = formatSpendingCategory(total.category);
 
   return (
@@ -27,7 +30,7 @@ function CategoryRow({ total, currency, overall, hide }: CategoryRowProps) {
       <Link
         to={{
           pathname: `/categories/${total.category ?? uncategorized}`,
-          search: hideSearchParams(hide).toString(),
+          search: hideSearchParams(hide, range).toString(),
         }}
         state={{ title: name }}
         preventScrollReset
@@ -43,17 +46,19 @@ function CategoryRow({ total, currency, overall, hide }: CategoryRowProps) {
 function CurrencySpending({
   spending,
   hide,
+  range,
   showCurrency,
 }: {
   spending: CurrencyCategorySpending;
   hide: string[];
+  range: SummaryRange;
   showCurrency: boolean;
 }) {
   const overall = spending.categories.reduce((sum, total) => sum + Number(total.spent), 0);
 
   return (
     <ListSection
-      header={`Spending · Last 30 days${showCurrency ? ` · ${spending.currency}` : ""}`}
+      header={`Spending · ${summaryRangeDescription(range)}${showCurrency ? ` · ${spending.currency}` : ""}`}
       label="Spending by category"
     >
       {spending.categories.map((total) => (
@@ -63,14 +68,21 @@ function CurrencySpending({
           currency={spending.currency}
           overall={overall}
           hide={hide}
+          range={range}
         />
       ))}
     </ListSection>
   );
 }
 
-export function CategorySpendingSection({ excludeAccountId }: { excludeAccountId: string[] }) {
-  const spending = useCategorySpending(excludeAccountId);
+export function CategorySpendingSection({
+  excludeAccountId,
+  range,
+}: {
+  excludeAccountId: string[];
+  range: SummaryRange;
+}) {
+  const spending = useCategorySpending(excludeAccountId, range);
 
   if (spending.isPending) {
     return <Skeleton className="h-52 w-full rounded-[26px] bg-card" />;
@@ -87,6 +99,7 @@ export function CategorySpendingSection({ excludeAccountId }: { excludeAccountId
       key={currency.currency}
       spending={currency}
       hide={excludeAccountId}
+      range={range}
       showCurrency={currencies.length > 1}
     />
   ));

@@ -1,15 +1,24 @@
 import { Link, useLocation } from "react-router";
 
-import { portfolioRanges } from "@/app/investments/_components/investments-search";
-import type { PortfolioRange } from "@/lib/types/api";
 import { cn } from "@/lib/utils";
 
-export function RangePicker({ range }: { range: PortfolioRange }) {
+interface RangeOption {
+  value: string;
+  label: string;
+  description: string;
+}
+
+interface RangePickerProps {
+  options: readonly RangeOption[];
+  range: string;
+}
+
+export function RangePicker({ options, range }: RangePickerProps) {
   const location = useLocation();
 
   return (
     <nav aria-label="Time range" className="flex gap-1">
-      {portfolioRanges.map((option) => {
+      {options.map((option) => {
         const active = option.value === range;
 
         return (

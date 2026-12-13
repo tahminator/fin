@@ -1,7 +1,10 @@
 import { ChangeLabel } from "@/app/investments/_components/change-label";
-import { rangeDescription } from "@/app/investments/_components/investments-search";
+import {
+  portfolioRanges,
+  rangeDescription,
+} from "@/app/investments/_components/investments-search";
 import { PortfolioChart } from "@/app/investments/_components/portfolio-chart";
-import { RangePicker } from "@/app/investments/_components/range-picker";
+import { RangePicker } from "@/components/range-picker";
 import { Card, CardContent } from "@/components/ui/card";
 import { changeTone, formatMoney } from "@/lib/format";
 import type { PortfolioPerformance, PortfolioPoint, PortfolioRange } from "@/lib/types/api";
@@ -34,7 +37,7 @@ export function PortfolioSummary({ title, performance }: PortfolioSummaryProps) 
           currency={performance.currency}
           tone={changeTone(performance.change)}
         />
-        <RangePicker range={performance.range} />
+        <RangePicker options={portfolioRanges} range={performance.range} />
       </CardContent>
     </Card>
   );
@@ -81,7 +84,7 @@ export function MarketPerformanceSummary({
           currency={currency}
           tone={changeTone(change)}
         />
-        <RangePicker range={range} />
+        <RangePicker options={portfolioRanges} range={range} />
         <p className="px-1 type-footnote text-muted-foreground">
           Per-share market performance, independent of how many shares you own.
         </p>

@@ -1,4 +1,4 @@
-import type { BudgetPeriod } from "@/lib/types/api";
+import type { BudgetPeriod, SubscriptionFrequency } from "@/lib/types/api";
 
 const fallbackCurrency = "USD";
 
@@ -81,6 +81,19 @@ export function formatSpendingCategory(category: string | null): string {
 
 export function formatPeriod(period: BudgetPeriod): string {
   return period === "monthly" ? "Monthly" : "Weekly";
+}
+
+const frequencyLabels: Record<SubscriptionFrequency, string> = {
+  WEEKLY: "Weekly",
+  BIWEEKLY: "Every 2 weeks",
+  SEMI_MONTHLY: "Twice a month",
+  MONTHLY: "Monthly",
+  ANNUALLY: "Yearly",
+  UNKNOWN: "Recurring",
+};
+
+export function formatFrequency(frequency: SubscriptionFrequency): string {
+  return frequencyLabels[frequency];
 }
 
 export function formatShortDate(date: string): string {

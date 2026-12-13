@@ -76,7 +76,7 @@ The **monthly amount** converts `last_amount` by frequency: weekly × 52 / 12, b
 
 ## Frontend
 
-- Home: a **Subscriptions** row after Spending, with the monthly total per currency (`$52.22/mo`). It is hidden when there are none. Tapping opens `/subscriptions` in a `DetailPanel` over Home, carrying hidden accounts as `hide` params.
+- Home: a **Subscriptions** row after Spending, with the monthly total per currency (`$52.22/mo`). It is hidden when there are none, and also while loading or after an error, so Home never shows a row that then disappears. Tapping opens `/subscriptions` in a `DetailPanel` over Home, carrying hidden accounts as `hide` params.
 - `/subscriptions`: the total, then each active subscription as a list row (account logo, name, frequency, amount), then a **Stopped** section when there are any. No suggestions, banners or review buttons.
 - `/subscriptions/:subscriptionId`: name, amount, frequency and next charge date, the charges as a `TransactionList`, and **Not a subscription** as the last row. Removing it returns to `/subscriptions`. Transactions open at `/subscriptions/:subscriptionId/:transactionId`.
 - Transaction page: a **Subscription** switch row for outflows.

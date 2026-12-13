@@ -3,7 +3,17 @@ import { useParams } from "react-router";
 import { TransactionDetailPanel } from "@/components/transaction-detail-panel";
 import { formatSpendingCategory } from "@/lib/format";
 
-function backTarget(category: string | undefined, budgetId: string | undefined) {
+interface DetailParams {
+  category?: string | undefined;
+  budgetId?: string | undefined;
+  subscriptionId?: string | undefined;
+}
+
+function backTarget({ category, budgetId, subscriptionId }: DetailParams) {
+  if (subscriptionId !== undefined) {
+    return { backLabel: "Subscription", backTo: `/subscriptions/${subscriptionId}` };
+  }
+
   if (budgetId !== undefined) {
     return { backLabel: "Budget", backTo: `/budgets/${budgetId}` };
   }
@@ -16,8 +26,8 @@ function backTarget(category: string | undefined, budgetId: string | undefined) 
 }
 
 export function TransactionDetailPage() {
-  const { transactionId = "", category, budgetId } = useParams();
-  const { backLabel, backTo } = backTarget(category, budgetId);
+  const { transactionId = "", ...params } = useParams();
+  const { backLabel, backTo } = backTarget(params);
 
   return (
     <TransactionDetailPanel transactionId={transactionId} backLabel={backLabel} backTo={backTo} />

@@ -40,6 +40,20 @@ export function useCategoryTransactions(category: string, excludeAccountId: stri
   );
 }
 
+export function useSubscriptionTransactions(subscriptionId: string) {
+  return $api.useInfiniteQuery(
+    "get",
+    "/api/transactions",
+    { params: { query: { pageSize, subscriptionId } } },
+    {
+      pageParamName: "page",
+      initialPageParam: 1,
+      getNextPageParam: nextPage,
+      select: (data) => flattenPages(data),
+    },
+  );
+}
+
 export function useTransaction(transactionId: string) {
   return $api.useQuery("get", "/api/transactions/{transactionId}", {
     params: { path: { transactionId } },
@@ -50,6 +64,14 @@ export function useSetTransactionCategory() {
   const queryClient = useQueryClient();
 
   return $api.useMutation("put", "/api/transactions/{transactionId}/category", {
+    onSuccess: () => invalidateFinanceData(queryClient),
+  });
+}
+
+export function useSetTransactionSubscription() {
+  const queryClient = useQueryClient();
+
+  return $api.useMutation("post", "/api/transactions/{transactionId}/subscription", {
     onSuccess: () => invalidateFinanceData(queryClient),
   });
 }

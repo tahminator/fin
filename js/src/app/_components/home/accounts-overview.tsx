@@ -3,6 +3,7 @@ import { useState } from "react";
 import { AccountList } from "@/app/_components/home/account-list";
 import { ActivityCard } from "@/app/_components/home/activity-card";
 import { BalanceSummary } from "@/app/_components/home/balance-summary";
+import { SubscriptionsRow } from "@/app/_components/home/subscriptions-row";
 import { ErrorState } from "@/components/error-state";
 import { SummaryCardSkeleton } from "@/components/skeletons";
 import { useAllCashAccounts } from "@/lib/queries/accounts";
@@ -32,6 +33,7 @@ export function AccountsOverview({
       {summary.isError ? <ErrorState error={summary.error} onRetry={summary.refetch} /> : null}
       {summary.isSuccess ? <BalanceSummary summary={summary.data} /> : null}
       <ActivityCard excludeAccountId={hiddenAccountIds} />
+      <SubscriptionsRow hide={hiddenAccountIds} />
       <AccountList
         accounts={accounts}
         filterAccountIds={(allAccounts.data ?? accounts).map((account) => account.id)}

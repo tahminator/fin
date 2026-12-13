@@ -90,6 +90,7 @@ type fakeConnections struct {
 	create               func(ctx context.Context, connection domain.Connection) (domain.Connection, error)
 	get                  func(ctx context.Context, userID, id uuid.UUID) (domain.Connection, error)
 	listByStatus         func(ctx context.Context, status domain.ConnectionStatus, termsUpdatedAt time.Time) ([]domain.Connection, error)
+	listByUser           func(ctx context.Context, userID uuid.UUID, limit, offset int) ([]domain.Connection, int, error)
 	listByUserAndStatus  func(ctx context.Context, userID uuid.UUID, status domain.ConnectionStatus, limit, offset int) ([]domain.Connection, int, error)
 	updateSyncState      func(ctx context.Context, userID, id uuid.UUID, cursor string, syncedAt time.Time) error
 	updateLastError      func(ctx context.Context, userID, id uuid.UUID, lastError string) error
@@ -108,6 +109,10 @@ func (f *fakeConnections) Get(ctx context.Context, userID, id uuid.UUID) (domain
 
 func (f *fakeConnections) ListByStatusWithAcceptedTerms(ctx context.Context, status domain.ConnectionStatus, termsUpdatedAt time.Time) ([]domain.Connection, error) {
 	return f.listByStatus(ctx, status, termsUpdatedAt)
+}
+
+func (f *fakeConnections) ListByUser(ctx context.Context, userID uuid.UUID, limit, offset int) ([]domain.Connection, int, error) {
+	return f.listByUser(ctx, userID, limit, offset)
 }
 
 func (f *fakeConnections) ListByUserAndStatus(ctx context.Context, userID uuid.UUID, status domain.ConnectionStatus, limit, offset int) ([]domain.Connection, int, error) {

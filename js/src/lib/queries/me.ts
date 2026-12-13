@@ -2,6 +2,7 @@ import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useNavigate } from "react-router";
 
 import { $api } from "@/lib/api/client";
+import { refreshPushDevice, unsubscribeDevice } from "@/lib/pwa/push";
 import { useRemovePushDevice } from "@/lib/queries/push";
 
 export function meQueryOptions() {
@@ -30,6 +31,22 @@ export function useLogout() {
   return $api.useMutation("post", "/api/auth/logout", {
     onMutate: () => removePushDevice().catch(() => null),
     onSuccess: async () => {
+      queryClient.clear();
+
+      await navigate("/login", { replace: true });
+    },
+  });
+}
+
+export function useDeleteAccount() {
+  const queryClient = useQueryClient();
+  const navigate = useNavigate();
+
+  return $api.useMutation("delete", "/api/me", {
+    onSuccess: async () => {
+      await unsubscribeDevice().catch(() => null);
+      await refreshPushDevice().catch(() => null);
+
       queryClient.clear();
 
       await navigate("/login", { replace: true });

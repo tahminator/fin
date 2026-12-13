@@ -92,7 +92,7 @@ func (h *AuthHandler) Callback(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	http.SetCookie(w, h.sessionCookie(token, int(h.auth.SessionTTL()/time.Second)))
+	http.SetCookie(w, sessionCookie(h.cookies, token, int(h.auth.SessionTTL()/time.Second)))
 	http.Redirect(w, r, afterLogin(consent, ""), http.StatusSeeOther)
 }
 
@@ -113,7 +113,7 @@ func (h *AuthHandler) logout(ctx context.Context, _ *struct{}) (*LogoutOutput, e
 		return nil, problem(ctx, err)
 	}
 
-	return &LogoutOutput{SetCookie: *h.sessionCookie("", -1)}, nil
+	return &LogoutOutput{SetCookie: *sessionCookie(h.cookies, "", -1)}, nil
 }
 
 func (h *AuthHandler) redirectLoginError(w http.ResponseWriter, r *http.Request, err error, consent string) {
@@ -163,15 +163,15 @@ func consentRequestFrom(raw string) string {
 	return raw
 }
 
-func (h *AuthHandler) sessionCookie(value string, maxAge int) *http.Cookie {
+func sessionCookie(cookies CookieConfig, value string, maxAge int) *http.Cookie {
 	return &http.Cookie{
 		Name:     SessionCookie,
 		Value:    value,
 		Path:     "/",
-		Domain:   h.cookies.Domain,
+		Domain:   cookies.Domain,
 		MaxAge:   maxAge,
 		HttpOnly: true,
-		Secure:   h.cookies.Secure,
+		Secure:   cookies.Secure,
 		SameSite: http.SameSiteStrictMode,
 	}
 }

@@ -101,6 +101,16 @@ func (r *UserRepository) Count(ctx context.Context) (int, error) {
 	return count(ctx, r.pool, countUsers)
 }
 
+const countAdmins = `
+SELECT COUNT(*) AS count
+FROM users AS u
+WHERE u.is_admin;
+`
+
+func (r *UserRepository) CountAdmins(ctx context.Context) (int, error) {
+	return count(ctx, r.pool, countAdmins)
+}
+
 const listUserOverviews = `
 SELECT
     u.id,
@@ -212,17 +222,74 @@ func (r *UserRepository) Update(ctx context.Context, id uuid.UUID, email string,
 }
 
 const deleteUser = `
-DELETE FROM users
-WHERE id = $1;
+WITH user_connections AS (
+    SELECT c.id::text AS key
+    FROM connections AS c
+    WHERE c.user_id = $1
+),
+user_securities AS (
+    SELECT h.security_id
+    FROM investment_holdings AS h
+    WHERE h.user_id = $1
+    UNION
+    SELECT t.security_id
+    FROM investment_transactions AS t
+    WHERE t.user_id = $1
+      AND t.security_id IS NOT NULL
+),
+deleted_rate_limits AS (
+    DELETE FROM rate_limits AS r
+    WHERE r.key = $1::text
+       OR r.key IN (SELECT uc.key FROM user_connections AS uc)
+),
+deleted_securities AS (
+    DELETE FROM investment_securities AS s
+    WHERE s.id IN (SELECT us.security_id FROM user_securities AS us)
+      AND NOT EXISTS (
+          SELECT 1
+          FROM investment_holdings AS h
+          WHERE h.security_id = s.id
+            AND h.user_id <> $1
+      )
+      AND NOT EXISTS (
+          SELECT 1
+          FROM investment_transactions AS t
+          WHERE t.security_id = s.id
+            AND t.user_id <> $1
+      )
+),
+deleted_clients AS (
+    DELETE FROM oauth_clients AS oc
+    WHERE oc.id IN (SELECT g.client_id FROM oauth_grants AS g WHERE g.user_id = $1)
+      AND NOT EXISTS (
+          SELECT 1
+          FROM oauth_grants AS g
+          WHERE g.client_id = oc.id
+            AND g.user_id <> $1
+      )
+      AND NOT EXISTS (
+          SELECT 1
+          FROM oauth_authorizations AS a
+          WHERE a.client_id = oc.id
+            AND a.user_id IS DISTINCT FROM $1
+      )
+),
+deleted_user AS (
+    DELETE FROM users AS u
+    WHERE u.id = $1
+    RETURNING u.id
+)
+SELECT COUNT(*) AS count
+FROM deleted_user;
 `
 
 func (r *UserRepository) Delete(ctx context.Context, id uuid.UUID) error {
-	tag, err := r.pool.Exec(ctx, deleteUser, id)
+	deleted, err := count(ctx, r.pool, deleteUser, id)
 	if err != nil {
 		return fmt.Errorf("delete user: %w", err)
 	}
 
-	if tag.RowsAffected() == 0 {
+	if deleted == 0 {
 		return domain.ErrNotFound
 	}
 

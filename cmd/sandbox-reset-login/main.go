@@ -62,7 +62,7 @@ func run(args []string) error {
 		return fmt.Errorf("find connection: %w", err)
 	}
 
-	credential, err := postgres.NewCredentialRepository(pool).Find(ctx, connection.UserID, connection.Provider)
+	credential, err := postgres.NewCredentialRepository(pool, cipher).Find(ctx, connection.UserID, connection.Provider)
 	if err != nil {
 		return fmt.Errorf("find credential: %w", err)
 	}

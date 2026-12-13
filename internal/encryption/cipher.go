@@ -32,18 +32,26 @@ func New(key []byte) (*Cipher, error) {
 }
 
 func (c *Cipher) Encrypt(plaintext string) string {
-	sealed := c.aead.Seal(nil, nil, []byte(plaintext), nil)
+	return c.EncryptBound(plaintext, "")
+}
+
+func (c *Cipher) Decrypt(encoded string) (string, error) {
+	return c.DecryptBound(encoded, "")
+}
+
+func (c *Cipher) EncryptBound(plaintext string, context string) string {
+	sealed := c.aead.Seal(nil, nil, []byte(plaintext), []byte(context))
 
 	return base64.StdEncoding.EncodeToString(sealed)
 }
 
-func (c *Cipher) Decrypt(encoded string) (string, error) {
+func (c *Cipher) DecryptBound(encoded string, context string) (string, error) {
 	sealed, err := base64.StdEncoding.DecodeString(encoded)
 	if err != nil {
 		return "", fmt.Errorf("decode ciphertext: %w", err)
 	}
 
-	plaintext, err := c.aead.Open(nil, nil, sealed, nil)
+	plaintext, err := c.aead.Open(nil, nil, sealed, []byte(context))
 	if err != nil {
 		return "", fmt.Errorf("open ciphertext: %w", err)
 	}

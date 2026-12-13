@@ -73,7 +73,7 @@ func serve() error {
 
 	users := postgres.NewUserRepository(pool)
 	sessions := postgres.NewSessionRepository(pool)
-	credentials := postgres.NewCredentialRepository(pool)
+	credentials := postgres.NewCredentialRepository(pool, cipher)
 	connections := postgres.NewConnectionRepository(pool)
 	accounts := postgres.NewAccountRepository(pool)
 	transactions := postgres.NewTransactionRepository(pool)
@@ -93,6 +93,13 @@ func serve() error {
 	pinger := postgres.NewPinger(pool)
 
 	metrics.WatchDatabase(metricsRepo, pool)
+
+	encryptedCredentials, err := credentials.EncryptPlaintext(ctx)
+	if err != nil {
+		logger.ErrorContext(ctx, "encrypt plaintext credentials", "error", err, "encrypted", encryptedCredentials)
+	} else {
+		logger.InfoContext(ctx, "encrypted plaintext credentials", "encrypted", encryptedCredentials)
+	}
 
 	httpClient := &http.Client{Timeout: providerTimeout}
 	accountProvider := plaid.New(httpClient, recorder, cfg.PlaidCountryCodes)

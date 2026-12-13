@@ -26,7 +26,7 @@ export function CategoryTransactions({ category, hide }: { category: string; hid
     <TransactionList
       transactions={transactions.data}
       accountsById={accountsById}
-      basePath={`/categories/${category}`}
+      basePath={`/spending/${category}`}
       hasMore={transactions.hasNextPage}
       loadingMore={transactions.isFetchingNextPage}
       onLoadMore={transactions.fetchNextPage}

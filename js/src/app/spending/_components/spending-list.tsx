@@ -1,12 +1,13 @@
 import { Link } from "react-router";
 
+import { EmptyState } from "@/components/empty-state";
 import { ErrorState } from "@/components/error-state";
 import { ListRow, ListRowLabel, ListSection } from "@/components/list-section";
-import { Skeleton } from "@/components/ui/skeleton";
+import { LoadingState } from "@/components/loading-state";
 import { formatMoney, formatSpendingCategory, uncategorized } from "@/lib/format";
 import { useCategorySpending } from "@/lib/queries/summary";
 import { hideSearchParams } from "@/lib/search-params";
-import { summaryRangeDescription } from "@/lib/summary-range";
+import { summaryRangeDescription, summaryRangePhrase } from "@/lib/summary-range";
 import type { SummaryRange } from "@/lib/summary-range";
 import type { CategoryTotal, CurrencyCategorySpending } from "@/lib/types/api";
 
@@ -29,7 +30,7 @@ function CategoryRow({ total, currency, overall, hide, range }: CategoryRowProps
     <ListRow className="p-0 not-first:before:left-4">
       <Link
         to={{
-          pathname: `/categories/${total.category ?? uncategorized}`,
+          pathname: `/spending/${total.category ?? uncategorized}`,
           search: hideSearchParams(hide, range).toString(),
         }}
         state={{ title: name }}
@@ -58,7 +59,7 @@ function CurrencySpending({
 
   return (
     <ListSection
-      header={`Spending · ${summaryRangeDescription(range)}${showCurrency ? ` · ${spending.currency}` : ""}`}
+      header={`${summaryRangeDescription(range)}${showCurrency ? ` · ${spending.currency}` : ""}`}
       label="Spending by category"
     >
       {spending.categories.map((total) => (
@@ -75,17 +76,11 @@ function CurrencySpending({
   );
 }
 
-export function CategorySpendingSection({
-  excludeAccountId,
-  range,
-}: {
-  excludeAccountId: string[];
-  range: SummaryRange;
-}) {
-  const spending = useCategorySpending(excludeAccountId, range);
+export function SpendingList({ hide, range }: { hide: string[]; range: SummaryRange }) {
+  const spending = useCategorySpending(hide, range);
 
   if (spending.isPending) {
-    return <Skeleton className="h-52 w-full rounded-[26px] bg-card" />;
+    return <LoadingState />;
   }
 
   if (spending.isError) {
@@ -94,11 +89,15 @@ export function CategorySpendingSection({
 
   const { currencies } = spending.data;
 
+  if (currencies.length === 0) {
+    return <EmptyState title={`No spending ${summaryRangePhrase(range)}`} />;
+  }
+
   return currencies.map((currency) => (
     <CurrencySpending
       key={currency.currency}
       spending={currency}
-      hide={excludeAccountId}
+      hide={hide}
       range={range}
       showCurrency={currencies.length > 1}
     />

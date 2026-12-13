@@ -1,7 +1,8 @@
 import type { RouteObject } from "react-router";
 
-import { CategoryPage } from "@/app/categories/category.Page";
 import { HomePage } from "@/app/home.Page";
+import { CategoryPage } from "@/app/spending/category.Page";
+import { SpendingPage } from "@/app/spending/spending.Page";
 import { TransactionDetailPage } from "@/app/transactions/transaction-detail.Page";
 
 export const homeRoute: RouteObject = {
@@ -9,9 +10,15 @@ export const homeRoute: RouteObject = {
   Component: HomePage,
   children: [
     {
-      path: "categories/:category",
-      Component: CategoryPage,
-      children: [{ path: ":transactionId", Component: TransactionDetailPage }],
+      path: "spending",
+      Component: SpendingPage,
+      children: [
+        {
+          path: ":category",
+          Component: CategoryPage,
+          children: [{ path: ":transactionId", Component: TransactionDetailPage }],
+        },
+      ],
     },
   ],
 };

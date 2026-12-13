@@ -1,8 +1,8 @@
 import { useState } from "react";
 
 import { AccountList } from "@/app/_components/home/account-list";
+import { ActivityCard } from "@/app/_components/home/activity-card";
 import { BalanceSummary } from "@/app/_components/home/balance-summary";
-import { SummaryWindowSections } from "@/app/_components/home/summary-window-sections";
 import { ErrorState } from "@/components/error-state";
 import { LoadingState } from "@/components/loading-state";
 import { useAllCashAccounts } from "@/lib/queries/accounts";
@@ -37,7 +37,7 @@ export function AccountsOverview({
   return (
     <>
       <BalanceSummary summary={summary.data} />
-      <SummaryWindowSections excludeAccountId={hiddenAccountIds} />
+      <ActivityCard excludeAccountId={hiddenAccountIds} />
       <AccountList
         accounts={accounts}
         filterAccountIds={(allAccounts.data ?? accounts).map((account) => account.id)}

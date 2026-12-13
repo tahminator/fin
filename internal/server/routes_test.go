@@ -350,6 +350,7 @@ func TestRoutesRequireAcceptedTerms(t *testing.T) {
 	}{
 		{name: "me works before accepting", method: http.MethodGet, path: "/api/me", status: http.StatusOK},
 		{name: "accepting works before accepting", method: http.MethodPut, path: "/api/me/terms", status: http.StatusOK},
+		{name: "account deletion reaches its own validation before accepting", method: http.MethodDelete, path: "/api/me", status: http.StatusBadRequest},
 		{name: "admin data is refused before accepting", method: http.MethodGet, path: "/api/admin/users", status: http.StatusForbidden},
 		{name: "version stays public", method: http.MethodGet, path: "/version", status: http.StatusOK},
 		{name: "older acceptance is refused", accepted: &outdated, method: http.MethodGet, path: "/api/admin/users", status: http.StatusForbidden},

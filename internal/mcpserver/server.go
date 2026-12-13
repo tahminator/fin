@@ -23,7 +23,7 @@ const (
 const instructions = `fin is a personal finance tracker. These tools read one person's linked bank connections, accounts, balances, transactions and investments.
 
 - Amounts are decimal strings. Money going out is negative, money coming in is positive. Never add amounts in different currencies together; every result carries its currency.
-- Dates are YYYY-MM-DD. Transaction tools default to the last 90 days and accept at most 5 years.
+- Dates are YYYY-MM-DD. Transaction tools default to the last 90 days and accept at most 5 years; set all to true for every transaction ever, like the ALL range in the fin app.
 - Data is synced from banks every 15 minutes by default. Check list_connections for last_synced_at, and call refresh_data only when the data is older than the question needs. A bank can be refreshed at most once per cooldown window, shared with the fin app.
 - Banks whose status is needs_reauth must be reconnected by the person in the fin app; no tool can do that.
 - Use list_facets to discover category and merchant values before filtering on them.

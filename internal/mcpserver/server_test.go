@@ -47,6 +47,15 @@ type fakeData struct {
 	investmentOffset       int
 	performance            domain.PortfolioPerformance
 	portfolioFilters       []domain.PortfolioFilter
+	aggregateSpecs         []repository.AggregateSpec
+	aggregateTruncated     bool
+}
+
+func (f *fakeData) Aggregate(_ context.Context, userID uuid.UUID, spec repository.AggregateSpec) ([]repository.AggregateRow, bool, error) {
+	f.userIDs = append(f.userIDs, userID)
+	f.aggregateSpecs = append(f.aggregateSpecs, spec)
+
+	return nil, f.aggregateTruncated, nil
 }
 
 func (f *fakeData) ListByUser(_ context.Context, userID uuid.UUID, _, _ int) ([]domain.Connection, int, error) {
@@ -365,6 +374,36 @@ func TestToolsPassTheTokenUserAndHideInternalErrors(t *testing.T) {
 	invalid := callTool(t, server, "search_transactions", map[string]any{"from": "2020-01-01", "to": "2026-01-01"})
 	if invalid["isError"] != true {
 		t.Errorf("a 6-year range was accepted: %v", invalid)
+	}
+}
+
+func TestCashFlowCoversAllTime(t *testing.T) {
+	data := &fakeData{aggregateTruncated: true}
+	server, _ := newServer(t, []domain.Scope{domain.ScopeRead}, data, refusingLimiter{})
+
+	result := callTool(t, server, "cash_flow", map[string]any{"all": true, "to": "2026-06-30", "interval": "year"})
+
+	if result["isError"] == true {
+		t.Fatalf("all-time cash flow failed: %v", result)
+	}
+
+	if len(data.aggregateSpecs) != 1 {
+		t.Fatalf("aggregate calls = %d, want 1", len(data.aggregateSpecs))
+	}
+
+	query := data.aggregateSpecs[0].Query
+	if !query.From.IsZero() || !query.To.Equal(time.Date(2026, time.June, 30, 0, 0, 0, 0, time.UTC)) {
+		t.Errorf("window = %v to %v, want no start and 2026-06-30", query.From, query.To)
+	}
+
+	structured, _ := result["structuredContent"].(map[string]any)
+	if structured["truncated"] != true {
+		t.Errorf("structured content = %v, want truncated", structured)
+	}
+
+	both := callTool(t, server, "cash_flow", map[string]any{"all": true, "from": "2020-01-01"})
+	if both["isError"] != true {
+		t.Errorf("all with from was accepted: %v", both)
 	}
 }
 

@@ -6,6 +6,7 @@ Home gets a range picker like the one on Investments, so cash flow and spending 
 
 - [categories.md](categories.md) API: `GET /api/summary/cash-flow` and `GET /api/summary/categories` take `all`.
 - [categories.md](categories.md) Frontend: the spending list moves off Home to `/spending`, categories move to `/spending/:category`, and both follow the selected range instead of a fixed 30 days.
+- [mcp.md](mcp.md) §6: the shared transaction filter takes `all`, so agents can cover the same all-time window as the ALL range, and `cash_flow` reports `truncated`.
 - [investments.md](investments.md) §6: the range picker moves to `src/components` and takes its options, so Home and Investments share it.
 
 ## API

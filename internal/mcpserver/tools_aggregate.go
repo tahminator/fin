@@ -163,8 +163,9 @@ type CashFlowPeriod struct {
 }
 
 type CashFlowOutput struct {
-	Interval string           `json:"interval"`
-	Periods  []CashFlowPeriod `json:"periods"`
+	Interval  string           `json:"interval"`
+	Periods   []CashFlowPeriod `json:"periods"`
+	Truncated bool             `json:"truncated" jsonschema:"true when there were more periods than fit; use a longer interval or a shorter range"`
 }
 
 var intervals = map[string]repository.Dimension{
@@ -190,7 +191,7 @@ func (t *toolset) cashFlow(ctx context.Context, input CashFlowInput) (CashFlowOu
 	ctx, cancel := context.WithTimeout(ctx, queryTimeout)
 	defer cancel()
 
-	rows, _, err := t.deps.Transactions.Aggregate(ctx, t.userID(), repository.AggregateSpec{
+	rows, truncated, err := t.deps.Transactions.Aggregate(ctx, t.userID(), repository.AggregateSpec{
 		Query:   query,
 		GroupBy: []repository.Dimension{dimension},
 		Metrics: []repository.Metric{repository.MetricInflow, repository.MetricOutflow, repository.MetricSum},
@@ -200,7 +201,7 @@ func (t *toolset) cashFlow(ctx context.Context, input CashFlowInput) (CashFlowOu
 		return CashFlowOutput{}, err
 	}
 
-	output := CashFlowOutput{Interval: string(dimension), Periods: make([]CashFlowPeriod, 0, len(rows))}
+	output := CashFlowOutput{Interval: string(dimension), Periods: make([]CashFlowPeriod, 0, len(rows)), Truncated: truncated}
 
 	for _, row := range rows {
 		inflow := row.Metrics[repository.MetricInflow]

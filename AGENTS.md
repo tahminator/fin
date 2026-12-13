@@ -24,3 +24,10 @@ fin is a personal finance tracker: a Go backend (`./`), a Vite + React PWA (`./j
 - Check the relevant plan before changing behavior, and update the plan in the same change when behavior deliberately differs from it.
 - New features get their own file in `agents/plan/` instead of growing `init.md`. A new plan lists the sections of earlier plans it changes.
 - Plans describe intended design; not everything in them is implemented yet.
+
+## Pull requests
+
+- Fill in [.github/pull_request_template.md](.github/pull_request_template.md): summary, testing, and mobile screenshots.
+- A PR that adds or changes UI must embed mobile screenshots of every new or changed screen, dialog, and state (loading, empty, and error included when they changed). A PR without them is not ready for review. Write "No UI changes" when nothing visible changed.
+- Capture them in a real browser (such as Playwright) at a 390x844 viewport with `deviceScaleFactor: 2`, once with `colorScheme: "light"` and once with `colorScheme: "dark"`. Mock the API when there is no backend with data.
+- To embed them, commit the PNGs under `agents/screenshots/<branch>/` and reference each by commit SHA: `https://raw.githubusercontent.com/tahminator/fin/<sha>/agents/screenshots/<branch>/<name>.png`. Then delete the directory in a later commit so the images stay out of the tree. After a rebase or force-push, update the SHAs in the PR description, since the old commits are no longer part of the PR.

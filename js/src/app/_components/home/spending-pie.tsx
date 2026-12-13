@@ -16,8 +16,15 @@ const otherColor = "var(--chart-2)";
 
 const chartConfig = {} satisfies ChartConfig;
 
-const escapeBothAxes: NonNullable<ComponentProps<typeof ChartTooltip>["allowEscapeViewBox"]> =
-  Object.fromEntries(["x", "y"].map((axis) => [axis, true]));
+type TooltipAxes = NonNullable<ComponentProps<typeof ChartTooltip>["allowEscapeViewBox"]>;
+
+const escapeBothAxes: TooltipAxes = Object.fromEntries(["x", "y"].map((axis) => [axis, true]));
+
+const escapeVerticalOnly: TooltipAxes = Object.fromEntries(
+  ["x", "y"].map((axis) => [axis, axis === "y"]),
+);
+
+const tooltipWrapperStyle = { zIndex: 100 };
 
 export interface Slice {
   name: string;
@@ -75,16 +82,22 @@ interface SpendingDonutProps {
   data: Slice[];
   currency: string;
   className?: string;
+  keepTooltipInside?: boolean;
 }
 
-export function SpendingDonut({ data, currency, className }: SpendingDonutProps) {
+export function SpendingDonut({
+  data,
+  currency,
+  className,
+  keepTooltipInside = false,
+}: SpendingDonutProps) {
   return (
     <ChartContainer config={chartConfig} className={cn("aspect-auto h-28 w-full", className)}>
       <PieChart>
         <ChartTooltip
           reverseDirection={escapeBothAxes}
-          allowEscapeViewBox={escapeBothAxes}
-          wrapperStyle={{ zIndex: 10 }}
+          allowEscapeViewBox={keepTooltipInside ? escapeVerticalOnly : escapeBothAxes}
+          wrapperStyle={tooltipWrapperStyle}
           content={<ChartTooltipContent hideLabel formatter={sliceFormatter(data, currency)} />}
         />
         <Pie

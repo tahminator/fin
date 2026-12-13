@@ -27,7 +27,12 @@ export function SpendingOverview({ hide }: { hide: string[] }) {
               <p className="type-title2 font-bold tabular-nums">
                 {formatMoney(spent, currency.currency)}
               </p>
-              <SpendingDonut data={data} currency={currency.currency} className="h-48" />
+              <SpendingDonut
+                data={data}
+                currency={currency.currency}
+                className="h-48"
+                keepTooltipInside
+              />
             </section>
           );
         })}

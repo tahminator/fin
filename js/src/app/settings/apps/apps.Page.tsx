@@ -1,8 +1,8 @@
-import { GrantList, GrantListSkeleton } from "@/app/apps/_components/grant-list";
-import { McpEndpoint } from "@/app/apps/_components/mcp-endpoint";
+import { GrantList, GrantListSkeleton } from "@/app/settings/apps/_components/grant-list";
+import { McpEndpoint } from "@/app/settings/apps/_components/mcp-endpoint";
+import { DetailPanel } from "@/components/detail-panel";
 import { EmptyState } from "@/components/empty-state";
 import { ErrorState } from "@/components/error-state";
-import { PageHeader } from "@/components/page-header";
 import { useGrants } from "@/lib/queries/oauth";
 
 function GrantResults() {
@@ -37,10 +37,9 @@ function GrantResults() {
 
 export function AppsPage() {
   return (
-    <>
-      <PageHeader title="Connected apps" />
+    <DetailPanel title="MCP" backLabel="Settings" backTo="/settings">
       <McpEndpoint />
       <GrantResults />
-    </>
+    </DetailPanel>
   );
 }

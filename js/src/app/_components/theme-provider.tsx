@@ -30,10 +30,34 @@ function useTheme() {
 }
 
 const themeOptions = [
-  { value: "light", icon: SunIcon, label: "Light theme" },
-  { value: "dark", icon: MoonIcon, label: "Dark theme" },
-  { value: "system", icon: MonitorIcon, label: "System theme" },
+  { value: "light", icon: SunIcon, label: "Light" },
+  { value: "dark", icon: MoonIcon, label: "Dark" },
+  { value: "system", icon: MonitorIcon, label: "System" },
 ] as const;
+
+export function ThemePicker() {
+  const { preference, setPreference } = useTheme();
+
+  return (
+    <fieldset className="grid w-full grid-cols-3 gap-1">
+      <legend className="sr-only">Color theme</legend>
+      {themeOptions.map(({ value, icon: Icon, label }) => (
+        <Button
+          key={value}
+          variant="ghost"
+          className="h-auto flex-col gap-1 rounded-2xl py-2.5 text-foreground aria-pressed:bg-fill aria-pressed:text-primary [&_svg:not([class*='size-'])]:size-6"
+          aria-pressed={preference === value}
+          onClick={() => {
+            setPreference(value);
+          }}
+        >
+          <Icon />
+          <span className="type-footnote">{label}</span>
+        </Button>
+      ))}
+    </fieldset>
+  );
+}
 
 export function ThemeToggle() {
   const { preference, setPreference } = useTheme();
@@ -59,7 +83,7 @@ export function ThemeToggle() {
             variant="ghost"
             size="icon"
             className="text-foreground aria-pressed:bg-fill aria-pressed:text-primary"
-            aria-label={label}
+            aria-label={`${label} theme`}
             aria-pressed={preference === value}
             onClick={() => {
               setPreference(value);

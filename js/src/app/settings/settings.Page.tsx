@@ -1,48 +1,36 @@
-import { Link } from "react-router";
+import { BotIcon, KeyRoundIcon } from "lucide-react";
+import { Link, Outlet } from "react-router";
 
 import { DeleteAccountCard } from "@/app/_components/delete-account/delete-account-card";
-import { AlpacaKeysCard } from "@/app/_components/provider-keys/alpaca-keys-card";
-import { PlaidKeysCard } from "@/app/_components/provider-keys/plaid-keys-card";
-import { ErrorState } from "@/components/error-state";
+import { ThemePicker } from "@/app/_components/theme-provider";
+import { SettingsLinkRow } from "@/app/settings/_components/settings-link-row";
+import { SignOutRow } from "@/app/settings/_components/sign-out-row";
+import { ListRow, ListSection } from "@/components/list-section";
 import { PageHeader } from "@/components/page-header";
-import { FormCardSkeleton, LoadingRegion } from "@/components/skeletons";
-import { useProviderKeys } from "@/lib/queries/provider-keys";
-
-function ProviderKeyCards() {
-  const keys = useProviderKeys();
-
-  if (keys.isPending) {
-    return (
-      <LoadingRegion label="Loading settings">
-        <FormCardSkeleton fields={3} />
-        <FormCardSkeleton />
-      </LoadingRegion>
-    );
-  }
-
-  if (keys.isError) {
-    return <ErrorState error={keys.error} onRetry={keys.refetch} />;
-  }
-
-  return (
-    <>
-      <PlaidKeysCard keys={keys.data} />
-      <AlpacaKeysCard alpaca={keys.data.alpaca} />
-    </>
-  );
-}
 
 export function SettingsPage() {
   return (
     <>
       <PageHeader title="Settings" />
-      <ProviderKeyCards />
+      <ListSection header="Appearance">
+        <ListRow className="py-2">
+          <ThemePicker />
+        </ListRow>
+      </ListSection>
+      <ListSection header="Integrations">
+        <SettingsLinkRow to="/settings/keys" icon={<KeyRoundIcon />} title="Provider Keys" />
+        <SettingsLinkRow to="/settings/apps" icon={<BotIcon />} title="MCP" />
+      </ListSection>
+      <ListSection>
+        <SignOutRow />
+      </ListSection>
       <DeleteAccountCard />
       <p className="px-1 text-center type-footnote text-muted-foreground">
         <Link to="/terms" className="font-medium text-primary underline-offset-3 hover:underline">
           Terms you accepted
         </Link>
       </p>
+      <Outlet />
     </>
   );
 }

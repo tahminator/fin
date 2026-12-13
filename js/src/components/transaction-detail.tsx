@@ -1,6 +1,7 @@
 import { ListRow, ListRowLabel, ListSection } from "@/components/list-section";
 import { TransactionCategorySelect } from "@/components/transaction-category-select";
-import { formatDate, formatMoney } from "@/lib/format";
+import { TransactionSubscriptionSwitch } from "@/components/transaction-subscription-switch";
+import { formatDate, formatMoney, isNegative } from "@/lib/format";
 import type { TransactionDetail } from "@/lib/types/api";
 
 function valueOrDash(value: string | null | undefined): string {
@@ -55,6 +56,7 @@ export function TransactionDetailView({ data }: { data: TransactionDetail }) {
           />
           <TransactionCategorySelect transaction={data} />
         </ListRow>
+        {isNegative(data.amount) ? <TransactionSubscriptionSwitch transaction={data} /> : null}
         <ListRow>
           <ListRowLabel title="Status" />
           <p className="type-body text-muted-foreground">{data.pending ? "Pending" : "Posted"}</p>

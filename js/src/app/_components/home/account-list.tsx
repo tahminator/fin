@@ -13,10 +13,11 @@ import { cn } from "@/lib/utils";
 interface AccountRowProps {
   account: Account;
   hidden: boolean;
+  otherAccountIds: string[];
   onToggle: (accountId: string) => void;
 }
 
-function AccountRow({ account, hidden, onToggle }: AccountRowProps) {
+function AccountRow({ account, hidden, otherAccountIds, onToggle }: AccountRowProps) {
   const details = [account.institutionName, account.subtype ?? account.type]
     .filter((detail) => detail !== null)
     .join(" · ");
@@ -26,7 +27,7 @@ function AccountRow({ account, hidden, onToggle }: AccountRowProps) {
       <Link
         to={{
           pathname: "/transactions",
-          search: new URLSearchParams({ accountId: account.id }).toString(),
+          search: new URLSearchParams(otherAccountIds.map((id) => ["hide", id])).toString(),
         }}
         className={cn(
           "flex min-h-15 min-w-0 flex-1 items-center gap-3 py-2 pl-4 transition-[background-color,opacity] outline-none focus-visible:bg-accent active:bg-fill",
@@ -74,6 +75,7 @@ function AccountRow({ account, hidden, onToggle }: AccountRowProps) {
 
 interface AccountListProps {
   accounts: Account[];
+  filterAccountIds: string[];
   hiddenAccountIds: string[];
   onToggleAccount: (accountId: string) => void;
   hasMore: boolean;
@@ -83,6 +85,7 @@ interface AccountListProps {
 
 export function AccountList({
   accounts,
+  filterAccountIds,
   hiddenAccountIds,
   onToggleAccount,
   hasMore,
@@ -96,6 +99,7 @@ export function AccountList({
           key={account.id}
           account={account}
           hidden={hiddenAccountIds.includes(account.id)}
+          otherAccountIds={filterAccountIds.filter((id) => id !== account.id)}
           onToggle={onToggleAccount}
         />
       ))}

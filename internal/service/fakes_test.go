@@ -354,13 +354,13 @@ func (f *fakeBudgets) Count(ctx context.Context, userID uuid.UUID) (int, error) 
 
 type fakeBudgetAlerts struct {
 	repository.BudgetAlertRepository
-	record         func(ctx context.Context, userID, budgetID uuid.UUID, periodStart time.Time) (bool, error)
+	record         func(ctx context.Context, userID, budgetID uuid.UUID, periodStart time.Time, spent string) (bool, error)
 	listCurrent    func(ctx context.Context, userID uuid.UUID) ([]domain.BudgetAlert, error)
 	deleteByBudget func(ctx context.Context, userID, budgetID uuid.UUID) error
 }
 
-func (f *fakeBudgetAlerts) Record(ctx context.Context, userID, budgetID uuid.UUID, periodStart time.Time) (bool, error) {
-	return f.record(ctx, userID, budgetID, periodStart)
+func (f *fakeBudgetAlerts) Record(ctx context.Context, userID, budgetID uuid.UUID, periodStart time.Time, spent string) (bool, error) {
+	return f.record(ctx, userID, budgetID, periodStart, spent)
 }
 
 func (f *fakeBudgetAlerts) ListCurrent(ctx context.Context, userID uuid.UUID) ([]domain.BudgetAlert, error) {

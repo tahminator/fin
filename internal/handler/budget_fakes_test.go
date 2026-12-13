@@ -125,7 +125,7 @@ type fakeBudgetAlerts struct {
 	current []domain.BudgetAlert
 }
 
-func (f *fakeBudgetAlerts) Record(context.Context, uuid.UUID, uuid.UUID, time.Time) (bool, error) {
+func (f *fakeBudgetAlerts) Record(context.Context, uuid.UUID, uuid.UUID, time.Time, string) (bool, error) {
 	return false, nil
 }
 

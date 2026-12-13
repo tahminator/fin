@@ -24,22 +24,27 @@ func NewBudgetAlertRepository(pool *pgxpool.Pool) *BudgetAlertRepository {
 const recordBudgetAlert = `
 INSERT INTO budget_alerts AS a (
     budget_id,
-    period_start
+    period_start,
+    notified_spent
 )
 SELECT
     b.id,
-    $3::date
+    $3::date,
+    $4::numeric
 FROM budgets AS b
 WHERE b.user_id = $1
   AND b.id = $2
-ON CONFLICT DO NOTHING
+ON CONFLICT (budget_id, period_start) DO UPDATE
+SET notified_spent = EXCLUDED.notified_spent
+WHERE a.notified_spent IS NULL
+   OR EXCLUDED.notified_spent > a.notified_spent
 RETURNING a.budget_id;
 `
 
-func (r *BudgetAlertRepository) Record(ctx context.Context, userID, budgetID uuid.UUID, periodStart time.Time) (bool, error) {
+func (r *BudgetAlertRepository) Record(ctx context.Context, userID, budgetID uuid.UUID, periodStart time.Time, spent string) (bool, error) {
 	var recorded uuid.UUID
 
-	err := r.pool.QueryRow(ctx, recordBudgetAlert, userID, budgetID, periodStart).Scan(&recorded)
+	err := r.pool.QueryRow(ctx, recordBudgetAlert, userID, budgetID, periodStart, spent).Scan(&recorded)
 	if errors.Is(err, pgx.ErrNoRows) {
 		return false, nil
 	}

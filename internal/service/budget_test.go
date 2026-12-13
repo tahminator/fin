@@ -21,7 +21,7 @@ type budgetFixture struct {
 	current  domain.Budget
 	statuses []domain.BudgetStatus
 	count    int
-	alerted  map[uuid.UUID]bool
+	alerted  map[uuid.UUID]string
 	calls    []string
 
 	budgets  *fakeBudgets
@@ -52,7 +52,7 @@ func newBudgetFixture(t *testing.T) *budgetFixture {
 
 	f := &budgetFixture{
 		userID:   uuid.New(),
-		alerted:  map[uuid.UUID]bool{},
+		alerted:  map[uuid.UUID]string{},
 		pusher:   &fakeBudgetPusher{},
 		recorder: &budgetAlertRecorder{},
 	}
@@ -101,17 +101,21 @@ func newBudgetFixture(t *testing.T) *budgetFixture {
 	}
 
 	f.alerts = &fakeBudgetAlerts{
-		record: func(_ context.Context, userID, budgetID uuid.UUID, periodStart time.Time) (bool, error) {
+		record: func(_ context.Context, userID, budgetID uuid.UUID, periodStart time.Time, spent string) (bool, error) {
 			f.record("alerts.record")
 
 			if userID != f.userID || !periodStart.Equal(budgetPeriodStart) {
 				t.Errorf("Record got (%v, %v), want (%v, %v)", userID, periodStart, f.userID, budgetPeriodStart)
 			}
 
-			created := !f.alerted[budgetID]
-			f.alerted[budgetID] = true
+			previous, ok := f.alerted[budgetID]
+			if ok && parseDecimal(spent).Cmp(parseDecimal(previous)) <= 0 {
+				return false, nil
+			}
 
-			return created, nil
+			f.alerted[budgetID] = spent
+
+			return true, nil
 		},
 		deleteByBudget: func(_ context.Context, userID, budgetID uuid.UUID) error {
 			f.record("alerts.deleteByBudget")
@@ -287,7 +291,7 @@ func TestBudgetCheckPushesOnlyForNewlyRecordedAlerts(t *testing.T) {
 	alreadyAlerted := budgetStatus(new(domain.SpendingCategoryTravel), true)
 	under := budgetStatus(nil, false)
 	f.statuses = []domain.BudgetStatus{under, fresh, alreadyAlerted}
-	f.alerted[alreadyAlerted.ID] = true
+	f.alerted[alreadyAlerted.ID] = alreadyAlerted.Spent
 
 	for range 2 {
 		if err := f.service.Check(t.Context(), f.userID); err != nil {
@@ -299,7 +303,7 @@ func TestBudgetCheckPushesOnlyForNewlyRecordedAlerts(t *testing.T) {
 		t.Errorf("Record called %d times, want 4 (two over budgets, twice)", got)
 	}
 
-	if f.alerted[under.ID] {
+	if _, ok := f.alerted[under.ID]; ok {
 		t.Error("budget under its limit was recorded")
 	}
 
@@ -310,6 +314,42 @@ func TestBudgetCheckPushesOnlyForNewlyRecordedAlerts(t *testing.T) {
 	want := []domain.PushMessage{budgetMessage(fresh)}
 	if !slices.Equal(f.pusher.messages, want) || !slices.Equal(f.pusher.users, []uuid.UUID{f.userID}) {
 		t.Errorf("pushes = %+v to %v, want %+v to %v", f.pusher.messages, f.pusher.users, want, f.userID)
+	}
+}
+
+func TestBudgetCheckPushesAgainWhenSpendingRisesWhileOver(t *testing.T) {
+	f := newBudgetFixture(t)
+
+	status := budgetStatus(new(domain.SpendingCategoryFoodAndDrink), true)
+	f.statuses = []domain.BudgetStatus{status}
+
+	spending := []string{"512.4000", "512.4000", "530.0000", "520.0000", "530.0000", "541.1000"}
+	for _, spent := range spending {
+		f.statuses[0].Spent = spent
+
+		if err := f.service.Check(t.Context(), f.userID); err != nil {
+			t.Fatalf("Check: %v", err)
+		}
+	}
+
+	var got []string
+	for _, message := range f.pusher.messages {
+		got = append(got, message.Tag)
+	}
+
+	tag := func(spent string) string {
+		status.Spent = spent
+
+		return budgetMessage(status).Tag
+	}
+
+	want := []string{tag("512.4000"), tag("530.0000"), tag("541.1000")}
+	if !slices.Equal(got, want) {
+		t.Errorf("push tags = %v, want %v", got, want)
+	}
+
+	if f.recorder.alerted != len(want) {
+		t.Errorf("BudgetAlerted = %d, want %d", f.recorder.alerted, len(want))
 	}
 }
 
@@ -362,7 +402,7 @@ func TestBudgetAlertMessage(t *testing.T) {
 			want := domain.PushMessage{
 				Title: "Over budget",
 				Body:  tt.wantBody,
-				Tag:   "budget-" + status.ID.String() + "-2026-03-01",
+				Tag:   "budget-" + status.ID.String() + "-2026-03-01-" + tt.spent,
 				URL:   "/budgets",
 			}
 
@@ -389,7 +429,7 @@ func TestBudgetUpdateClearsAlertsOnlyWhenLimitChanges(t *testing.T) {
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
 			f := newBudgetFixture(t)
-			f.alerted[f.current.ID] = true
+			f.alerted[f.current.ID] = "512.4000"
 
 			input := f.input()
 			tt.change(&input)
@@ -485,7 +525,7 @@ func TestBudgetRecordErrorFailsCheckButNotCreate(t *testing.T) {
 	errDatabase := errors.New("database unavailable")
 
 	f := newBudgetFixture(t)
-	f.alerts.record = func(context.Context, uuid.UUID, uuid.UUID, time.Time) (bool, error) {
+	f.alerts.record = func(context.Context, uuid.UUID, uuid.UUID, time.Time, string) (bool, error) {
 		return false, errDatabase
 	}
 

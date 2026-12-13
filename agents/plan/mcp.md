@@ -54,7 +54,7 @@ internal/
     └── openapi.go                Document(api): documentation-only OpenAPI operation for /mcp + x-mcp-tools
 js/src/app/
 ├── consent.Page.tsx              approve/deny an MCP client
-└── apps/apps.Page.tsx            connected apps: list + revoke grants
+└── settings/apps/apps.Page.tsx   MCP: endpoint, connected apps, revoke grants
 ```
 
 ## 3. Endpoints

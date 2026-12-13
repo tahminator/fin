@@ -1,4 +1,4 @@
-import { createMemoryRouter, createPath, redirect } from "react-router";
+import { createMemoryRouter, createPath } from "react-router";
 import type { Location } from "react-router";
 
 import { AuthenticatedLayout } from "@/app/_components/authenticated-layout";
@@ -22,6 +22,11 @@ export const queryClient = createQueryClient(() => {
 });
 
 const { pathname, search, hash } = globalThis.location;
+
+const movedPaths: Partial<Record<string, string>> = {
+  "/keys": "/settings/keys",
+  "/apps": "/settings/apps",
+};
 
 export const router = createMemoryRouter(
   [
@@ -100,8 +105,6 @@ export const router = createMemoryRouter(
                 },
               ],
             },
-            { path: "/keys", loader: () => redirect("/settings/keys") },
-            { path: "/apps", loader: () => redirect("/settings/apps") },
             {
               path: "/terms",
               lazy: async () => {
@@ -123,7 +126,7 @@ export const router = createMemoryRouter(
       ],
     },
   ],
-  { initialEntries: [`${pathname}${search}${hash}`] },
+  { initialEntries: [`${movedPaths[pathname] ?? pathname}${search}${hash}`] },
 );
 
 const addressablePaths = new Set(["/consent", "/connections/oauth"]);

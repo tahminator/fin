@@ -13,7 +13,7 @@ type ConnectionRepository interface {
 	Get(ctx context.Context, userID, id uuid.UUID) (domain.Connection, error)
 	FindByID(ctx context.Context, id uuid.UUID) (domain.Connection, error)
 	ListByUser(ctx context.Context, userID uuid.UUID, limit, offset int) ([]domain.Connection, int, error)
-	ListByStatus(ctx context.Context, status domain.ConnectionStatus) ([]domain.Connection, error)
+	ListByStatusWithAcceptedTerms(ctx context.Context, status domain.ConnectionStatus, termsUpdatedAt time.Time) ([]domain.Connection, error)
 	ListByUserAndStatus(ctx context.Context, userID uuid.UUID, status domain.ConnectionStatus, limit, offset int) ([]domain.Connection, int, error)
 	UpdateSyncState(ctx context.Context, userID, id uuid.UUID, cursor string, syncedAt time.Time) error
 	UpdateLastError(ctx context.Context, userID, id uuid.UUID, lastError string) error

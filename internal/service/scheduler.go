@@ -66,7 +66,7 @@ func (s *SyncScheduler) Run(ctx context.Context) {
 func (s *SyncScheduler) RunOnce(ctx context.Context) {
 	started := s.now()
 
-	connections, err := s.connections.ListByStatus(ctx, domain.ConnectionStatusActive)
+	connections, err := s.connections.ListByStatusWithAcceptedTerms(ctx, domain.ConnectionStatusActive, domain.TermsUpdatedAt)
 	if err != nil {
 		s.logger.ErrorContext(ctx, "scheduled sync: list connections", "err", err)
 		s.finish(metrics.ScheduledRunFailure, 0, started)

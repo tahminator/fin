@@ -153,6 +153,7 @@ func serve() error {
 	marketData := marketdata.NewAlpaca(&http.Client{Timeout: marketDataTimeout})
 	portfolioService := service.NewPortfolioService(investments, credentials, marketData)
 	credentialService := service.NewCredentialService(credentials, connections, accountProvider, marketData, cfg.PlaidRedirectURI())
+	userService := service.NewUserService(users)
 
 	mux := http.NewServeMux()
 	api := server.NewAPI(mux)
@@ -171,7 +172,8 @@ func serve() error {
 		Version:        handler.NewVersionHandler(cfg.Version),
 		OAuthConsent:   handler.NewOAuthConsentHandler(oauthService),
 		ProviderKeys:   handler.NewProviderKeysHandler(credentials, credentialService),
-		AdminUsers:     handler.NewAdminUserHandler(users, service.NewUserService(users)),
+		Terms:          handler.NewTermsHandler(userService),
+		AdminUsers:     handler.NewAdminUserHandler(users, userService),
 		RequireSession: server.RequireSession(api, authService),
 	}
 

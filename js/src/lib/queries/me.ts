@@ -12,6 +12,16 @@ export function useMe() {
   return useQuery({ ...meQueryOptions(), staleTime: "static" });
 }
 
+export function useAcceptTerms() {
+  const queryClient = useQueryClient();
+
+  return $api.useMutation("put", "/api/me/terms", {
+    onSuccess: (user) => {
+      queryClient.setQueryData(meQueryOptions().queryKey, user);
+    },
+  });
+}
+
 export function useLogout() {
   const queryClient = useQueryClient();
   const navigate = useNavigate();

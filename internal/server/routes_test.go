@@ -65,6 +65,10 @@ func (fakeUsers) List(context.Context, int, int) ([]domain.UserOverview, int, er
 	return []domain.UserOverview{{User: domain.User{ID: uuid.New(), Email: "grace@example.com"}}}, 1, nil
 }
 
+func (fakeUsers) AcceptTerms(_ context.Context, id uuid.UUID) (domain.User, error) {
+	return domain.User{ID: id, Email: "ada@example.com", TermsAcceptedAt: &acceptedAt}, nil
+}
+
 func newRouter(t *testing.T, resolver fakeResolver) http.Handler {
 	t.Helper()
 
@@ -84,6 +88,7 @@ func newRouter(t *testing.T, resolver fakeResolver) http.Handler {
 		Notifications:  handler.NewNotificationHandler(service.NewNotificationService(fakeConnections{}, nil, nil)),
 		Version:        handler.NewVersionHandler("1.2.3"),
 		AdminUsers:     handler.NewAdminUserHandler(fakeUsers{}, service.NewUserService(fakeUsers{})),
+		Terms:          handler.NewTermsHandler(service.NewUserService(fakeUsers{})),
 		RequireSession: server.RequireSession(api, resolver),
 		SPA:            server.NewSPA(newDist(t)),
 	})
@@ -329,6 +334,50 @@ func TestRoutesMCPAndOAuthPathsNeverFallThroughToTheSPA(t *testing.T) {
 	}
 }
 
+var acceptedAt = domain.TermsUpdatedAt.Add(time.Hour)
+
+func TestRoutesRequireAcceptedTerms(t *testing.T) {
+	cookie := &http.Cookie{Name: handler.SessionCookie, Value: "cookie-value", HttpOnly: true, Secure: true, SameSite: http.SameSiteStrictMode}
+	outdated := domain.TermsUpdatedAt.Add(-time.Hour)
+
+	tests := []struct {
+		name     string
+		accepted *time.Time
+		method   string
+		path     string
+		status   int
+	}{
+		{name: "me works before accepting", method: http.MethodGet, path: "/api/me", status: http.StatusOK},
+		{name: "accepting works before accepting", method: http.MethodPut, path: "/api/me/terms", status: http.StatusOK},
+		{name: "admin data is refused before accepting", method: http.MethodGet, path: "/api/admin/users", status: http.StatusForbidden},
+		{name: "version stays public", method: http.MethodGet, path: "/version", status: http.StatusOK},
+		{name: "older acceptance is refused", accepted: &outdated, method: http.MethodGet, path: "/api/admin/users", status: http.StatusForbidden},
+		{name: "current acceptance is allowed", accepted: &acceptedAt, method: http.MethodGet, path: "/api/admin/users", status: http.StatusOK},
+	}
+
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			router := newRouter(t, fakeResolver{resolve: func(context.Context, string) (domain.User, error) {
+				return domain.User{ID: uuid.New(), Email: "ada@example.com", IsAdmin: true, TermsAcceptedAt: tt.accepted}, nil
+			}})
+
+			rec := serve(t, router, tt.method, tt.path, cookie)
+
+			if rec.Code != tt.status {
+				t.Fatalf("status = %d, want %d; body %s", rec.Code, tt.status, rec.Body.String())
+			}
+
+			if tt.path == "/api/me/terms" && !strings.Contains(rec.Body.String(), `"termsAccepted":true`) {
+				t.Errorf("body = %s, want termsAccepted true", rec.Body.String())
+			}
+
+			if tt.status == http.StatusForbidden && !strings.Contains(rec.Body.String(), server.TermsRequiredDetail) {
+				t.Errorf("body = %s, want the terms detail", rec.Body.String())
+			}
+		})
+	}
+}
+
 func TestRoutesAdminRequiresAdminUser(t *testing.T) {
 	cookie := &http.Cookie{Name: handler.SessionCookie, Value: "cookie-value", HttpOnly: true, Secure: true, SameSite: http.SameSiteStrictMode}
 	target := "/api/admin/users/" + uuid.New().String()
@@ -350,7 +399,7 @@ func TestRoutesAdminRequiresAdminUser(t *testing.T) {
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
 			router := newRouter(t, fakeResolver{resolve: func(context.Context, string) (domain.User, error) {
-				return domain.User{ID: uuid.New(), Email: "ada@example.com", IsAdmin: tt.isAdmin}, nil
+				return domain.User{ID: uuid.New(), Email: "ada@example.com", IsAdmin: tt.isAdmin, TermsAcceptedAt: &acceptedAt}, nil
 			}})
 
 			rec := serve(t, router, tt.method, tt.path, tt.cookies...)

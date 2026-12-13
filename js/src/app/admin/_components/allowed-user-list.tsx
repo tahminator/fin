@@ -20,6 +20,12 @@ function UserBadges({ user, isSelf }: { user: AllowedUser; isSelf: boolean }) {
           Plaid
         </Badge>
       ) : null}
+      {user.termsAccepted ? (
+        <Badge variant="secondary">
+          <CheckIcon />
+          Terms
+        </Badge>
+      ) : null}
       {user.alpacaConfigured ? (
         <Badge variant="secondary">
           <CheckIcon />

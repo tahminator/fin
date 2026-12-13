@@ -60,6 +60,12 @@ func requireBearer(deps Deps, next http.Handler) http.Handler {
 			return
 		}
 
+		if !grant.User.AcceptedTerms() {
+			http.Error(w, "accept the terms in the fin app to continue", http.StatusForbidden)
+
+			return
+		}
+
 		if !grant.Has(domain.ScopeRead) {
 			w.Header().Set("WWW-Authenticate", challenge+`, error="insufficient_scope"`)
 			http.Error(w, "insufficient scope", http.StatusForbidden)

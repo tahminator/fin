@@ -48,3 +48,7 @@ func (s *UserService) Delete(ctx context.Context, actor domain.User, id uuid.UUI
 
 	return s.users.Delete(ctx, id)
 }
+
+func (s *UserService) AcceptTerms(ctx context.Context, actor domain.User) (domain.User, error) {
+	return s.users.AcceptTerms(ctx, actor.ID)
+}

@@ -16,6 +16,8 @@ import (
 	"github.com/tahminator/fin/internal/service"
 )
 
+const TermsRequiredDetail = "accept the terms in the fin app to continue"
+
 type sessionResolver interface {
 	ResolveSession(ctx context.Context, token string) (domain.User, error)
 }
@@ -51,6 +53,18 @@ func RequireAdmin(api huma.API) func(ctx huma.Context, next func(huma.Context)) 
 	return func(ctx huma.Context, next func(huma.Context)) {
 		if !handler.UserFrom(ctx.Context()).IsAdmin {
 			_ = huma.WriteErr(api, ctx, http.StatusForbidden, "admin access required")
+
+			return
+		}
+
+		next(ctx)
+	}
+}
+
+func RequireTerms(api huma.API) func(ctx huma.Context, next func(huma.Context)) {
+	return func(ctx huma.Context, next func(huma.Context)) {
+		if !handler.UserFrom(ctx.Context()).AcceptedTerms() {
+			_ = huma.WriteErr(api, ctx, http.StatusForbidden, TermsRequiredDetail)
 
 			return
 		}

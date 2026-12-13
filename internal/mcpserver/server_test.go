@@ -121,7 +121,15 @@ func (l refusingLimiter) Allow(context.Context, domain.RateLimit, string) (domai
 func newServer(t *testing.T, scopes []domain.Scope, data *fakeData, limiter refusingLimiter) (*httptest.Server, domain.AccessGrant) {
 	t.Helper()
 
-	grant := domain.AccessGrant{User: domain.User{ID: uuid.New()}, GrantID: uuid.New(), Scopes: scopes, ExpiresAt: time.Now().Add(time.Hour)}
+	accepted := domain.TermsUpdatedAt.Add(time.Hour)
+
+	return newServerFor(t, domain.User{ID: uuid.New(), TermsAcceptedAt: &accepted}, scopes, data, limiter)
+}
+
+func newServerFor(t *testing.T, user domain.User, scopes []domain.Scope, data *fakeData, limiter refusingLimiter) (*httptest.Server, domain.AccessGrant) {
+	t.Helper()
+
+	grant := domain.AccessGrant{User: user, GrantID: uuid.New(), Scopes: scopes, ExpiresAt: time.Now().Add(time.Hour)}
 
 	handler := mcpserver.NewHandler(mcpserver.Deps{
 		Verifier:     fakeVerifier{grant: grant},
@@ -267,6 +275,30 @@ func TestQueryStringTokensAreRejected(t *testing.T) {
 
 	if resp.StatusCode != http.StatusBadRequest {
 		t.Errorf("status = %d, want 400", resp.StatusCode)
+	}
+}
+
+func TestBearerRequiresAcceptedTerms(t *testing.T) {
+	outdated := domain.TermsUpdatedAt.Add(-time.Hour)
+
+	tests := []struct {
+		name string
+		user domain.User
+	}{
+		{name: "never accepted", user: domain.User{ID: uuid.New()}},
+		{name: "accepted older terms", user: domain.User{ID: uuid.New(), TermsAcceptedAt: &outdated}},
+	}
+
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			server, _ := newServerFor(t, tt.user, []domain.Scope{domain.ScopeRead, domain.ScopeSync}, &fakeData{}, refusingLimiter{})
+
+			resp, body := post(t, server, bearer, "tools/list", map[string]any{})
+
+			if resp.status != http.StatusForbidden {
+				t.Fatalf("status = %d, want 403; body %v", resp.status, body)
+			}
+		})
 	}
 }
 

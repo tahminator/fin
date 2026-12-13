@@ -1,13 +1,13 @@
 import { CashFlowChart } from "@/app/_components/home/cash-flow-chart";
 import { SpendingPie } from "@/app/_components/home/spending-pie";
-import { useSummaryRange } from "@/app/_hooks/use-summary-range";
 import { ErrorState } from "@/components/error-state";
 import { RangePicker } from "@/components/range-picker";
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
+import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Skeleton } from "@/components/ui/skeleton";
+import { useSummaryRange } from "@/lib/hooks/use-summary-range";
 import { useCashFlow, useCategorySpending } from "@/lib/queries/summary";
 import { hideSearchParams } from "@/lib/search-params";
-import { summaryRangeDescription, summaryRanges, summaryRangePhrase } from "@/lib/summary-range";
+import { summaryRanges, summaryRangePhrase } from "@/lib/summary-range";
 import type { SummaryRange } from "@/lib/summary-range";
 
 function ActivityContent({ hide, range }: { hide: string[]; range: SummaryRange }) {
@@ -46,15 +46,16 @@ function ActivityContent({ hide, range }: { hide: string[]; range: SummaryRange 
       {currencies.length > 1 ? (
         <p className="type-footnote font-semibold text-muted-foreground">{currency}</p>
       ) : null}
-      <div className="grid grid-cols-2 gap-4">
+      <div className="grid grid-cols-3 gap-4">
         <CashFlowChart
+          className="col-span-2"
           flow={cashFlow.data.currencies.find((flow) => flow.currency === currency)}
           currency={currency}
         />
         <SpendingPie
           spending={spending.data.currencies.find((total) => total.currency === currency)}
           currency={currency}
-          to={{ pathname: "/spending", search: hideSearchParams(hide, range).toString() }}
+          to={{ pathname: "/spending", search: hideSearchParams(hide).toString() }}
         />
       </div>
     </section>
@@ -62,17 +63,16 @@ function ActivityContent({ hide, range }: { hide: string[]; range: SummaryRange 
 }
 
 export function ActivityCard({ excludeAccountId }: { excludeAccountId: string[] }) {
-  const range = useSummaryRange();
+  const { range, setRange } = useSummaryRange();
 
   return (
     <Card>
       <CardHeader>
         <CardTitle>Cash flow & spending</CardTitle>
-        <CardDescription>{summaryRangeDescription(range)}</CardDescription>
       </CardHeader>
       <CardContent className="flex flex-col gap-4">
         <ActivityContent hide={excludeAccountId} range={range} />
-        <RangePicker options={summaryRanges} range={range} />
+        <RangePicker options={summaryRanges} range={range} onSelect={setRange} />
       </CardContent>
     </Card>
   );

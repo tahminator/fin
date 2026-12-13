@@ -20,10 +20,9 @@ interface CategoryRowProps {
   currency: string;
   overall: number;
   hide: string[];
-  range: SummaryRange;
 }
 
-function CategoryRow({ total, currency, overall, hide, range }: CategoryRowProps) {
+function CategoryRow({ total, currency, overall, hide }: CategoryRowProps) {
   const name = formatSpendingCategory(total.category);
 
   return (
@@ -31,7 +30,7 @@ function CategoryRow({ total, currency, overall, hide, range }: CategoryRowProps
       <Link
         to={{
           pathname: `/spending/${total.category ?? uncategorized}`,
-          search: hideSearchParams(hide, range).toString(),
+          search: hideSearchParams(hide).toString(),
         }}
         state={{ title: name }}
         preventScrollReset
@@ -69,7 +68,6 @@ function CurrencySpending({
           currency={spending.currency}
           overall={overall}
           hide={hide}
-          range={range}
         />
       ))}
     </ListSection>

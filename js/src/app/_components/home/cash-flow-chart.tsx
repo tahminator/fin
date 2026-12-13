@@ -1,9 +1,10 @@
-import { Area, AreaChart, XAxis } from "recharts";
+import { Area, AreaChart, CartesianGrid, XAxis, YAxis } from "recharts";
 
 import type { ChartConfig } from "@/components/ui/chart";
 import { ChartContainer, ChartTooltip, ChartTooltipContent } from "@/components/ui/chart";
 import { formatDate, formatMoney, formatShortDate } from "@/lib/format";
 import type { CurrencyCashFlow } from "@/lib/types/api";
+import { cn } from "@/lib/utils";
 
 const chartConfig = {
   in: {
@@ -16,17 +17,22 @@ const chartConfig = {
   },
 } satisfies ChartConfig;
 
+const compactFormatter = new Intl.NumberFormat(undefined, {
+  notation: "compact",
+  maximumFractionDigits: 1,
+});
+
 function total(amounts: string[]): string {
   return amounts.reduce((sum, amount) => sum + Number(amount), 0).toFixed(2);
 }
 
-export function CashFlowChart({
-  flow,
-  currency,
-}: {
+interface CashFlowChartProps {
   flow: CurrencyCashFlow | undefined;
   currency: string;
-}) {
+  className?: string;
+}
+
+export function CashFlowChart({ flow, currency, className }: CashFlowChartProps) {
   const days = flow?.days ?? [];
   const data = days.map((day) => ({
     date: day.date,
@@ -35,7 +41,7 @@ export function CashFlowChart({
   }));
 
   return (
-    <div className="flex min-w-0 flex-col gap-2">
+    <div className={cn("flex min-w-0 flex-col gap-2", className)}>
       <div className="tabular-nums">
         <p className="type-footnote text-muted-foreground">Cash flow</p>
         <p className="truncate type-subheadline font-semibold text-chart-1">
@@ -47,8 +53,20 @@ export function CashFlowChart({
       </div>
       {data.length < 2 ? null : (
         <ChartContainer config={chartConfig} className="aspect-auto h-28 w-full">
-          <AreaChart data={data} margin={{ top: 4, left: 0, right: 0, bottom: 0 }}>
+          <AreaChart data={data} margin={{ top: 6, left: 0, right: 0, bottom: 6 }}>
+            <CartesianGrid vertical={false} />
             <XAxis dataKey="date" hide />
+            <YAxis
+              tickLine={false}
+              axisLine={false}
+              width={32}
+              tickCount={3}
+              interval={0}
+              tickMargin={2}
+              domain={[0, "auto"]}
+              tickFormatter={(value: number) => compactFormatter.format(value)}
+              className="type-caption2"
+            />
             <ChartTooltip
               content={
                 <ChartTooltipContent labelFormatter={(label) => formatDate(String(label))} />
@@ -76,7 +94,7 @@ export function CashFlowChart({
         </ChartContainer>
       )}
       {data.length < 2 ? null : (
-        <p className="flex justify-between type-caption2 text-muted-foreground">
+        <p className="flex justify-between pl-8 type-caption2 text-muted-foreground">
           <span>{formatShortDate(data[0]?.date ?? "")}</span>
           <span>{formatShortDate(data.at(-1)?.date ?? "")}</span>
         </p>

@@ -9,8 +9,10 @@ export function ActivityContentSkeleton() {
         <div className="col-span-2 flex flex-col gap-2">
           <div className="flex flex-col gap-1.5">
             <Skeleton className="h-3 w-16" />
-            <Skeleton className="h-4 w-28" />
-            <Skeleton className="h-4 w-24" />
+            <div className="flex gap-2">
+              <Skeleton className="h-4 w-18" />
+              <Skeleton className="h-4 w-18" />
+            </div>
           </div>
           <Skeleton className="h-28 w-full rounded-xl" />
           <div className="flex justify-between pl-8">
@@ -21,7 +23,7 @@ export function ActivityContentSkeleton() {
         <div className="flex min-w-0 flex-col gap-2">
           <div className="flex flex-col gap-1.5">
             <Skeleton className="h-3 w-14" />
-            <Skeleton className="h-4 w-20" />
+            <Skeleton className="h-4 w-18" />
           </div>
           <div className="flex h-28 items-center justify-center">
             <Skeleton className="aspect-square h-full rounded-full" />

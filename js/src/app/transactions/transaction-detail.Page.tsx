@@ -6,7 +6,7 @@ import { formatSpendingCategory } from "@/lib/format";
 export function TransactionDetailPage() {
   const { transactionId = "", category } = useParams();
   const backLabel = category === undefined ? "Transactions" : formatSpendingCategory(category);
-  const backTo = category === undefined ? "/transactions" : `/categories/${category}`;
+  const backTo = category === undefined ? "/transactions" : `/spending/${category}`;
 
   return (
     <TransactionDetailPanel transactionId={transactionId} backLabel={backLabel} backTo={backTo} />

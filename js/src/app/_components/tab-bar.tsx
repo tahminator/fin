@@ -36,7 +36,7 @@ interface TabItemProps {
 }
 
 function TabItem({ to, label, icon, badge }: TabItemProps) {
-  const homeDetail = useMatch("/categories/*") !== null && to === "/";
+  const homeDetail = useMatch("/spending/*") !== null && to === "/";
 
   return (
     <NavLink

@@ -24,17 +24,32 @@ func NewRecurringStreamRepository(pool *pgxpool.Pool) *RecurringStreamRepository
 
 const transactionMerchantKey = `lower(regexp_replace(btrim(COALESCE(t.merchant_name, t.name)), '\s+', ' ', 'g'))`
 
+const providerSubscription = `
+    p.origin = 'provider'
+    AND p.direction = 'outflow'
+    AND NOT p.dismissed
+    AND p.status = 'MATURE'
+    AND COALESCE(p.category, '') NOT IN ('LOAN_PAYMENTS', 'INCOME', 'TRANSFER_IN', 'BANK_FEES')
+    AND COALESCE(p.category_detailed, '') <> 'RENT_AND_UTILITIES_RENT'`
+
 const isSubscription = `(
-    s.direction = 'outflow'
-    AND NOT s.dismissed
-    AND (
-        s.origin = 'user'
-        OR (
-            s.status = 'MATURE'
-            AND COALESCE(s.category, '') NOT IN ('LOAN_PAYMENTS', 'INCOME', 'TRANSFER_IN', 'BANK_FEES')
-            AND COALESCE(s.category_detailed, '') <> 'RENT_AND_UTILITIES_RENT'
+    CASE s.origin
+        WHEN 'provider' THEN EXISTS (
+            SELECT 1
+            FROM recurring_streams AS p
+            WHERE p.id = s.id
+              AND ` + providerSubscription + `
         )
-    )
+        ELSE s.direction = 'outflow'
+            AND NOT s.dismissed
+            AND NOT EXISTS (
+                SELECT 1
+                FROM recurring_streams AS p
+                WHERE p.account_id = s.account_id
+                  AND p.merchant_key = s.merchant_key
+                  AND ` + providerSubscription + `
+            )
+    END
 )`
 
 const streamCharge = `
@@ -62,6 +77,7 @@ WITH streams AS (
         s.category_detailed,
         s.dismissed,
         s.active,
+        s.merchant_key,
         COALESCE(charges.last_amount, s.last_amount)       AS last_amount,
         COALESCE(charges.average_amount, s.average_amount) AS average_amount,
         COALESCE(s.currency, 'XXX')                        AS currency,
@@ -285,7 +301,14 @@ SELECT
 FROM transactions AS t
 JOIN recurring_streams AS s
     ON s.user_id = t.user_id
-   AND ` + streamCharge + `
+   AND (
+        ` + streamCharge + `
+        OR (
+            t.account_id = s.account_id
+            AND t.amount < 0
+            AND ` + transactionMerchantKey + ` = s.merchant_key
+        )
+   )
 WHERE t.user_id = $1
   AND t.id = $2
 ORDER BY

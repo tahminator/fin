@@ -183,7 +183,13 @@ func TestSetTransactionSubscription(t *testing.T) {
 			wantWrites: []string{"dismiss"},
 		},
 		{
-			name:    "off when not a subscription changes nothing",
+			name:       "off dismisses a provider stream that is not a subscription yet",
+			on:         false,
+			streams:    []memoryStream{providerStream(false, false)},
+			wantWrites: []string{"dismiss"},
+		},
+		{
+			name:    "off when already dismissed changes nothing",
 			on:      false,
 			streams: []memoryStream{providerStream(true, true)},
 		},

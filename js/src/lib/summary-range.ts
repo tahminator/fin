@@ -9,6 +9,13 @@ export const summaryRanges = [
     days: 14,
   },
   { value: "1m", label: "1M", description: "Past month", phrase: "in the past month", days: 30 },
+  {
+    value: "3m",
+    label: "3M",
+    description: "Past 3 months",
+    phrase: "in the past 3 months",
+    days: 90,
+  },
   { value: "1y", label: "1Y", description: "Past year", phrase: "in the past year", days: 365 },
   { value: "all", label: "ALL", description: "All time", phrase: "in total", days: null },
 ] as const;

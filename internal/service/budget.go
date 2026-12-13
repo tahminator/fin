@@ -140,7 +140,7 @@ func (s *BudgetService) alert(ctx context.Context, userID uuid.UUID, statuses []
 			continue
 		}
 
-		created, err := s.alerts.Record(ctx, userID, status.ID, status.PeriodStart)
+		created, err := s.alerts.Record(ctx, userID, status.ID, status.PeriodStart, status.Spent)
 		if err != nil {
 			errs = append(errs, fmt.Errorf("record alert for budget %s: %w", status.ID, err))
 
@@ -193,7 +193,7 @@ func budgetMessage(status domain.BudgetStatus) domain.PushMessage {
 	return domain.PushMessage{
 		Title: "Over budget",
 		Body:  body,
-		Tag:   fmt.Sprintf("budget-%s-%s", status.ID, status.PeriodStart.Format(time.DateOnly)),
+		Tag:   fmt.Sprintf("budget-%s-%s-%s", status.ID, status.PeriodStart.Format(time.DateOnly), status.Spent),
 		URL:   budgetsURL,
 	}
 }

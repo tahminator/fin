@@ -18,7 +18,7 @@ type BudgetRepository interface {
 }
 
 type BudgetAlertRepository interface {
-	Record(ctx context.Context, userID, budgetID uuid.UUID, periodStart time.Time) (bool, error)
+	Record(ctx context.Context, userID, budgetID uuid.UUID, periodStart time.Time, spent string) (bool, error)
 	ListCurrent(ctx context.Context, userID uuid.UUID) ([]domain.BudgetAlert, error)
 	DeleteByBudget(ctx context.Context, userID, budgetID uuid.UUID) error
 }

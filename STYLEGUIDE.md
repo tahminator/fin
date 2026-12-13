@@ -85,10 +85,9 @@ This guide collects the engineering conventions and technical constraints in the
 
 CI enforces the first three rules with `.github/scripts/src/check/migrations`.
 
-- Ship every migration in its own DB-only PR. A PR that adds a migration changes nothing outside `db/`: Go, frontend, plans and CI changes go in a separate PR. `db/seed/` may change with either.
+- Ship migrations in DB-only PRs. A DB PR may hold any number of migrations, but it changes nothing outside `db/`: Go, frontend, plans and CI changes go in a separate PR. `db/seed/` may change with either.
 - Never edit, rename or delete a migration that is on main; production may already have applied it. Add a new migration instead.
 - Number a new migration one after the latest on main (`just migration name`), with matching up and down files. Versions run 1, 2, 3 and so on with no gaps or duplicates. Rebase onto main and renumber before pushing if another migration landed first.
-- Keep each DB PR narrowly scoped: one table, one purpose, ideally one migration. Split unrelated schema changes into separate DB PRs.
 - Make every migration backward compatible so that both the image running in production and the next image work against the new schema. Use expand and contract: add nullable columns or columns with defaults, new tables and new indexes first; ship the app change that uses them; then remove old columns or tables in a later DB PR once no running image reads them. Never rename or drop something the current production image uses, and never add a `NOT NULL` column without a default in the same step.
 - Make each migration safe to re-run after a partial failure with `IF NOT EXISTS` and `IF EXISTS`. Create an index on a large table with `CREATE INDEX CONCURRENTLY` as the only statement in its migration.
 - Order the work as DB PR first, then the app PR that depends on it. The app PR can be open meanwhile, but it is rebased, tried and merged only after the DB PR is merged, so no image ever runs ahead of its schema.

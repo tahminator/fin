@@ -30,7 +30,7 @@ export function Toolbar() {
           <RefreshButton />
           <Separator orientation="vertical" className="my-2.5 bg-foreground/15" />
           <Button variant="ghost" size="icon-lg" className="text-foreground" asChild>
-            <Link to="/keys" aria-label="Settings">
+            <Link to="/settings" aria-label="Settings">
               <SettingsIcon />
             </Link>
           </Button>

@@ -101,6 +101,6 @@ Investment repository access is restricted by an `mcpserver.InvestmentReader` in
 
 ## 8. Operations
 
-- Each user enters their own key during onboarding or on `/keys` ([onboarding.md](onboarding.md)).
+- Each user enters their own key during onboarding or on `/settings` ([onboarding.md](onboarding.md)).
 - The production network must reach `data.alpaca.markets`.
 - Moving to a paid market data plan only changes the `feed` choices in `internal/marketdata/alpaca.go`; another provider implements `marketdata.Provider`.

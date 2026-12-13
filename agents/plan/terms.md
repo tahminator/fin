@@ -22,7 +22,7 @@ This plan changes these sections of earlier plans:
 
 ## 2. Frontend
 
-`AuthenticatedLayout` and the consent page render the terms screen with **I agree** and sign out until `termsAccepted` is true. `/terms` shows the accepted terms and is linked from `/keys`.
+`AuthenticatedLayout` and the consent page render the terms screen with **I agree** and sign out until `termsAccepted` is true. `/terms` shows the accepted terms and is linked from `/settings`.
 
 ## 3. Operations
 

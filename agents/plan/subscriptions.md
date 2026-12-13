@@ -60,10 +60,11 @@ The **monthly amount** converts `last_amount` by frequency: weekly × 52 / 12, b
 ## Adding and removing
 
 - **Not a subscription** (`DELETE /api/subscriptions/{id}`): sets `dismissed` on a provider stream so sync keeps it hidden, and deletes a `user` stream. 204; 404 for another user's.
-- **Subscription** switch on a transaction (`POST /api/transactions/{id}/subscription`), shown only for outflows:
-  - On, when the transaction belongs to a dismissed provider stream (its external ID is in `transaction_external_ids`): clears `dismissed`.
-  - On, otherwise: creates a `user` stream from the transaction: its account, name, `merchant_key`, amount and date. `frequency` comes from the median gap between that merchant's outflows on the account (the nearest of 7, 14, 30 and 365 days), `MONTHLY` with one charge. `next_on` is `last_on` plus the frequency.
-  - Off calls **Not a subscription** on the stream the transaction belongs to.
+- **Subscription** switch on a transaction (`POST /api/transactions/{id}/subscription` with `{ "subscribed": true | false }`), shown only for outflows; an inflow is refused with 403:
+  - On, when the transaction already belongs to a subscription: changes nothing.
+  - On, when the transaction belongs to a dismissed provider stream (its external ID is in `transaction_external_ids`): clears `dismissed`. If that stream still is not a subscription (not `MATURE`, or an excluded category), the next rule applies too.
+  - On, otherwise: creates a `user` stream from the transaction: its account, name, `merchant_key`, amount and date. `frequency` comes from the median gap between that merchant's outflows on the account (the nearest of 7, 14, 30 and 365 days), `MONTHLY` with one charge. Adding the same merchant on the same account twice keeps one stream.
+  - Off calls **Not a subscription** on every subscription the transaction belongs to, so the switch always ends off.
   - Returns the `TransactionDetail`. Its `subscriptionId` names the subscription the transaction belongs to: the provider stream listing it, or the `user` stream with its account and merchant key; null otherwise or when that stream is not a subscription.
 
 ## API

@@ -71,7 +71,7 @@ func TestSetTransactionCategory(t *testing.T) {
 		}
 		checker := &countingChecker{err: checkErr}
 
-		return transactions, checker, handler.NewTransactionHandler(transactions, service.NewTransactionService(transactions, checker))
+		return transactions, checker, handler.NewTransactionHandler(transactions, service.NewTransactionService(transactions, checker), service.NewSubscriptionService(newSubscriptionStreams(owner.ID), transactions))
 	}
 
 	t.Run("change and reset", func(t *testing.T) {

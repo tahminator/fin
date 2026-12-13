@@ -42,7 +42,7 @@ func TestListTransactionsMapsFields(t *testing.T) {
 			return []domain.Transaction{posted, authorized}, 2, nil
 		},
 	}
-	api := newAPI(t, newUser(), handler.NewTransactionHandler(transactions, nil))
+	api := newAPI(t, newUser(), handler.NewTransactionHandler(transactions, nil, nil))
 
 	rec := api.Get("/api/transactions")
 
@@ -141,7 +141,7 @@ func TestListTransactionsAccountFilter(t *testing.T) {
 					return nil, 0, nil
 				},
 			}
-			api := newAPI(t, newUser(), handler.NewTransactionHandler(transactions, nil))
+			api := newAPI(t, newUser(), handler.NewTransactionHandler(transactions, nil, nil))
 
 			rec := api.Get("/api/transactions" + tc.query)
 
@@ -167,7 +167,7 @@ func TestListTransactionsRejectsInvalidAccountID(t *testing.T) {
 			return nil, 0, nil
 		},
 	}
-	api := newAPI(t, newUser(), handler.NewTransactionHandler(transactions, nil))
+	api := newAPI(t, newUser(), handler.NewTransactionHandler(transactions, nil, nil))
 
 	rec := api.Get("/api/transactions?accountId=not-a-uuid")
 
@@ -189,7 +189,7 @@ func TestListTransactionsExcludeAccountFilter(t *testing.T) {
 			return nil, 0, nil
 		},
 	}
-	api := newAPI(t, newUser(), handler.NewTransactionHandler(transactions, nil))
+	api := newAPI(t, newUser(), handler.NewTransactionHandler(transactions, nil, nil))
 
 	rec := api.Get("/api/transactions?excludeAccountId=" + excludeA.String() + "&excludeAccountId=" + excludeB.String())
 
@@ -211,7 +211,7 @@ func TestListTransactionsRejectsInvalidExcludeAccountID(t *testing.T) {
 			return nil, 0, nil
 		},
 	}
-	api := newAPI(t, newUser(), handler.NewTransactionHandler(transactions, nil))
+	api := newAPI(t, newUser(), handler.NewTransactionHandler(transactions, nil, nil))
 
 	rec := api.Get("/api/transactions?excludeAccountId=not-a-uuid")
 
@@ -243,7 +243,7 @@ func TestListTransactionsCategoryFilter(t *testing.T) {
 					return nil, 0, nil
 				},
 			}
-			api := newAPI(t, newUser(), handler.NewTransactionHandler(transactions, nil))
+			api := newAPI(t, newUser(), handler.NewTransactionHandler(transactions, nil, nil))
 
 			rec := api.Get("/api/transactions" + tc.query)
 
@@ -259,5 +259,32 @@ func TestListTransactionsCategoryFilter(t *testing.T) {
 				t.Errorf("filter uncategorized = %t, want %t", gotFilter.Uncategorized, tc.uncategorized)
 			}
 		})
+	}
+}
+
+func TestListTransactionsSubscriptionFilter(t *testing.T) {
+	subscriptionID := uuid.New()
+
+	var gotFilter repository.TransactionFilter
+
+	transactions := &fakeTransactions{
+		listByUser: func(_ context.Context, _ uuid.UUID, filter repository.TransactionFilter, _, _ int) ([]domain.Transaction, int, error) {
+			gotFilter = filter
+
+			return nil, 0, nil
+		},
+	}
+	api := newAPI(t, newUser(), handler.NewTransactionHandler(transactions, nil, nil))
+
+	if rec := api.Get("/api/transactions?subscriptionId=" + subscriptionID.String()); rec.Code != http.StatusOK {
+		t.Fatalf("status = %d; body %s", rec.Code, rec.Body.String())
+	}
+
+	if gotFilter.SubscriptionID == nil || *gotFilter.SubscriptionID != subscriptionID {
+		t.Errorf("filter subscription = %v, want %v", gotFilter.SubscriptionID, subscriptionID)
+	}
+
+	if rec := api.Get("/api/transactions?subscriptionId=netflix"); rec.Code != http.StatusUnprocessableEntity {
+		t.Errorf("invalid subscriptionId status = %d, want 422", rec.Code)
 	}
 }

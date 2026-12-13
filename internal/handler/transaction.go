@@ -57,7 +57,8 @@ func newTransaction(transaction domain.Transaction) Transaction {
 
 type TransactionDetail struct {
 	Transaction
-	ExternalID string `json:"externalId"`
+	ExternalID     string     `json:"externalId"`
+	SubscriptionID *uuid.UUID `json:"subscriptionId" doc:"The subscription this charge belongs to, or null"`
 }
 
 type GetTransactionInput struct {
@@ -83,15 +84,21 @@ type ListTransactionsInput struct {
 	ExcludeAccountID   []string             `query:"excludeAccountId,explode" format:"uuid" doc:"Exclude transactions of these accounts"`
 	ExcludeAccountType []domain.AccountType `query:"excludeAccountType,explode" enum:"depository,credit,loan,investment,other" doc:"Exclude transactions of accounts of these types"`
 	Category           string               `query:"category" pattern:"^[A-Z_]+$" doc:"Only transactions with this Plaid primary category; UNCATEGORIZED for those without one"`
+	SubscriptionID     string               `query:"subscriptionId" format:"uuid" doc:"Only the charges of this subscription"`
 }
 
 type TransactionHandler struct {
-	transactions repository.TransactionRepository
-	categories   *service.TransactionService
+	transactions  repository.TransactionRepository
+	categories    *service.TransactionService
+	subscriptions *service.SubscriptionService
 }
 
-func NewTransactionHandler(transactions repository.TransactionRepository, categories *service.TransactionService) *TransactionHandler {
-	return &TransactionHandler{transactions: transactions, categories: categories}
+func NewTransactionHandler(
+	transactions repository.TransactionRepository,
+	categories *service.TransactionService,
+	subscriptions *service.SubscriptionService,
+) *TransactionHandler {
+	return &TransactionHandler{transactions: transactions, categories: categories, subscriptions: subscriptions}
 }
 
 func (h *TransactionHandler) Register(api huma.API) {
@@ -121,6 +128,15 @@ func (h *TransactionHandler) Register(api huma.API) {
 		Tags:        []string{"transactions"},
 		Security:    cookieAuth,
 	}, h.setCategory)
+
+	huma.Register(api, huma.Operation{
+		OperationID: "set-transaction-subscription",
+		Method:      http.MethodPost,
+		Path:        "/transactions/{transactionId}/subscription",
+		Summary:     "Count a charge's merchant as a subscription, or stop counting it",
+		Tags:        []string{"transactions"},
+		Security:    cookieAuth,
+	}, h.setSubscription)
 }
 
 func (h *TransactionHandler) get(ctx context.Context, input *GetTransactionInput) (*TransactionOutput, error) {
@@ -134,12 +150,24 @@ func (h *TransactionHandler) get(ctx context.Context, input *GetTransactionInput
 		return nil, problem(ctx, err)
 	}
 
-	detail := newTransaction(transaction)
+	return h.detail(ctx, transaction)
+}
 
+func (h *TransactionHandler) detail(ctx context.Context, transaction domain.Transaction) (*TransactionOutput, error) {
+	subscriptionID, err := h.subscriptions.SubscriptionOf(ctx, UserFrom(ctx).ID, transaction.ID)
+	if err != nil {
+		return nil, problem(ctx, err)
+	}
+
+	return newTransactionOutput(transaction, subscriptionID), nil
+}
+
+func newTransactionOutput(transaction domain.Transaction, subscriptionID *uuid.UUID) *TransactionOutput {
 	return &TransactionOutput{Body: TransactionDetail{
-		Transaction: detail,
-		ExternalID:  transaction.ExternalID,
-	}}, nil
+		Transaction:    newTransaction(transaction),
+		ExternalID:     transaction.ExternalID,
+		SubscriptionID: subscriptionID,
+	}}
 }
 
 func (h *TransactionHandler) setCategory(ctx context.Context, input *SetTransactionCategoryInput) (*TransactionOutput, error) {
@@ -153,10 +181,21 @@ func (h *TransactionHandler) setCategory(ctx context.Context, input *SetTransact
 		return nil, problem(ctx, err)
 	}
 
-	return &TransactionOutput{Body: TransactionDetail{
-		Transaction: newTransaction(transaction),
-		ExternalID:  transaction.ExternalID,
-	}}, nil
+	return h.detail(ctx, transaction)
+}
+
+func (h *TransactionHandler) setSubscription(ctx context.Context, input *SetTransactionSubscriptionInput) (*TransactionOutput, error) {
+	id, err := uuid.Parse(input.TransactionID)
+	if err != nil {
+		return nil, huma.Error422UnprocessableEntity("transactionId must be a UUID")
+	}
+
+	transaction, subscriptionID, err := h.subscriptions.SetTransactionSubscription(ctx, UserFrom(ctx).ID, id, input.Body.Subscribed)
+	if err != nil {
+		return nil, problem(ctx, err)
+	}
+
+	return newTransactionOutput(transaction, subscriptionID), nil
 }
 
 func (h *TransactionHandler) list(ctx context.Context, input *ListTransactionsInput) (*PageOutput[Transaction], error) {
@@ -168,6 +207,15 @@ func (h *TransactionHandler) list(ctx context.Context, input *ListTransactionsIn
 		filter.Uncategorized = true
 	default:
 		filter.Category = &input.Category
+	}
+
+	if input.SubscriptionID != "" {
+		subscriptionID, err := uuid.Parse(input.SubscriptionID)
+		if err != nil {
+			return nil, huma.Error422UnprocessableEntity("subscriptionId must be a UUID")
+		}
+
+		filter.SubscriptionID = &subscriptionID
 	}
 
 	if input.AccountID != "" {

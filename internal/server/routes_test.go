@@ -84,7 +84,7 @@ func newRouter(t *testing.T, resolver fakeResolver) http.Handler {
 		Connections:    handler.NewConnectionHandler(fakeConnections{}, connections),
 		Accounts:       handler.NewAccountHandler(fakeAccounts{}),
 		CardArt:        handler.NewCardArtHandler(service.NewCardArtService(fakeAccounts{}, nil)),
-		Transactions:   handler.NewTransactionHandler(fakeTransactions{}, nil),
+		Transactions:   handler.NewTransactionHandler(fakeTransactions{}, nil, nil),
 		Notifications:  handler.NewNotificationHandler(service.NewNotificationService(fakeConnections{}, nil, nil)),
 		Version:        handler.NewVersionHandler("1.2.3"),
 		AdminUsers:     handler.NewAdminUserHandler(fakeUsers{}, service.NewUserService(fakeUsers{}, connections)),

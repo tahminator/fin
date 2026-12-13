@@ -16,6 +16,10 @@ export function TermsText() {
         to fin. Your keys and data are not sold, shared, or used for the operator’s own purposes.
       </p>
       <p>
+        The bank access tokens fin gets from Plaid are encrypted before they are stored. Encryption
+        of the Plaid and Alpaca secrets you give fin is on the way.
+      </p>
+      <p>
         You can cut fin off at any time by rotating your Plaid secret under Developers → Keys in the{" "}
         <ExternalLink href="https://dashboard.plaid.com/developers/keys">
           Plaid dashboard

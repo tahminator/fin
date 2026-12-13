@@ -1,43 +1,136 @@
-# fin
+<a id="readme-top"></a>
 
-Personal finance tracking with a Go API, Postgres, Plaid and an installable React PWA.
+<h1>
+  <a href="https://fin.tahmid.io">
+    <img src="js/public/logo.svg" alt="Logo" width="40" height="40" align="absmiddle">
+  </a>
+  <a href="https://fin.tahmid.io">
+    fin
+  </a>
+</h1>
 
-## Local setup
+[![PROD VERSION](https://img.shields.io/badge/dynamic/json?label=PROD%20VERSION&query=$.version&style=flat&url=https://fin.tahmid.io/version)](https://fin.tahmid.io/version)
+[![GO](https://img.shields.io/badge/Go-1.27-00add8?style=flat&logo=go&logoColor=white)](https://go.dev/)
+[![REACT](https://img.shields.io/badge/React-19-61dafb?style=flat&logo=react&logoColor=black)](https://react.dev/)
+[![POSTGRES 18+](https://img.shields.io/badge/Postgres-18%2B-4169e1?style=flat&logo=postgresql&logoColor=white)](https://www.postgresql.org/)
 
-Install Go, Node, pnpm, just, Docker, golangci-lint, golang-migrate and jq. Docker must be running.
+<div align="center">
+  <img src="screenshots/home.png" alt="Home: net worth, cash flow and spending" width="24%">
+  <img src="screenshots/investments.png" alt="Investments: portfolio chart and holdings" width="24%">
+  <img src="screenshots/spending.png" alt="Spending by category" width="24%">
+  <img src="screenshots/budgets.png" alt="Monthly budgets" width="24%">
+</div>
 
-1. Copy `.env.example` to `.env` and fill in the Google OAuth client ID and secret. Generate a persistent `SECRET_KEY` using the command in the example. Do not change or lose it: stored Plaid access tokens cannot be decrypted without it.
-2. Register `http://localhost:5173/auth/google/callback` with the Google OAuth web client. Add each local user as a Google test user if the OAuth app is in testing mode.
-3. Run `just install`, `just db` and `just migrate`.
-4. Allow each user with `just seed <email>`, or `just seed-admin <email>` to also make them an admin. Admins open the Admin page from the link at the bottom of Home, where they add, edit and remove allowed users. After signing in, each user enters their own Plaid and Alpaca keys on the onboarding screen, which explains how to create both accounts and which redirect URI to register with Plaid; fin checks the keys with each provider before saving them.
-5. Run `just dev` and open `http://localhost:5173`. Mobile browsers must install the app using the on-screen guide before signing in; desktop browsers can use fin directly or install it through the browser. For development in a browser tab, set `VITE_SKIP_INSTALL_GATE=true` in `js/.env.local` and restart Vite.
+<p align="center"><sub>Screenshots use demo data.</sub></p>
 
-The local Postgres container listens on port 5433. `just --list` shows all available commands. `just lint` runs Go and frontend checks; `just test` runs backend tests. To use your own Postgres instead of the Docker container, set `DATABASE_URL` and run `just dev --no-db`, which skips `just db` but still runs migrations, codegen, the API and web against it.
+fin is a self-hosted personal finance tracker. It pulls your bank, card and brokerage accounts in through [Plaid](https://plaid.com/), prices your investments with [Alpaca](https://alpaca.markets/) market data, and shows it all in an installable mobile-first PWA. Each user brings their own Plaid and Alpaca keys.
 
-For optional local sample data, after migrating run `just seed-dev your-google-email@example.com`. It uses `DATABASE_URL` from `.env` and requires `psql`. The script creates the allowed user if needed and adds a fictional bank connection, accounts and transactions; rerunning it does not duplicate them or replace existing data. The sample connection has no usable Plaid token: do not sync or reauthenticate it. Set `SYNC_CRON=off` locally to avoid scheduled sync attempts. The script is never run automatically and must not be used against production.
+## Features
 
-The frontend uses React Router with an explicit route table in `js/src/router.ts`. `js/src/app` mirrors the URL structure, with page entry points named `name.Page.tsx`; `_`-prefixed files and directories are implementation details rather than routes.
+- Net worth, cash flow and spending by category on Home, with a 1D to ALL time range picker
+- Transactions across every account, filterable by account and category
+- Investment holdings and portfolio performance, with live prices when Alpaca keys are set
+- Monthly category budgets with in-app and Web Push alerts when you go over
+- Account nicknames and card art
+- Background sync every 15 minutes, plus manual refresh and in-app reauth prompts
+- An [MCP](https://modelcontextprotocol.io/) server at `/mcp` (OAuth protected) so AI assistants can read your finances
+- Admin-managed allow-list, operator terms, and self-service account deletion
 
-## Operations
+## Structure
 
-`SYNC_CRON` controls scheduled account refreshes. The default is `*/15 * * * *`; use `off` to disable scheduled refreshes. Users can also refresh manually. Re-authentication requirements appear in the app after a sync detects them.
+- The backend is written in [Go](https://go.dev/) with [Huma](https://huma.rocks/) for the OpenAPI-first HTTP API, and talks to [PostgreSQL](https://www.postgresql.org/), Plaid and Alpaca.
+  - [Goto `internal/`](./internal/)
+- The database schema is managed with [golang-migrate](https://github.com/golang-migrate/migrate) migrations.
+  - [Goto `db/`](./db/)
+- The frontend is a [React 19](https://react.dev/) + [Vite](https://vite.dev/) PWA with [Tailwind](https://tailwindcss.com/), [TanStack Query](https://tanstack.com/query) and a typed client generated from the OpenAPI schema.
+  - [Goto `js/`](./js/)
+- The container image is a multi-stage [Docker](https://www.docker.com/) build that serves the API and the built frontend from one binary.
+  - [Goto `infra/`](./infra/)
+- CI/CD runs on [GitHub Actions](https://github.com/features/actions). PRs build a staging image, `main` tags a release, and tags deploy to Kubernetes through a GitOps PR. Commenting `/try` on a PR deploys its image.
+  - [Goto `.github/`](./.github/)
+- Design docs for every feature live in [`agents/plan/`](./agents/plan/), and agent conventions in [`AGENTS.md`](./AGENTS.md) and [`STYLEGUIDE.md`](./STYLEGUIDE.md).
 
-**Edit accounts** on an active connection reopens Plaid Link in update mode with Account Select, so users can share additional accounts or stop sharing existing ones without relinking. Completing it syncs the connection and deletes de-selected accounts and their transactions from fin. Whether individual accounts can be de-selected depends on the Account Select setting of the Link customization in each user's Plaid dashboard; when it shares all accounts, Link only confirms the full account list.
+### Directory tree
 
-The server listens on `:8080`; `/openapi.json` and `/swagger` expose the API schema. The same listener serves `/healthz` (liveness), `/readyz` (Postgres check) and `/metrics` (Prometheus). Block `/metrics` at the ingress because metrics include per-user data.
+```
+fin
+├── main.go, serve.go, openapi.go   # CLI entrypoint: serve, openapi
+├── internal
+│   ├── handler                     # HTTP handlers and request/response types
+│   ├── service                     # business logic: sync, budgets, portfolio, auth
+│   ├── repository                  # Postgres queries
+│   ├── domain                      # core types
+│   ├── provider/plaid              # Plaid client
+│   ├── marketdata                  # Alpaca prices
+│   ├── mcpserver, oauth            # MCP server and its OAuth authorization server
+│   ├── push                        # Web Push notifications
+│   ├── encryption                  # AES-GCM for stored credentials and tokens
+│   └── config, server, metrics     # env config, router, Prometheus metrics
+├── db                              # numbered up/down migrations
+│   └── seed                        # optional local sample data
+├── cmd                             # seed and sandbox helper commands
+├── js                              # React PWA
+│   └── src
+│       ├── app                     # routes, mirroring the URL structure
+│       ├── components              # shared UI
+│       ├── lib                     # API client, queries, formatting
+│       └── sw.ts                   # service worker
+├── infra                           # Dockerfile and local Postgres compose file
+├── agents/plan                     # feature plans
+├── tools/nocomments                # lint rule: no code comments
+├── .github                         # workflows, composite actions, scripts
+└── Justfile                        # every dev command
+```
 
-Run migrations explicitly with `just migrate`; the server never applies migrations on startup. `just docker-build` builds the runtime image without migrations. Before deploying, apply migrations separately with the golang-migrate CLI against the target database.
+## Setup
 
-Production requires a public HTTPS URL, a cookie domain, secure cookies and Google OAuth credentials. Register the production Google callback at `<PUBLIC_URL>/auth/google/callback`. Bootstrap the first admin once with `just seed-admin <email>` against the production `DATABASE_URL`; admins manage everyone else from the Admin page. Each user registers `<PUBLIC_URL>/connections/oauth` as an allowed redirect URI in their own Plaid dashboard. Protect the database and backups: Plaid access tokens are encrypted, but the Plaid and Alpaca secrets users enter are stored in plaintext.
+### Requirements
 
-Push notifications for budget alerts are off until `VAPID_PUBLIC_KEY`, `VAPID_PRIVATE_KEY` and `VAPID_SUBJECT` are all set; in-app alerts work either way. Generate the key pair once per environment with `just vapid-keys` and set `VAPID_SUBJECT` to `mailto:<operator email>` or an `https://` URL. Rotating the keys invalidates every subscription, so users must turn alerts on again.
+Go, Node, [pnpm](https://pnpm.io/), [just](https://github.com/casey/just), Docker, golangci-lint, golang-migrate and jq.
 
-## CI/CD
+### Running locally
 
-GitHub Actions (`.github/workflows/ci.yaml`) runs on pull requests and `main`: Go lint, format and tests; frontend codegen, check and build; and a migration up/down cycle against a disposable Postgres container. When all three pass, it builds one `linux/amd64` image. Pull requests push `tahminator/fin:staging-<short-sha>` and `sha-<sha>` and comment the tags on the PR; nothing is deployed. `main` pushes `<short-sha>` and `sha-<sha>`, then creates the next plain `X.Y.Z` Git tag (the first is `1.0.0`).
+1. Copy `.env.example` to `.env`, fill in your Google OAuth client, and generate a `SECRET_KEY` with the command in the file. Keep that key: stored credentials can't be decrypted without it.
+2. Register `http://localhost:5173/auth/google/callback` on the Google OAuth client.
+3. Install, start Postgres and migrate:
 
-The tag push starts `.github/workflows/cd.yaml`. The tag points at a release commit whose parent is the `main` commit that was built, so CD promotes the parent SHA's image to `<version>` and `latest`, runs `just migrate` against `PRODUCTION_MIGRATION_DATABASE_URL`, then opens and merges the image-tag PR in `tahminator/k8s-personal`. Flux applies it; CI never touches the cluster, and a merged manifest update does not prove the app is healthy.
+   ```sh
+   just install
+   just db
+   just migrate
+   ```
 
-Secrets are repository-level: `DOCKER_HUB_PAT`, `_GITHUB_APP_APP_ID`, `_GITHUB_APP_INSTALLATION_ID` and `_GITHUB_APP_PEM_CONTENT` (shared), plus `PRODUCTION_MIGRATION_DATABASE_URL` for CD. Application runtime secrets belong in the SOPS-managed Kubernetes manifest, not CI.
+4. Allow yourself in, optionally with sample data:
 
-`backendTest` installs golangci-lint through the pipeline setup action, and the migration test runs `LocalPostgresClient` with Postgres 19 because fin's migrations use `uuidv7()`. Both require `@tahminator/pipeline` 1.0.105 or later. See `agents/plan/init.md` §12 for the full contract and prerequisites.
+   ```sh
+   just seed-admin you@example.com
+   just seed-dev you@example.com   # fictional accounts and transactions
+   ```
+
+5. Run `just dev` and open http://localhost:5173. After signing in, enter your Plaid and Alpaca keys on the onboarding screen.
+
+> [!TIP]
+> Mobile browsers must install the PWA before signing in. To use a desktop tab during development, set `VITE_SKIP_INSTALL_GATE=true` in `js/.env.local`. Set `SYNC_CRON=off` to stop scheduled syncs, which the seeded sample connection can't do.
+
+### Commands
+
+```sh
+just dev          # Postgres, migrations, codegen, API and web
+just lint         # Go and frontend checks
+just test         # backend tests
+just migration x  # new migration pair
+just --list       # everything else
+```
+
+## Deploying
+
+The server listens on `:8080` and also serves `/openapi.json`, `/swagger`, `/healthz`, `/readyz` and `/metrics`. Block `/metrics` at the ingress because it includes per-user data.
+
+- Migrations never run on startup. Apply them with `just migrate` against the target database first.
+- Production needs a public HTTPS URL, a cookie domain, secure cookies and Google OAuth credentials with `<PUBLIC_URL>/auth/google/callback` registered.
+- Bootstrap the first admin once with `just seed-admin <email>`. Admins manage everyone else from the Admin page.
+- Each user registers `<PUBLIC_URL>/connections/oauth` as a redirect URI in their own Plaid dashboard.
+- Web Push is off until `VAPID_PUBLIC_KEY`, `VAPID_PRIVATE_KEY` and `VAPID_SUBJECT` are set. Generate keys once with `just vapid-keys`.
+- `SYNC_CRON` controls scheduled syncs (default `*/15 * * * *`, or `off`).
+
+See [`agents/plan/init.md`](./agents/plan/init.md) for the full CI/CD contract and configuration.

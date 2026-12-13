@@ -22,6 +22,10 @@ function detailRows(
 ): DetailRow[] {
   const rows: DetailRow[] = [];
 
+  if (account.nickname !== null) {
+    rows.push({ label: "Bank name", value: account.name });
+  }
+
   if (account.officialName !== null && account.officialName !== account.name) {
     rows.push({ label: "Official name", value: account.officialName });
   }

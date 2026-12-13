@@ -3,9 +3,8 @@ import { useState } from "react";
 import { Link } from "react-router";
 
 import { accountSubtitle } from "@/app/connections/_components/account-labels";
-import { accountCardPath } from "@/app/connections/_components/account-links";
+import { accountEditPath } from "@/app/connections/_components/account-links";
 import { AccountLogo } from "@/components/account-logo";
-import { Button } from "@/components/ui/button";
 import { supportsCardArt } from "@/lib/card-art";
 import type { Account } from "@/lib/types/api";
 
@@ -36,8 +35,8 @@ function HeroArtwork({ account }: { account: Account }) {
   if (supportsCardArt(account)) {
     return (
       <Link
-        to={accountCardPath(account.id)}
-        aria-label="Change logo"
+        to={accountEditPath(account.id)}
+        aria-label="Edit account"
         className="w-3/5 max-w-72 transition-transform active:scale-[0.98]"
       >
         <HeroCardArt url={account.cardArtUrl} />
@@ -53,14 +52,9 @@ export function AccountHero({ account }: { account: Account }) {
     <header className="flex flex-col items-center gap-4 px-4 pt-2 text-center">
       <HeroArtwork account={account} />
       <div className="flex max-w-full min-w-0 flex-col gap-1">
-        <h1 className="type-title1 font-bold break-words">{account.name}</h1>
+        <h1 className="type-title1 font-bold break-words">{account.displayName}</h1>
         <p className="type-subheadline text-muted-foreground">{accountSubtitle(account)}</p>
       </div>
-      {supportsCardArt(account) ? (
-        <Button size="sm" variant="secondary" className="rounded-full" asChild>
-          <Link to={accountCardPath(account.id)}>Change logo</Link>
-        </Button>
-      ) : null}
     </header>
   );
 }

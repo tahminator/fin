@@ -42,7 +42,7 @@ function AccountRow({ account, hidden, onToggle }: AccountRowProps) {
         <ListRowLabel
           title={
             <>
-              {account.name}
+              {account.displayName}
               {account.mask === null ? null : (
                 <span className="text-muted-foreground"> ••{account.mask}</span>
               )}
@@ -60,7 +60,7 @@ function AccountRow({ account, hidden, onToggle }: AccountRowProps) {
         variant="ghost"
         size="icon"
         className="ml-1 shrink-0"
-        aria-label={hidden ? `Show ${account.name}` : `Hide ${account.name}`}
+        aria-label={hidden ? `Show ${account.displayName}` : `Hide ${account.displayName}`}
         aria-pressed={hidden}
         onClick={() => {
           onToggle(account.id);

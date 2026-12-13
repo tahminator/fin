@@ -19,7 +19,7 @@ export function ConnectionAccountRow({ account }: { account: Account }) {
     <ListRow className="p-0 not-first:before:left-17">
       <Link
         to={accountLink(account)}
-        state={{ title: account.name }}
+        state={{ title: account.displayName }}
         preventScrollReset
         className="flex min-h-13 w-full items-center gap-3 px-4 py-2 active:bg-fill"
       >
@@ -29,7 +29,7 @@ export function ConnectionAccountRow({ account }: { account: Account }) {
         <ListRowLabel
           title={
             <>
-              {account.name}
+              {account.displayName}
               {account.mask === null ? null : (
                 <span className="text-muted-foreground"> ••{account.mask}</span>
               )}

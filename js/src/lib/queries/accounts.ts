@@ -1,4 +1,7 @@
+import { useQueryClient } from "@tanstack/react-query";
+
 import { $api } from "@/lib/api/client";
+import { invalidateFinanceData } from "@/lib/queries/invalidate";
 import { flattenPages, nextPage, pageSize } from "@/lib/queries/pagination";
 
 const excludeType: "investment"[] = ["investment"];
@@ -43,5 +46,13 @@ export function useAllCashAccounts() {
 export function useAccount(accountId: string) {
   return $api.useQuery("get", "/api/accounts/{accountId}", {
     params: { path: { accountId } },
+  });
+}
+
+export function useSetAccountNickname() {
+  const queryClient = useQueryClient();
+
+  return $api.useMutation("put", "/api/accounts/{accountId}/nickname", {
+    onSuccess: () => invalidateFinanceData(queryClient),
   });
 }

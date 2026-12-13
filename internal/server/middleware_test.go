@@ -61,6 +61,45 @@ func (r *requestRecorder) HTTPRequestServed(group metrics.RouteGroup, method met
 	r.served = append(r.served, servedRequest{group: group, method: method, status: status})
 }
 
+type routeRecorder struct {
+	metrics.Noop
+	routes []metrics.Route
+}
+
+func (r *routeRecorder) RouteServed(route metrics.Route, _ int, _ time.Duration) {
+	r.routes = append(r.routes, route)
+}
+
+func TestObserveRecordsMatchedRoutePattern(t *testing.T) {
+	mux := http.NewServeMux()
+	mux.HandleFunc("GET /api/accounts/{id}", func(http.ResponseWriter, *http.Request) {})
+	mux.HandleFunc("/assets/", func(http.ResponseWriter, *http.Request) {})
+
+	tests := []struct {
+		method string
+		path   string
+		want   metrics.Route
+	}{
+		{method: http.MethodGet, path: "/api/accounts/42", want: "GET /api/accounts/{id}"},
+		{method: http.MethodGet, path: "/assets/app.js", want: "/assets/"},
+		{method: http.MethodPost, path: "/api/accounts/42", want: metrics.RouteUnmatched},
+		{method: http.MethodGet, path: "/unknown", want: metrics.RouteUnmatched},
+	}
+
+	for _, tc := range tests {
+		t.Run(tc.method+" "+tc.path, func(t *testing.T) {
+			recorder := &routeRecorder{}
+			observed := Observe(mux, recorder, slog.New(slog.DiscardHandler))
+
+			observed.ServeHTTP(httptest.NewRecorder(), httptest.NewRequestWithContext(t.Context(), tc.method, tc.path, nil))
+
+			if len(recorder.routes) != 1 || recorder.routes[0] != tc.want {
+				t.Errorf("routes = %q, want [%q]", recorder.routes, tc.want)
+			}
+		})
+	}
+}
+
 func TestObserveRecordsStatus(t *testing.T) {
 	tests := []struct {
 		name    string

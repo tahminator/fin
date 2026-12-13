@@ -68,12 +68,16 @@ func Observe(next http.Handler, recorder metrics.Recorder, logger *slog.Logger) 
 
 		elapsed := time.Since(started)
 
+		route := metrics.RouteOf(r.Pattern)
+
 		recorder.HTTPRequestServed(routeGroupOf(r.URL.Path), metrics.MethodOf(r.Method), writer.status, elapsed)
+		recorder.RouteServed(route, writer.status, elapsed)
 		logger.InfoContext(
 			r.Context(),
 			"request",
 			"method", r.Method,
 			"path", r.URL.Path,
+			"route", route.String(),
 			"status", writer.status,
 			"duration_ms", elapsed.Milliseconds(),
 		)

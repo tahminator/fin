@@ -118,3 +118,23 @@ func TestScheduledRunFinished(t *testing.T) {
 		}
 	}
 }
+
+func TestRouteServedIncrementsRouteAndStatusClass(t *testing.T) {
+	route := "GET /api/accounts/{id}"
+	target := watch(`route{route="GET /api/accounts/{id}",status_class="2xx"}`, httpRouteRequestsTotal.WithLabelValues(route, "2xx"), 1)
+	otherClass := watch(`route{route="GET /api/accounts/{id}",status_class="5xx"}`, httpRouteRequestsTotal.WithLabelValues(route, "5xx"), 0)
+
+	Prometheus{}.RouteServed(Route(route), 200, time.Millisecond)
+
+	assertDeltas(t, target, otherClass)
+}
+
+func TestQueryExecutedIncrementsMethodAndOutcome(t *testing.T) {
+	method := "AccountRepository.ListByUser"
+	target := watch(`db{method="AccountRepository.ListByUser",outcome="error"}`, dbQueriesTotal.WithLabelValues(method, "error"), 1)
+	other := watch(`db{method="AccountRepository.ListByUser",outcome="success"}`, dbQueriesTotal.WithLabelValues(method, "success"), 0)
+
+	Prometheus{}.QueryExecuted(RepositoryMethod(method), CallError, time.Millisecond)
+
+	assertDeltas(t, target, other)
+}

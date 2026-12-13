@@ -35,10 +35,13 @@ function AccountRow({ account, hidden, otherAccountIds, onToggle }: AccountRowPr
         )}
       >
         <div className="relative shrink-0">
-          <InstitutionLogo url={account.institutionLogoUrl} />
-          <span className="absolute -right-1 -bottom-1 flex size-4 items-center justify-center rounded-full bg-card ring-2 ring-card">
-            <AccountIcon account={account} className="size-2.5" />
+          <span className="flex size-8 items-center justify-center rounded-full bg-muted text-muted-foreground">
+            <AccountIcon account={account} />
           </span>
+          <InstitutionLogo
+            url={account.institutionLogoUrl}
+            className="absolute -right-1 -bottom-1 size-4 bg-card ring-2 ring-card [&_svg]:size-2.5"
+          />
         </div>
         <ListRowLabel
           title={

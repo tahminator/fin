@@ -13,7 +13,7 @@ import {
 } from "@/components/ui/dialog";
 import { useCreateBudget } from "@/lib/queries/budgets";
 
-export function AddBudgetDialog({ size = "sm" }: { size?: "sm" | "default" }) {
+export function AddBudgetDialog({ size = "icon-sm" }: { size?: "icon-sm" | "default" }) {
   const [open, setOpen] = useState(false);
   const create = useCreateBudget();
 
@@ -26,9 +26,9 @@ export function AddBudgetDialog({ size = "sm" }: { size?: "sm" | "default" }) {
       }}
     >
       <DialogTrigger asChild>
-        <Button size={size}>
+        <Button size={size} aria-label="Add budget">
           <PlusIcon />
-          Add budget
+          {size === "default" && "Add budget"}
         </Button>
       </DialogTrigger>
       <DialogContent>

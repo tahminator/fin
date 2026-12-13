@@ -123,9 +123,8 @@ export function TransactionsFilter() {
 
   if (accounts.data === undefined) {
     return (
-      <Button variant="outline" size="sm" disabled>
+      <Button variant="outline" size="icon-sm" aria-label="Filter accounts" disabled>
         <ListFilterIcon />
-        Filter
       </Button>
     );
   }
@@ -136,9 +135,8 @@ export function TransactionsFilter() {
   return (
     <Popover>
       <PopoverTrigger asChild>
-        <Button variant="outline" size="sm">
+        <Button variant="outline" size="icon-sm" aria-label="Filter accounts">
           <ListFilterIcon />
-          Filter
         </Button>
       </PopoverTrigger>
       <PopoverContent align="end" className="w-80">

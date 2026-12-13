@@ -1,5 +1,5 @@
-export function hideSearchParams(hide: string[], range?: string): URLSearchParams {
-  const params = new URLSearchParams(range === undefined ? {} : { range });
+export function hideSearchParams(hide: string[]): URLSearchParams {
+  const params = new URLSearchParams();
 
   for (const accountId of hide) {
     params.append("hide", accountId);

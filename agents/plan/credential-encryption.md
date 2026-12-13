@@ -4,7 +4,7 @@ Plaid's [Developer Policy](https://plaid.com/developer-policy/) says the client 
 
 This plan changes these sections of earlier plans:
 
-- init.md §4 (Database): migrations `000023_encrypt_provider_credentials` and, two releases later, `000025_drop_plaintext_provider_credentials`.
+- init.md §4 (Database): migrations `000023_encrypt_provider_credentials`, `000024_require_provider_credential_ciphertext` and `000025_drop_plaintext_provider_credentials`.
 - init.md §5.11 (Token encryption): `encryption.Cipher` gains `EncryptBound`/`DecryptBound` with additional data; `postgres.CredentialRepository` encrypts and decrypts credentials.
 - onboarding.md §1 (Storage): client IDs and secrets are encrypted at rest.
 - STYLEGUIDE.md (Encryption rule): per-user provider keys are encrypted, not plaintext.
@@ -31,12 +31,12 @@ Three releases. Every step can be reverted by `/revert` without losing keys, and
 - `Upsert` writes plaintext and ciphertext. Reads use plaintext only.
 - `CredentialRepository.SyncCiphertext` runs once in `serve` after the pool opens. It first decrypts one `connections.access_token_ciphertext` as a canary and stops if `SECRET_KEY` cannot read it. Then, for every row whose ciphertext is missing or does not decrypt to the current plaintext (a row an older image wrote), it encrypts, verifies by decrypting, and updates with `WHERE client_id = $old AND secret = $old`, so a concurrent save is never overwritten. It logs rows checked and encrypted; a failure is logged and the server still starts.
 
-**Release 2, `000024_require_provider_credential_ciphertext`** (this change). Ciphertext becomes authoritative. Deploy only once Release 1's startup log shows 0 rows encrypted.
+**Release 2, `000024_require_provider_credential_ciphertext`** (shipped 2026-12-13). Ciphertext becomes authoritative. Deploy only once Release 1's startup log shows 0 rows encrypted.
 
 - The migration sets both ciphertext columns `NOT NULL`. Down drops that constraint again. If any row still lacks ciphertext the migration fails and leaves the database dirty at 24 (`/try` stops before deploying; fix with `migrate force 23`), so before `/try` check that `SELECT count(*) FROM user_provider_credentials WHERE client_id_ciphertext IS NULL OR secret_ciphertext IS NULL;` is 0.
 - Reads switch to ciphertext. `Upsert` still writes both copies, and the startup sync still repairs rows written by an older image, so reverting to Release 1 reads accurate plaintext. The sync skips rows whose plaintext is `NULL`, so it keeps working if Release 3 is reverted and the plaintext columns come back empty.
 
-**Release 3, `000025_drop_plaintext_provider_credentials`.** Plaintext is removed.
+**Release 3, `000025_drop_plaintext_provider_credentials`** (this change). Plaintext is removed.
 
 - The migration drops `client_id` and `secret`. Down re-adds them as nullable, which Release 2 tolerates because it reads only ciphertext; the plaintext itself is gone for good, which is the point.
 - The plaintext code paths and the startup sync are removed.

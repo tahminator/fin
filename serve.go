@@ -94,13 +94,6 @@ func serve() error {
 
 	metrics.WatchDatabase(metricsRepo, pool)
 
-	credentialSync, err := credentials.SyncCiphertext(ctx)
-	if err != nil {
-		logger.ErrorContext(ctx, "sync credential ciphertext", "error", err, "checked", credentialSync.Checked, "encrypted", credentialSync.Encrypted)
-	} else {
-		logger.InfoContext(ctx, "synced credential ciphertext", "checked", credentialSync.Checked, "encrypted", credentialSync.Encrypted)
-	}
-
 	httpClient := &http.Client{Timeout: providerTimeout}
 	accountProvider := plaid.New(httpClient, recorder, cfg.PlaidCountryCodes)
 

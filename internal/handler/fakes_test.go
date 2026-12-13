@@ -211,12 +211,17 @@ func (f *fakeCatalog) Card(ctx context.Context, id string) (domain.CatalogCard, 
 
 type fakeTransactions struct {
 	repository.TransactionRepository
-	listByUser func(ctx context.Context, userID uuid.UUID, filter repository.TransactionFilter, limit, offset int) ([]domain.Transaction, int, error)
-	get        func(ctx context.Context, userID, id uuid.UUID) (domain.Transaction, error)
+	listByUser  func(ctx context.Context, userID uuid.UUID, filter repository.TransactionFilter, limit, offset int) ([]domain.Transaction, int, error)
+	get         func(ctx context.Context, userID, id uuid.UUID) (domain.Transaction, error)
+	listLocated func(ctx context.Context, userID uuid.UUID, filter repository.LocatedTransactionFilter, limit int) ([]domain.LocatedTransaction, error)
 }
 
 func (f *fakeTransactions) Get(ctx context.Context, userID, id uuid.UUID) (domain.Transaction, error) {
 	return f.get(ctx, userID, id)
+}
+
+func (f *fakeTransactions) ListLocated(ctx context.Context, userID uuid.UUID, filter repository.LocatedTransactionFilter, limit int) ([]domain.LocatedTransaction, error) {
+	return f.listLocated(ctx, userID, filter, limit)
 }
 
 func (f *fakeTransactions) ListByUser(ctx context.Context, userID uuid.UUID, filter repository.TransactionFilter, limit, offset int) ([]domain.Transaction, int, error) {

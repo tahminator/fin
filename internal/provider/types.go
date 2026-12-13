@@ -41,6 +41,16 @@ type Transaction struct {
 	Category          *string
 	Pending           bool
 	PendingExternalID *string
+	Location          *Location
+}
+
+type Location struct {
+	Latitude  float64
+	Longitude float64
+	Address   *string
+	City      *string
+	Region    *string
+	Country   *string
 }
 
 type SyncResult struct {

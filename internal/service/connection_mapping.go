@@ -49,6 +49,7 @@ func toDomainTransactions(transactions []provider.Transaction, accountIDs map[st
 			Pending:      transaction.Pending,
 
 			PendingExternalID: transaction.PendingExternalID,
+			Location:          toDomainLocation(transaction.Location),
 		})
 	}
 
@@ -85,6 +86,21 @@ func toDomainRecurringStreams(streams []provider.RecurringStream, accountIDs map
 	}
 
 	return mapped
+}
+
+func toDomainLocation(location *provider.Location) *domain.TransactionLocation {
+	if location == nil {
+		return nil
+	}
+
+	return &domain.TransactionLocation{
+		Latitude:  location.Latitude,
+		Longitude: location.Longitude,
+		Address:   location.Address,
+		City:      location.City,
+		Region:    location.Region,
+		Country:   location.Country,
+	}
 }
 
 func toDomainInvestmentHoldings(result provider.InvestmentHoldingsResult) ([]domain.InvestmentSecurity, []domain.InvestmentHolding) {

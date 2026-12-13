@@ -556,3 +556,41 @@ func TestMapTransactionsPreservesOrderAndIsNeverNil(t *testing.T) {
 		t.Fatalf("got amounts %q %q, want -1 and 2", mapped[0].Amount, mapped[1].Amount)
 	}
 }
+
+func TestMapLocation(t *testing.T) {
+	tests := []struct {
+		name     string
+		location *plaidsdk.Location
+		want     *provider.Location
+	}{
+		{name: "missing", location: nil, want: nil},
+		{name: "no coordinates", location: &plaidsdk.Location{City: new("Austin")}, want: nil},
+		{name: "null island", location: &plaidsdk.Location{Lat: new(0.0), Lon: new(0.0)}, want: nil},
+		{name: "out of range", location: &plaidsdk.Location{Lat: new(91.0), Lon: new(10.0)}, want: nil},
+		{name: "not a number", location: &plaidsdk.Location{Lat: new(math.NaN()), Lon: new(10.0)}, want: nil},
+		{
+			name:     "full",
+			location: &plaidsdk.Location{Lat: new(30.27), Lon: new(-97.74), Address: new(""), City: new("Austin"), Region: new("TX"), Country: new("US")},
+			want:     &provider.Location{Latitude: 30.27, Longitude: -97.74, City: new("Austin"), Region: new("TX"), Country: new("US")},
+		},
+	}
+
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			got := mapLocation(tt.location)
+
+			if (got == nil) != (tt.want == nil) {
+				t.Fatalf("location = %+v, want %+v", got, tt.want)
+			}
+
+			if got == nil {
+				return
+			}
+
+			if got.Latitude != tt.want.Latitude || got.Longitude != tt.want.Longitude || got.Address != nil ||
+				*got.City != *tt.want.City || *got.Region != *tt.want.Region || *got.Country != *tt.want.Country {
+				t.Errorf("location = %+v, want %+v", got, tt.want)
+			}
+		})
+	}
+}

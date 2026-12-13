@@ -138,6 +138,68 @@ func (r *TransactionRepository) ListByUser(
 	return transactions, total, nil
 }
 
+const listLocatedTransactionsByUser = `
+SELECT
+    t.id,
+    t.account_id,
+    COALESCE(a.nickname, a.name) AS account_name,
+    t.external_id,
+    t.amount::text               AS amount,
+    t.currency,
+    t.posted_on,
+    t.authorized_on,
+    t.name,
+    t.merchant_name,
+    t.category,
+    t.pending,
+    t.category_override IS NOT NULL AS category_edited,
+    t.latitude,
+    t.longitude,
+    t.address,
+    t.city,
+    t.region,
+    t.country
+FROM transactions AS t
+JOIN accounts AS a ON a.id = t.account_id
+WHERE t.user_id = $1
+  AND t.latitude IS NOT NULL
+  AND t.longitude IS NOT NULL
+  AND ($2::int IS NULL OR t.posted_on > current_date - $2::int)
+  AND ($3::uuid IS NULL OR t.account_id = $3)
+  AND ($4::uuid[] IS NULL OR t.account_id <> ALL($4::uuid[]))
+  AND a.type <> ALL($5::text[])
+ORDER BY t.posted_on DESC, t.id DESC
+LIMIT $6;
+`
+
+func (r *TransactionRepository) ListLocated(
+	ctx context.Context,
+	userID uuid.UUID,
+	filter repository.LocatedTransactionFilter,
+	limit int,
+) ([]domain.LocatedTransaction, error) {
+	rows, err := r.pool.Query(
+		ctx,
+		listLocatedTransactionsByUser,
+		userID,
+		filter.Days,
+		filter.AccountID,
+		filter.ExcludeAccountID,
+		accountTypeStrings(filter.ExcludeAccountTypes),
+		limit,
+	)
+	if err != nil {
+		return nil, fmt.Errorf("query located transactions: %w", err)
+	}
+
+	transactions, err := pgx.CollectRows(rows, pgx.RowToStructByName[domain.LocatedTransaction])
+	if err != nil {
+		return nil, fmt.Errorf("collect located transactions: %w", err)
+	}
+
+	return transactions, nil
+}
+
 const setTransactionCategory = `
 UPDATE transactions AS t
 SET category_override = $3,
@@ -174,7 +236,13 @@ INSERT INTO transactions (
     category,
     provider_category,
     category_override,
-    pending
+    pending,
+    latitude,
+    longitude,
+    address,
+    city,
+    region,
+    country
 )
 SELECT
     a.user_id,
@@ -189,7 +257,13 @@ SELECT
     COALESCE(p.category_override, input.category),
     input.category,
     p.category_override,
-    input.pending
+    input.pending,
+    input.latitude,
+    input.longitude,
+    input.address,
+    input.city,
+    input.region,
+    input.country
 FROM unnest(
     $2::uuid[],
     $3::text[],
@@ -201,7 +275,13 @@ FROM unnest(
     $9::text[],
     $10::text[],
     $11::boolean[],
-    $12::text[]
+    $12::text[],
+    $13::float8[],
+    $14::float8[],
+    $15::text[],
+    $16::text[],
+    $17::text[],
+    $18::text[]
 ) AS input (
     account_id,
     external_id,
@@ -213,7 +293,13 @@ FROM unnest(
     merchant_name,
     category,
     pending,
-    pending_external_id
+    pending_external_id,
+    latitude,
+    longitude,
+    address,
+    city,
+    region,
+    country
 )
 JOIN accounts AS a ON a.id = input.account_id
 LEFT JOIN transactions AS p
@@ -230,6 +316,12 @@ SET amount            = EXCLUDED.amount,
     category          = COALESCE(transactions.category_override, EXCLUDED.provider_category),
     provider_category = EXCLUDED.provider_category,
     pending           = EXCLUDED.pending,
+    latitude          = EXCLUDED.latitude,
+    longitude         = EXCLUDED.longitude,
+    address           = EXCLUDED.address,
+    city              = EXCLUDED.city,
+    region            = EXCLUDED.region,
+    country           = EXCLUDED.country,
     updated_at        = now();
 `
 
@@ -255,6 +347,12 @@ func (r *TransactionRepository) Upsert(ctx context.Context, userID uuid.UUID, tr
 		columns.categories,
 		columns.pending,
 		columns.pendingIDs,
+		columns.latitudes,
+		columns.longitudes,
+		columns.addresses,
+		columns.cities,
+		columns.regions,
+		columns.countries,
 	)
 	if err != nil {
 		return fmt.Errorf("upsert transactions: %w", err)

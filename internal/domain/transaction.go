@@ -19,6 +19,21 @@ type Transaction struct {
 	Category     *string    `db:"category"`
 	Pending      bool       `db:"pending"`
 
-	CategoryEdited    bool    `db:"category_edited"`
-	PendingExternalID *string `db:"-"`
+	CategoryEdited    bool                 `db:"category_edited"`
+	PendingExternalID *string              `db:"-"`
+	Location          *TransactionLocation `db:"-"`
+}
+
+type TransactionLocation struct {
+	Latitude  float64 `db:"latitude"`
+	Longitude float64 `db:"longitude"`
+	Address   *string `db:"address"`
+	City      *string `db:"city"`
+	Region    *string `db:"region"`
+	Country   *string `db:"country"`
+}
+
+type LocatedTransaction struct {
+	Transaction
+	TransactionLocation
 }

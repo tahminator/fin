@@ -11,7 +11,7 @@ export function AccountTransactionPage() {
   return (
     <TransactionDetailPanel
       transactionId={transactionId}
-      backLabel={account.data?.name ?? "Account"}
+      backLabel={account.data?.displayName ?? "Account"}
       backTo={accountPath(accountId)}
     />
   );

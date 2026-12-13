@@ -68,7 +68,7 @@ function ConnectionGroupFields({
                 onToggleAccount(account.id, checked === true);
               }}
             />
-            {account.name}
+            {account.displayName}
             {account.mask === null ? null : ` ••${account.mask}`}
           </label>
         ))}

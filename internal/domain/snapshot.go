@@ -17,5 +17,4 @@ type UserSnapshot struct {
 	Transactions          int                      `db:"transactions"`
 	OldestSyncAt          *time.Time               `db:"oldest_sync_at"`
 	PushSubscriptions     int                      `db:"push_subscriptions"`
-	NetWorthByCurrency    map[string]string        `db:"-"`
 }

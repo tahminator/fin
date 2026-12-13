@@ -55,6 +55,38 @@ func toDomainTransactions(transactions []provider.Transaction, accountIDs map[st
 	return mapped
 }
 
+func toDomainRecurringStreams(streams []provider.RecurringStream, accountIDs map[string]uuid.UUID) []domain.ProviderRecurringStream {
+	mapped := make([]domain.ProviderRecurringStream, 0, len(streams))
+
+	for _, stream := range streams {
+		accountID, ok := accountIDs[stream.AccountExternalID]
+		if !ok {
+			continue
+		}
+
+		mapped = append(mapped, domain.ProviderRecurringStream{
+			AccountID:              accountID,
+			ExternalID:             stream.ExternalID,
+			Direction:              stream.Direction,
+			Name:                   stream.Name,
+			Frequency:              stream.Frequency,
+			LastAmount:             stream.LastAmount,
+			AverageAmount:          stream.AverageAmount,
+			Currency:               stream.Currency,
+			FirstOn:                stream.FirstOn,
+			LastOn:                 stream.LastOn,
+			NextOn:                 stream.NextOn,
+			Status:                 stream.Status,
+			Active:                 stream.Active,
+			Category:               stream.Category,
+			CategoryDetailed:       stream.CategoryDetailed,
+			TransactionExternalIDs: stream.TransactionExternalIDs,
+		})
+	}
+
+	return mapped
+}
+
 func toDomainInvestmentHoldings(result provider.InvestmentHoldingsResult) ([]domain.InvestmentSecurity, []domain.InvestmentHolding) {
 	holdings := make([]domain.InvestmentHolding, 0, len(result.Holdings))
 	for _, holding := range result.Holdings {

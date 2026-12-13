@@ -4,7 +4,7 @@ import { PortfolioSummary } from "@/app/investments/_components/portfolio-summar
 import { PositionList } from "@/app/investments/_components/position-list";
 import { EmptyState } from "@/components/empty-state";
 import { ErrorState } from "@/components/error-state";
-import { LoadingState } from "@/components/loading-state";
+import { ListSkeleton, LoadingRegion, SummaryCardSkeleton } from "@/components/skeletons";
 import { usePortfolioPerformance } from "@/lib/queries/investments";
 import type { PortfolioRange } from "@/lib/types/api";
 
@@ -12,7 +12,12 @@ export function AccountView({ range, accountId }: { range: PortfolioRange; accou
   const performance = usePortfolioPerformance(range, { accountId });
 
   if (performance.isPending) {
-    return <LoadingState />;
+    return (
+      <LoadingRegion label="Loading account">
+        <SummaryCardSkeleton chart="area" change rangePicker />
+        <ListSkeleton header rows={3} leading="badge" />
+      </LoadingRegion>
+    );
   }
 
   if (performance.isError) {

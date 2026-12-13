@@ -1,11 +1,12 @@
 import { Link, Outlet } from "react-router";
 
 import { AccountsOverview } from "@/app/_components/home/accounts-overview";
+import { ActivityCardSkeleton } from "@/app/_components/home/activity-skeleton";
 import { AdminLink } from "@/app/_components/home/admin-link";
 import { EmptyState } from "@/components/empty-state";
 import { ErrorState } from "@/components/error-state";
-import { LoadingState } from "@/components/loading-state";
 import { PageHeader } from "@/components/page-header";
+import { ListSkeleton, LoadingRegion, SummaryCardSkeleton } from "@/components/skeletons";
 import { Button } from "@/components/ui/button";
 import { useCashAccounts } from "@/lib/queries/accounts";
 
@@ -13,7 +14,13 @@ function HomeContent() {
   const accounts = useCashAccounts();
 
   if (accounts.isPending) {
-    return <LoadingState />;
+    return (
+      <LoadingRegion label="Loading accounts">
+        <SummaryCardSkeleton stats />
+        <ActivityCardSkeleton />
+        <ListSkeleton header rows={4} />
+      </LoadingRegion>
+    );
   }
 
   if (accounts.isError) {

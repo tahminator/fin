@@ -2,7 +2,7 @@ import type { To } from "react-router";
 
 import { DetailPanel } from "@/components/detail-panel";
 import { ErrorState } from "@/components/error-state";
-import { LoadingState } from "@/components/loading-state";
+import { DetailListSkeleton } from "@/components/skeletons";
 import { TransactionDetailView } from "@/components/transaction-detail";
 import { useDetailTitle } from "@/lib/hooks/use-detail-title";
 import { useTransaction } from "@/lib/queries/transactions";
@@ -17,7 +17,7 @@ function TransactionDetailContent({ transactionId }: { transactionId: string }) 
   const transaction = useTransaction(transactionId);
 
   if (transaction.isPending) {
-    return <LoadingState />;
+    return <DetailListSkeleton />;
   }
 
   if (transaction.isError) {

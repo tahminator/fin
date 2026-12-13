@@ -3,7 +3,7 @@ import { Link } from "react-router";
 import { EmptyState } from "@/components/empty-state";
 import { ErrorState } from "@/components/error-state";
 import { ListRow, ListRowLabel, ListSection } from "@/components/list-section";
-import { LoadingState } from "@/components/loading-state";
+import { ListSkeleton, LoadingRegion } from "@/components/skeletons";
 import { formatMoney, formatSpendingCategory, uncategorized } from "@/lib/format";
 import { useCategorySpending } from "@/lib/queries/summary";
 import { hideSearchParams } from "@/lib/search-params";
@@ -78,7 +78,11 @@ export function SpendingList({ hide, range }: { hide: string[]; range: SummaryRa
   const spending = useCategorySpending(hide, range);
 
   if (spending.isPending) {
-    return <LoadingState />;
+    return (
+      <LoadingRegion label="Loading spending">
+        <ListSkeleton header rows={5} leading="none" />
+      </LoadingRegion>
+    );
   }
 
   if (spending.isError) {

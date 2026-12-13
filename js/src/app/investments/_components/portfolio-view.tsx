@@ -5,7 +5,7 @@ import { MarketDataNotice } from "@/app/investments/_components/market-data-noti
 import { PortfolioSummary } from "@/app/investments/_components/portfolio-summary";
 import { PositionList } from "@/app/investments/_components/position-list";
 import { ErrorState } from "@/components/error-state";
-import { LoadingState } from "@/components/loading-state";
+import { ListSkeleton, LoadingRegion, SummaryCardSkeleton } from "@/components/skeletons";
 import { usePortfolioPerformance } from "@/lib/queries/investments";
 import type { PortfolioRange } from "@/lib/types/api";
 
@@ -13,7 +13,13 @@ export function PortfolioView({ range }: { range: PortfolioRange }) {
   const performance = usePortfolioPerformance(range, {});
 
   if (performance.isPending) {
-    return <LoadingState />;
+    return (
+      <LoadingRegion label="Loading portfolio">
+        <SummaryCardSkeleton chart="area" change rangePicker />
+        <ListSkeleton header rows={4} leading="badge" />
+        <ListSkeleton header rows={2} leading="none" />
+      </LoadingRegion>
+    );
   }
 
   if (performance.isError) {

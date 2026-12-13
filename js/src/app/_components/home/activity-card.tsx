@@ -1,9 +1,9 @@
+import { ActivityContentSkeleton } from "@/app/_components/home/activity-skeleton";
 import { CashFlowChart } from "@/app/_components/home/cash-flow-chart";
 import { SpendingPie } from "@/app/_components/home/spending-pie";
 import { ErrorState } from "@/components/error-state";
 import { RangePicker } from "@/components/range-picker";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
-import { Skeleton } from "@/components/ui/skeleton";
 import { useSummaryRange } from "@/lib/hooks/use-summary-range";
 import { useCashFlow, useCategorySpending } from "@/lib/queries/summary";
 import { hideSearchParams } from "@/lib/search-params";
@@ -15,7 +15,7 @@ function ActivityContent({ hide, range }: { hide: string[]; range: SummaryRange 
   const spending = useCategorySpending(hide, range);
 
   if (cashFlow.isPending || spending.isPending) {
-    return <Skeleton className="h-44 w-full rounded-2xl" />;
+    return <ActivityContentSkeleton />;
   }
 
   if (cashFlow.isError) {

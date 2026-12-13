@@ -4,7 +4,7 @@ import { PortfolioSummary } from "@/app/investments/_components/portfolio-summar
 import { PositionDetails } from "@/app/investments/_components/position-details";
 import { EmptyState } from "@/components/empty-state";
 import { ErrorState } from "@/components/error-state";
-import { LoadingState } from "@/components/loading-state";
+import { ListSkeleton, LoadingRegion, SummaryCardSkeleton } from "@/components/skeletons";
 import { usePortfolioPerformance } from "@/lib/queries/investments";
 import type { InvestmentScope } from "@/lib/queries/investments";
 import type { PortfolioRange } from "@/lib/types/api";
@@ -13,7 +13,12 @@ export function HoldingView({ range, scope }: { range: PortfolioRange; scope: In
   const performance = usePortfolioPerformance(range, scope);
 
   if (performance.isPending) {
-    return <LoadingState />;
+    return (
+      <LoadingRegion label="Loading holding">
+        <SummaryCardSkeleton chart="area" change rangePicker />
+        <ListSkeleton header rows={4} leading="none" subtitle={false} />
+      </LoadingRegion>
+    );
   }
 
   if (performance.isError) {

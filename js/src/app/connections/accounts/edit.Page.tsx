@@ -4,7 +4,8 @@ import { AccountEditForm } from "@/app/connections/_components/account-edit-form
 import { accountPath } from "@/app/connections/_components/account-links";
 import { DetailPanel } from "@/components/detail-panel";
 import { ErrorState } from "@/components/error-state";
-import { LoadingState } from "@/components/loading-state";
+import { ListSkeleton, LoadingRegion } from "@/components/skeletons";
+import { Skeleton } from "@/components/ui/skeleton";
 import { useAccount } from "@/lib/queries/accounts";
 
 export function AccountEditPage() {
@@ -25,7 +26,12 @@ export function AccountEditPage() {
   if (account.isPending) {
     return (
       <DetailPanel title="Edit account" backLabel={backLabel} backTo={accountPath(accountId)}>
-        <LoadingState />
+        <LoadingRegion label="Loading account">
+          <div className="flex flex-col gap-6">
+            <ListSkeleton header rows={1} leading="none" trailing={false} subtitle={false} />
+            <Skeleton className="h-10 w-full rounded-full" />
+          </div>
+        </LoadingRegion>
       </DetailPanel>
     );
   }

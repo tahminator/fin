@@ -3,8 +3,8 @@ import { MarketDataNotice } from "@/app/investments/_components/market-data-noti
 import { MarketPerformanceSummary } from "@/app/investments/_components/portfolio-summary";
 import { EmptyState } from "@/components/empty-state";
 import { ErrorState } from "@/components/error-state";
-import { LoadingState } from "@/components/loading-state";
 import { RangePicker } from "@/components/range-picker";
+import { LoadingRegion, SummaryCardSkeleton } from "@/components/skeletons";
 import { usePortfolioPerformance } from "@/lib/queries/investments";
 import type { InvestmentScope } from "@/lib/queries/investments";
 import type { PortfolioRange } from "@/lib/types/api";
@@ -19,7 +19,11 @@ export function MarketPerformanceView({
   const performance = usePortfolioPerformance(range, scope);
 
   if (performance.isPending) {
-    return <LoadingState />;
+    return (
+      <LoadingRegion label="Loading market performance">
+        <SummaryCardSkeleton chart="area" change rangePicker />
+      </LoadingRegion>
+    );
   }
 
   if (performance.isError) {

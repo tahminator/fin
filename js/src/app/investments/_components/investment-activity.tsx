@@ -3,7 +3,7 @@ import { Link } from "react-router";
 import { ErrorState } from "@/components/error-state";
 import { ListRow, ListRowLabel, ListSection } from "@/components/list-section";
 import { LoadMoreButton } from "@/components/load-more-button";
-import { Skeleton } from "@/components/ui/skeleton";
+import { ListSkeleton, LoadingRegion } from "@/components/skeletons";
 import { formatDate, formatMoney, isNegative } from "@/lib/format";
 import type { InvestmentScope } from "@/lib/queries/investments";
 import { useInvestmentTransactions } from "@/lib/queries/investments";
@@ -13,7 +13,11 @@ export function InvestmentActivity({ scope }: { scope: InvestmentScope }) {
   const transactions = useInvestmentTransactions(scope);
 
   if (transactions.isPending) {
-    return <Skeleton className="h-40 w-full rounded-[26px] bg-card" />;
+    return (
+      <LoadingRegion label="Loading activity">
+        <ListSkeleton header rows={3} leading="none" />
+      </LoadingRegion>
+    );
   }
 
   if (transactions.isError) {

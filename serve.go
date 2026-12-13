@@ -94,11 +94,11 @@ func serve() error {
 
 	metrics.WatchDatabase(metricsRepo, pool)
 
-	encryptedCredentials, err := credentials.EncryptPlaintext(ctx)
+	credentialSync, err := credentials.SyncCiphertext(ctx)
 	if err != nil {
-		logger.ErrorContext(ctx, "encrypt plaintext credentials", "error", err, "encrypted", encryptedCredentials)
+		logger.ErrorContext(ctx, "sync credential ciphertext", "error", err, "checked", credentialSync.Checked, "encrypted", credentialSync.Encrypted)
 	} else {
-		logger.InfoContext(ctx, "encrypted plaintext credentials", "encrypted", encryptedCredentials)
+		logger.InfoContext(ctx, "synced credential ciphertext", "checked", credentialSync.Checked, "encrypted", credentialSync.Encrypted)
 	}
 
 	httpClient := &http.Client{Timeout: providerTimeout}

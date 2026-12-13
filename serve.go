@@ -138,6 +138,7 @@ func serve() error {
 		cfg.PlaidRedirectURI(),
 		budgetService,
 	)
+	subscriptionService := service.NewSubscriptionService(recurringStreams, transactions)
 	notificationService := service.NewNotificationService(connections, budgets, budgetAlerts)
 	oauthService := service.NewOAuthService(
 		service.OAuthConfig{
@@ -167,7 +168,8 @@ func serve() error {
 		Connections:    handler.NewConnectionHandler(connections, connectionService),
 		Accounts:       handler.NewAccountHandler(accounts),
 		CardArt:        handler.NewCardArtHandler(cardArtService),
-		Transactions:   handler.NewTransactionHandler(transactions, service.NewTransactionService(transactions, budgetService)),
+		Transactions:   handler.NewTransactionHandler(transactions, service.NewTransactionService(transactions, budgetService), subscriptionService),
+		Subscriptions:  handler.NewSubscriptionHandler(recurringStreams, subscriptionService),
 		Investments:    handler.NewInvestmentHandler(investments, portfolioService),
 		Notifications:  handler.NewNotificationHandler(notificationService),
 		Budgets:        handler.NewBudgetHandler(budgetService),

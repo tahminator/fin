@@ -85,7 +85,7 @@ func (n *Nominatim) search(ctx context.Context, place domain.Place, withStreet b
 	if err != nil {
 		return nil, fmt.Errorf("geocode request: %w", err)
 	}
-	defer response.Body.Close()
+	defer func() { _ = response.Body.Close() }()
 
 	if response.StatusCode != http.StatusOK {
 		return nil, fmt.Errorf("geocode request: status %d", response.StatusCode)

@@ -17,6 +17,24 @@ function prefersReducedMotion(): boolean {
   return globalThis.matchMedia("(prefers-reduced-motion: reduce)").matches;
 }
 
+function edgeDrag(event: TouchEvent<HTMLDivElement>, leaving: boolean): Drag | null {
+  if (event.touches.length !== 1) {
+    return null;
+  }
+
+  const touch = event.touches.item(0);
+
+  if (touch.clientX > edgeWidth) {
+    return null;
+  }
+
+  event.stopPropagation();
+
+  return leaving
+    ? null
+    : { startX: touch.clientX, startY: touch.clientY, offset: 0, active: false };
+}
+
 export function useSwipeBack(onBack: () => void) {
   const panelRef = useRef<HTMLDivElement>(null);
   const drag = useRef<Drag | null>(null);
@@ -50,18 +68,7 @@ export function useSwipeBack(onBack: () => void) {
   }
 
   function onTouchStart(event: TouchEvent<HTMLDivElement>) {
-    if (event.touches.length !== 1) {
-      drag.current = null;
-
-      return;
-    }
-
-    const touch = event.touches.item(0);
-
-    drag.current =
-      touch.clientX > edgeWidth || leaving.current
-        ? null
-        : { startX: touch.clientX, startY: touch.clientY, offset: 0, active: false };
+    drag.current = edgeDrag(event, leaving.current);
   }
 
   function onTouchMove(event: TouchEvent<HTMLDivElement>) {

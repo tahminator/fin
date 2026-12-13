@@ -6,7 +6,7 @@ A subscription is not a category. Netflix stays `ENTERTAINMENT` for budgets and 
 
 ## Changes to earlier plans
 
-- [init.md](init.md) §4 Database: migration `000028_create_recurring_streams`.
+- [init.md](init.md) §4 Database: migration `000033_create_recurring_streams`.
 - [init.md](init.md) §5.3 Repository interfaces: `RecurringStreamRepository`.
 - [init.md](init.md) §5.4 Provider abstraction: `Provider.RecurringStreams`.
 - [init.md](init.md) §1 Metric labels: provider operation `recurring_transactions`.
@@ -17,7 +17,7 @@ A subscription is not a category. Netflix stays `ENTERTAINMENT` for budgets and 
 
 ## Data
 
-`000028_create_recurring_streams` creates one table holding both Plaid's streams and the person's own additions:
+`000033_create_recurring_streams` creates one table holding both Plaid's streams and the person's own additions:
 
 | Column                     | Type            | Notes                                                                                         |
 | -------------------------- | --------------- | --------------------------------------------------------------------------------------------- |

@@ -103,6 +103,15 @@ func NewTransactionHandler(
 
 func (h *TransactionHandler) Register(api huma.API) {
 	huma.Register(api, huma.Operation{
+		OperationID: "list-transaction-locations",
+		Method:      http.MethodGet,
+		Path:        "/transactions/locations",
+		Summary:     "List transactions that carry a map location, newest first",
+		Tags:        []string{"transactions"},
+		Security:    cookieAuth,
+	}, h.locations)
+
+	huma.Register(api, huma.Operation{
 		OperationID: "get-transaction",
 		Method:      http.MethodGet,
 		Path:        "/transactions/{transactionId}",

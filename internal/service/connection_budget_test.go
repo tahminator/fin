@@ -106,6 +106,10 @@ func TestBudgetsAreCheckedAfterEverySuccessfulSync(t *testing.T) {
 			if !slices.Equal(f.budgetChecks, []uuid.UUID{f.userID}) {
 				t.Errorf("budget checks = %v, want one for %v", f.budgetChecks, f.userID)
 			}
+
+			if f.placeWakes != 1 {
+				t.Errorf("place wakes = %d, want one so new places are geocoded right away", f.placeWakes)
+			}
 		})
 	}
 }
@@ -143,6 +147,10 @@ func TestBudgetsAreNotCheckedAfterFailedSync(t *testing.T) {
 
 				if len(f.budgetChecks) != 0 {
 					t.Errorf("budget checks = %v, want none", f.budgetChecks)
+				}
+
+				if f.placeWakes != 0 {
+					t.Errorf("place wakes = %d, want none", f.placeWakes)
 				}
 			})
 		}

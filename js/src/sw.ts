@@ -23,6 +23,8 @@ interface PushPayload {
 
 const remoteImageMaxAgeSeconds = 7 * 24 * 60 * 60;
 
+const mapTileMaxAgeSeconds = 30 * 24 * 60 * 60;
+
 clientsClaim();
 
 precacheAndRoute(self.__WB_MANIFEST);
@@ -46,8 +48,22 @@ registerRoute(
   }),
 );
 
+const isMapTile = (url: URL) => url.hostname === "tiles.openfreemap.org";
+
 registerRoute(
-  ({ request, sameOrigin }) => request.destination === "image" && !sameOrigin,
+  ({ url }) => isMapTile(url),
+  new CacheFirst({
+    cacheName: "map-tiles",
+    plugins: [
+      new ExpirationPlugin({ maxAgeSeconds: mapTileMaxAgeSeconds, maxEntries: 500 }),
+      new CacheableResponsePlugin({ statuses: [0, 200] }),
+    ],
+  }),
+);
+
+registerRoute(
+  ({ request, sameOrigin, url }) =>
+    request.destination === "image" && !sameOrigin && !isMapTile(url),
   new CacheFirst({
     cacheName: "remote-images",
     plugins: [

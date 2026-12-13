@@ -87,8 +87,9 @@ func newRouter(t *testing.T, resolver fakeResolver) http.Handler {
 		Transactions:   handler.NewTransactionHandler(fakeTransactions{}),
 		Notifications:  handler.NewNotificationHandler(service.NewNotificationService(fakeConnections{}, nil, nil)),
 		Version:        handler.NewVersionHandler("1.2.3"),
-		AdminUsers:     handler.NewAdminUserHandler(fakeUsers{}, service.NewUserService(fakeUsers{})),
-		Terms:          handler.NewTermsHandler(service.NewUserService(fakeUsers{})),
+		AdminUsers:     handler.NewAdminUserHandler(fakeUsers{}, service.NewUserService(fakeUsers{}, connections)),
+		Terms:          handler.NewTermsHandler(service.NewUserService(fakeUsers{}, connections)),
+		Deletion:       handler.NewAccountDeletionHandler(service.NewUserService(fakeUsers{}, connections), handler.CookieConfig{}),
 		RequireSession: server.RequireSession(api, resolver),
 		SPA:            server.NewSPA(newDist(t)),
 	})

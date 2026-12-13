@@ -1,3 +1,4 @@
+import { DeleteAccountDialog } from "@/app/_components/delete-account/delete-account-dialog";
 import { SignOutButton } from "@/app/_components/sign-out-button";
 import { TermsText } from "@/app/_components/terms-text";
 import { ThemeToggle } from "@/app/_components/theme-provider";
@@ -42,6 +43,10 @@ export function TermsAcceptance() {
         >
           {accept.isPending ? <Spinner /> : null}I agree
         </Button>
+        <p className="px-1 text-center type-footnote text-muted-foreground">
+          Don’t agree? You can delete your account and everything in it instead.
+        </p>
+        <DeleteAccountDialog subtle />
       </main>
     </div>
   );

@@ -26,6 +26,7 @@ type Handlers struct {
 	ProviderKeys   *handler.ProviderKeysHandler
 	Terms          *handler.TermsHandler
 	AdminUsers     *handler.AdminUserHandler
+	Deletion       *handler.AccountDeletionHandler
 	MCP            http.Handler
 	RequireSession func(ctx huma.Context, next func(huma.Context))
 	SPA            http.Handler
@@ -41,6 +42,7 @@ func RegisterRoutes(mux *http.ServeMux, api huma.API, h Handlers) {
 	session.UseMiddleware(h.RequireSession)
 	h.Auth.Register(session)
 	h.Terms.Register(session)
+	h.Deletion.Register(session)
 
 	authed := huma.NewGroup(session)
 	authed.UseMiddleware(RequireTerms(api))

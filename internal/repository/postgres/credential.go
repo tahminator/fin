@@ -2,8 +2,8 @@ package postgres
 
 import (
 	"context"
+	"errors"
 	"fmt"
-	"time"
 	"uuid"
 
 	"github.com/jackc/pgx/v5"
@@ -22,17 +22,6 @@ func NewCredentialRepository(pool *pgxpool.Pool, cipher *encryption.Cipher) *Cre
 	return &CredentialRepository{pool: pool, cipher: cipher}
 }
 
-type credentialRow struct {
-	UserID             uuid.UUID                  `db:"user_id"`
-	Provider           domain.Provider            `db:"provider"`
-	Environment        domain.ProviderEnvironment `db:"environment"`
-	ClientID           *string                    `db:"client_id"`
-	Secret             *string                    `db:"secret"`
-	ClientIDCiphertext *string                    `db:"client_id_ciphertext"`
-	SecretCiphertext   *string                    `db:"secret_ciphertext"`
-	CreatedAt          time.Time                  `db:"created_at"`
-}
-
 const findCredential = `
 SELECT
     c.user_id,
@@ -40,8 +29,6 @@ SELECT
     c.environment,
     c.client_id,
     c.secret,
-    c.client_id_ciphertext,
-    c.secret_ciphertext,
     c.created_at
 FROM user_provider_credentials AS c
 WHERE c.user_id = $1
@@ -54,12 +41,12 @@ func (r *CredentialRepository) Find(ctx context.Context, userID uuid.UUID, provi
 		return domain.Credential{}, fmt.Errorf("query credential: %w", err)
 	}
 
-	row, err := pgx.CollectExactlyOneRow(rows, pgx.RowToStructByName[credentialRow])
+	credential, err := pgx.CollectExactlyOneRow(rows, pgx.RowToStructByName[domain.Credential])
 	if err != nil {
 		return domain.Credential{}, notFound(err)
 	}
 
-	return r.open(row)
+	return credential, nil
 }
 
 const listCredentialsByUser = `
@@ -69,8 +56,6 @@ SELECT
     c.environment,
     c.client_id,
     c.secret,
-    c.client_id_ciphertext,
-    c.secret_ciphertext,
     c.created_at
 FROM user_provider_credentials AS c
 WHERE c.user_id = $1
@@ -83,20 +68,9 @@ func (r *CredentialRepository) ListByUser(ctx context.Context, userID uuid.UUID)
 		return nil, fmt.Errorf("query credentials: %w", err)
 	}
 
-	stored, err := pgx.CollectRows(rows, pgx.RowToStructByName[credentialRow])
+	credentials, err := pgx.CollectRows(rows, pgx.RowToStructByName[domain.Credential])
 	if err != nil {
 		return nil, fmt.Errorf("collect credentials: %w", err)
-	}
-
-	credentials := make([]domain.Credential, 0, len(stored))
-
-	for _, row := range stored {
-		credential, err := r.open(row)
-		if err != nil {
-			return nil, err
-		}
-
-		credentials = append(credentials, credential)
 	}
 
 	return credentials, nil
@@ -107,14 +81,16 @@ INSERT INTO user_provider_credentials (
     user_id,
     provider,
     environment,
+    client_id,
+    secret,
     client_id_ciphertext,
     secret_ciphertext
 )
-VALUES ($1, $2, $3, $4, $5)
+VALUES ($1, $2, $3, $4, $5, $6, $7)
 ON CONFLICT (user_id, provider) DO UPDATE
 SET environment          = EXCLUDED.environment,
-    client_id            = NULL,
-    secret               = NULL,
+    client_id            = EXCLUDED.client_id,
+    secret               = EXCLUDED.secret,
     client_id_ciphertext = EXCLUDED.client_id_ciphertext,
     secret_ciphertext    = EXCLUDED.secret_ciphertext;
 `
@@ -126,8 +102,10 @@ func (r *CredentialRepository) Upsert(ctx context.Context, credential domain.Cre
 		credential.UserID,
 		credential.Provider,
 		credential.Environment,
-		r.cipher.EncryptBound(credential.ClientID, credentialContext(credential.UserID, credential.Provider, "client_id")),
-		r.cipher.EncryptBound(credential.Secret, credentialContext(credential.UserID, credential.Provider, "secret")),
+		credential.ClientID,
+		credential.Secret,
+		r.seal(credential.UserID, credential.Provider, credentialClientID, credential.ClientID),
+		r.seal(credential.UserID, credential.Provider, credentialSecret, credential.Secret),
 	)
 	if err != nil {
 		return fmt.Errorf("upsert credential: %w", err)
@@ -136,104 +114,128 @@ func (r *CredentialRepository) Upsert(ctx context.Context, credential domain.Cre
 	return nil
 }
 
-const listPlaintextCredentials = `
+type CredentialSyncResult struct {
+	Checked   int
+	Encrypted int
+}
+
+type storedCredential struct {
+	UserID             uuid.UUID       `db:"user_id"`
+	Provider           domain.Provider `db:"provider"`
+	ClientID           string          `db:"client_id"`
+	Secret             string          `db:"secret"`
+	ClientIDCiphertext *string         `db:"client_id_ciphertext"`
+	SecretCiphertext   *string         `db:"secret_ciphertext"`
+}
+
+const listStoredCredentials = `
 SELECT
     c.user_id,
     c.provider,
-    c.environment,
     c.client_id,
     c.secret,
     c.client_id_ciphertext,
-    c.secret_ciphertext,
-    c.created_at
+    c.secret_ciphertext
 FROM user_provider_credentials AS c
-WHERE c.secret_ciphertext IS NULL
 ORDER BY c.user_id, c.provider;
 `
 
-const encryptPlaintextCredential = `
+const syncCredentialCiphertext = `
 UPDATE user_provider_credentials
-SET client_id            = NULL,
-    secret               = NULL,
-    client_id_ciphertext = $3,
-    secret_ciphertext    = $4
+SET client_id_ciphertext = $5,
+    secret_ciphertext    = $6
 WHERE user_id = $1
   AND provider = $2
-  AND secret_ciphertext IS NULL;
+  AND client_id = $3
+  AND secret = $4;
 `
 
-func (r *CredentialRepository) EncryptPlaintext(ctx context.Context) (int, error) {
-	rows, err := r.pool.Query(ctx, listPlaintextCredentials)
-	if err != nil {
-		return 0, fmt.Errorf("query plaintext credentials: %w", err)
+const findCanaryAccessToken = `
+SELECT
+    c.access_token_ciphertext
+FROM connections AS c
+ORDER BY c.id
+LIMIT 1;
+`
+
+var ErrWrongSecretKey = errors.New("stored access tokens do not decrypt with SECRET_KEY")
+
+func (r *CredentialRepository) SyncCiphertext(ctx context.Context) (CredentialSyncResult, error) {
+	if err := r.checkKey(ctx); err != nil {
+		return CredentialSyncResult{}, err
 	}
 
-	pending, err := pgx.CollectRows(rows, pgx.RowToStructByName[credentialRow])
+	rows, err := r.pool.Query(ctx, listStoredCredentials)
 	if err != nil {
-		return 0, fmt.Errorf("collect plaintext credentials: %w", err)
+		return CredentialSyncResult{}, fmt.Errorf("query stored credentials: %w", err)
 	}
 
-	encrypted := 0
+	stored, err := pgx.CollectRows(rows, pgx.RowToStructByName[storedCredential])
+	if err != nil {
+		return CredentialSyncResult{}, fmt.Errorf("collect stored credentials: %w", err)
+	}
 
-	for _, row := range pending {
-		if row.ClientID == nil || row.Secret == nil {
+	result := CredentialSyncResult{Checked: len(stored)}
+
+	for _, row := range stored {
+		if r.matches(row, credentialClientID, row.ClientIDCiphertext, row.ClientID) && r.matches(row, credentialSecret, row.SecretCiphertext, row.Secret) {
 			continue
 		}
 
-		tag, err := r.pool.Exec(
-			ctx,
-			encryptPlaintextCredential,
-			row.UserID,
-			row.Provider,
-			r.cipher.EncryptBound(*row.ClientID, credentialContext(row.UserID, row.Provider, "client_id")),
-			r.cipher.EncryptBound(*row.Secret, credentialContext(row.UserID, row.Provider, "secret")),
-		)
-		if err != nil {
-			return encrypted, fmt.Errorf("encrypt credential: %w", err)
+		clientIDCiphertext := r.seal(row.UserID, row.Provider, credentialClientID, row.ClientID)
+		secretCiphertext := r.seal(row.UserID, row.Provider, credentialSecret, row.Secret)
+
+		if !r.matches(row, credentialClientID, &clientIDCiphertext, row.ClientID) || !r.matches(row, credentialSecret, &secretCiphertext, row.Secret) {
+			return result, fmt.Errorf("verify credential ciphertext for %s", row.Provider)
 		}
 
-		encrypted += int(tag.RowsAffected())
-	}
-
-	return encrypted, nil
-}
-
-func (r *CredentialRepository) open(row credentialRow) (domain.Credential, error) {
-	clientID, err := r.reveal(row, "client_id", row.ClientIDCiphertext, row.ClientID)
-	if err != nil {
-		return domain.Credential{}, err
-	}
-
-	secret, err := r.reveal(row, "secret", row.SecretCiphertext, row.Secret)
-	if err != nil {
-		return domain.Credential{}, err
-	}
-
-	return domain.Credential{
-		UserID:      row.UserID,
-		Provider:    row.Provider,
-		Environment: row.Environment,
-		ClientID:    clientID,
-		Secret:      secret,
-		CreatedAt:   row.CreatedAt,
-	}, nil
-}
-
-func (r *CredentialRepository) reveal(row credentialRow, column string, ciphertext *string, plaintext *string) (string, error) {
-	if ciphertext != nil {
-		value, err := r.cipher.DecryptBound(*ciphertext, credentialContext(row.UserID, row.Provider, column))
+		tag, err := r.pool.Exec(ctx, syncCredentialCiphertext, row.UserID, row.Provider, row.ClientID, row.Secret, clientIDCiphertext, secretCiphertext)
 		if err != nil {
-			return "", fmt.Errorf("decrypt credential %s: %w", column, err)
+			return result, fmt.Errorf("store credential ciphertext: %w", err)
 		}
 
-		return value, nil
+		result.Encrypted += int(tag.RowsAffected())
 	}
 
-	if plaintext != nil {
-		return *plaintext, nil
+	return result, nil
+}
+
+func (r *CredentialRepository) checkKey(ctx context.Context) error {
+	var ciphertext string
+
+	err := r.pool.QueryRow(ctx, findCanaryAccessToken).Scan(&ciphertext)
+	if errors.Is(err, pgx.ErrNoRows) {
+		return nil
 	}
 
-	return "", fmt.Errorf("credential %s for %s is missing", column, row.Provider)
+	if err != nil {
+		return fmt.Errorf("query canary access token: %w", err)
+	}
+
+	if _, err := r.cipher.Decrypt(ciphertext); err != nil {
+		return ErrWrongSecretKey
+	}
+
+	return nil
+}
+
+const (
+	credentialClientID = "client_id"
+	credentialSecret   = "secret"
+)
+
+func (r *CredentialRepository) seal(userID uuid.UUID, provider domain.Provider, column string, value string) string {
+	return r.cipher.EncryptBound(value, credentialContext(userID, provider, column))
+}
+
+func (r *CredentialRepository) matches(row storedCredential, column string, ciphertext *string, plaintext string) bool {
+	if ciphertext == nil {
+		return false
+	}
+
+	value, err := r.cipher.DecryptBound(*ciphertext, credentialContext(row.UserID, row.Provider, column))
+
+	return err == nil && value == plaintext
 }
 
 func credentialContext(userID uuid.UUID, provider domain.Provider, column string) string {

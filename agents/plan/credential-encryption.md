@@ -4,7 +4,7 @@ Plaid's [Developer Policy](https://plaid.com/developer-policy/) says the client 
 
 This plan changes these sections of earlier plans:
 
-- init.md §4 (Database): migration `000022_encrypt_provider_credentials` and, one release later, `000023_drop_plaintext_provider_credentials`.
+- init.md §4 (Database): migrations `000023_encrypt_provider_credentials` and, two releases later, `000025_drop_plaintext_provider_credentials`.
 - init.md §5.11 (Token encryption): `encryption.Cipher` gains `EncryptBound`/`DecryptBound` with additional data; `postgres.CredentialRepository` encrypts and decrypts credentials.
 - onboarding.md §1 (Storage): client IDs and secrets are encrypted at rest.
 - STYLEGUIDE.md (Encryption rule): per-user provider keys are encrypted, not plaintext.
@@ -15,34 +15,41 @@ This plan changes these sections of earlier plans:
 | ----------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------- |
 | What is encrypted | Both `client_id` and `secret`, for Plaid and Alpaca                                                                                                                                                                             | The policy names both; nothing queries by client ID                                                           |
 | Algorithm         | The existing AES-256-GCM `Cipher` keyed by `SECRET_KEY`. Additional data binds each value to its row: `user_provider_credentials/<user_id>/<provider>/<column>`                                                                    | Reuses audited code; a ciphertext copied into another user's row fails to decrypt                             |
-| Where it happens  | Inside `postgres.CredentialRepository`: it encrypts on `Upsert` and decrypts on `Find`/`ListByUser`, so `domain.Credential` keeps plaintext fields and no caller changes                                                          | Five readers; one place to get it right. Differs from connections, where the service encrypts                 |
+| Where it happens  | Inside `postgres.CredentialRepository`, so `domain.Credential` keeps plaintext fields and no caller changes                                                                                                                      | Five readers; one place to get it right. Differs from connections, where the service encrypts                 |
 | Key               | `SECRET_KEY`, unchanged, in the SOPS-encrypted Kubernetes Secret. No new secret                                                                                                                                                 | A database dump or backup alone no longer reveals keys                                                        |
 | Rotation          | Not in this change. `SECRET_KEY` still has no versioning (init.md §5.11); a later change can prefix ciphertext with a key ID and accept `SECRET_KEY_PREVIOUS`, re-encrypting credentials and access tokens at startup            | Keeps this change small                                                                                       |
 | External KMS      | Not now                                                                                                                                                                                                                         | A cloud KMS adds a dependency and a network call per decrypt for a handful of rows                            |
 | In transit        | Browser → fin and fin → Plaid/Alpaca use HTTPS. fin → Postgres stays inside the cluster, and the database is reachable only from the cluster or Tailscale, so no `sslmode` enforcement is added. The encrypted columns are ciphertext on that hop anyway | Decided by Tahmid                                                                                             |
 
-## 2. Data
+## 2. Rollout
 
-Two releases, so that a deploy never meets a schema it cannot read.
+Three releases. Every step can be reverted by `/revert` without losing keys, and an older image keeps working at every step, including during a rolling update.
 
-**`000022_encrypt_provider_credentials`** adds nullable `client_id_ciphertext` and `secret_ciphertext` and drops `NOT NULL` from `client_id` and `secret`.
+**Release 1, `000023_encrypt_provider_credentials`** (this change). Plaintext stays authoritative.
 
-- `Upsert` writes the two ciphertext columns and sets `client_id` and `secret` to `NULL`.
-- Reads select all four columns and prefer ciphertext, falling back to plaintext for rows not yet encrypted.
-- `CredentialRepository.EncryptPlaintext` runs once in `serve` after the pool opens. For each row with `secret_ciphertext IS NULL` it encrypts and updates with the same guard, so concurrent replicas are harmless. It logs how many rows it encrypted; a failure is logged and the server still starts, since reads fall back to plaintext.
-- Down deletes rows that are already encrypted (no plaintext left), restores `NOT NULL` and drops the ciphertext columns. The key is not available to SQL, so those users see onboarding again and re-enter their keys; their connections keep working because the same client ID is allowed back in. This keeps `/revert` from leaving the database dirty.
+- The migration only adds nullable `client_id_ciphertext` and `secret_ciphertext`. Down drops them; nothing else is touched.
+- `Upsert` writes plaintext and ciphertext. Reads use plaintext only.
+- `CredentialRepository.SyncCiphertext` runs once in `serve` after the pool opens. It first decrypts one `connections.access_token_ciphertext` as a canary and stops if `SECRET_KEY` cannot read it. Then, for every row whose ciphertext is missing or does not decrypt to the current plaintext (a row an older image wrote), it encrypts, verifies by decrypting, and updates with `WHERE client_id = $old AND secret = $old`, so a concurrent save is never overwritten. It logs rows checked and encrypted; a failure is logged and the server still starts.
 
-**`000023_drop_plaintext_provider_credentials`**, one release later, once production logs show the startup step encrypting 0 rows: drops `client_id` and `secret`, sets the ciphertext columns `NOT NULL`, and removes the plaintext fallback. Its down re-adds the columns as nullable; plaintext is not restored.
+**Release 2, `000024_require_provider_credential_ciphertext`.** Ciphertext becomes authoritative. Deploy only once Release 1's startup log shows 0 rows encrypted.
 
-Leftover plaintext: updated rows leave dead tuples until vacuum, and existing backups hold the old values. After the first release, run `VACUUM FULL user_provider_credentials;` and let old backups age out. Users may rotate their Plaid secret and Alpaca key pair if the database or its backups may have leaked.
+- The migration sets both ciphertext columns `NOT NULL`. Down drops that constraint again.
+- Reads switch to ciphertext. `Upsert` still writes both copies, and the startup sync still repairs rows written by an older image, so reverting to Release 1 reads accurate plaintext.
 
-## 3. Rollout risk
+**Release 3, `000025_drop_plaintext_provider_credentials`.** Plaintext is removed.
 
-`/try` deploys run one at a time. An image built before this change reads `client_id`/`secret` into `string` and fails on `NULL`, so if an older image is deployed after `000022`, credential reads break (sync and Investments errors, onboarding shown again) until a newer image deploys. Merge to `main` soon after the `/try`, so every rebased PR image includes the change. The ciphertext columns stay intact either way.
+- The migration drops `client_id` and `secret`. Down re-adds them as nullable, which Release 2 tolerates because it reads only ciphertext; the plaintext itself is gone for good, which is the point.
+- The plaintext code paths and the startup sync are removed.
+
+Leftover plaintext: dead tuples remain until vacuum, and existing backups hold the old values. After Release 3, run `VACUUM FULL user_provider_credentials;` and let old backups age out. Users may rotate their Plaid secret and Alpaca key pair if the database or its backups may have leaked.
+
+## 3. Migration numbering
+
+`/try` runs `migrate up` from the PR branch. If production is already at a version this branch also uses for a different migration, `migrate up` reports no change and the image then queries columns that do not exist. Rebase onto `main` and renumber before each `/try`, and check that the `/try` summary names the expected version.
 
 ## 4. Verification
 
 - Unit: bound encryption round trip; a different or missing context fails; unbound access-token ciphertext still decrypts.
-- Manual against local Postgres (done for `000022`): plaintext rows read before the backfill; the backfill encrypts every row once and is a no-op the second time; `Upsert` leaves plaintext `NULL`; a secret copied into another user's row fails to decrypt.
+- Integration (`internal/repository/postgres/credential_test.go`, runs when `FIN_TEST_DATABASE_URL` is set): `Upsert` writes both copies; the sync encrypts once and is a no-op the second time; it replaces stale ciphertext from an older image's write; it writes nothing when `SECRET_KEY` cannot read stored access tokens.
 - `test/migrations` up/down/up passes.
-- Production after deploy: `SELECT count(*) FROM user_provider_credentials WHERE secret IS NOT NULL;` is 0, and Plaid sync and Investments still work.
+- Production after Release 1: the `/try` summary says it migrated to 23, the startup log shows every row checked, and Plaid sync and Investments still work.

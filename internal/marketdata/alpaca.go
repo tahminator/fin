@@ -6,8 +6,10 @@ import (
 	"errors"
 	"fmt"
 	"io"
+	"log/slog"
 	"net/http"
 	"net/url"
+	"slices"
 	"strings"
 	"time"
 
@@ -19,6 +21,10 @@ const (
 	alpacaPageLimit    = "10000"
 	maxResponseBytes   = 32 << 20
 	verificationSymbol = "SPY"
+	feedSIP            = "sip"
+	feedIEX            = "iex"
+	feedBOATS          = "boats"
+	feedOvernight      = "overnight"
 )
 
 type statusError struct {
@@ -67,10 +73,43 @@ type alpacaError struct {
 }
 
 func (a *Alpaca) Bars(ctx context.Context, creds domain.Credential, symbols []string, timeframe Timeframe, start, end time.Time) (map[string][]Bar, error) {
-	bars := make(map[string][]Bar, len(symbols))
 	if len(symbols) == 0 {
+		return map[string][]Bar{}, nil
+	}
+
+	bars, err := a.feedBars(ctx, creds, feedSIP, symbols, timeframe, start, end)
+	if err != nil || timeframe == TimeframeDay {
+		return bars, err
+	}
+
+	overnight, err := a.feedBars(ctx, creds, feedBOATS, symbols, timeframe, start, end)
+	if err != nil {
+		slog.WarnContext(ctx, "fetch overnight bars", "err", err)
+
 		return bars, nil
 	}
+
+	return mergeBars(bars, overnight), nil
+}
+
+func mergeBars(primary, secondary map[string][]Bar) map[string][]Bar {
+	for symbol, extra := range secondary {
+		merged := slices.Concat(primary[symbol], extra)
+
+		slices.SortStableFunc(merged, func(left, right Bar) int {
+			return left.Time.Compare(right.Time)
+		})
+
+		primary[symbol] = slices.CompactFunc(merged, func(left, right Bar) bool {
+			return left.Time.Equal(right.Time)
+		})
+	}
+
+	return primary
+}
+
+func (a *Alpaca) feedBars(ctx context.Context, creds domain.Credential, feed string, symbols []string, timeframe Timeframe, start, end time.Time) (map[string][]Bar, error) {
+	bars := make(map[string][]Bar, len(symbols))
 
 	query := url.Values{
 		"symbols":    {strings.Join(symbols, ",")},
@@ -79,7 +118,7 @@ func (a *Alpaca) Bars(ctx context.Context, creds domain.Credential, symbols []st
 		"end":        {end.UTC().Format(time.RFC3339)},
 		"limit":      {alpacaPageLimit},
 		"adjustment": {"all"},
-		"feed":       {"sip"},
+		"feed":       {feed},
 		"sort":       {"asc"},
 	}
 
@@ -105,14 +144,37 @@ func (a *Alpaca) Bars(ctx context.Context, creds domain.Credential, symbols []st
 }
 
 func (a *Alpaca) LatestTrades(ctx context.Context, creds domain.Credential, symbols []string) (map[string]Trade, error) {
-	trades := make(map[string]Trade, len(symbols))
 	if len(symbols) == 0 {
+		return map[string]Trade{}, nil
+	}
+
+	trades, err := a.feedTrades(ctx, creds, feedIEX, symbols)
+	if err != nil {
+		return nil, err
+	}
+
+	overnight, err := a.feedTrades(ctx, creds, feedOvernight, symbols)
+	if err != nil {
+		slog.WarnContext(ctx, "fetch overnight trades", "err", err)
+
 		return trades, nil
 	}
 
+	for symbol, trade := range overnight {
+		if current, ok := trades[symbol]; !ok || trade.Time.After(current.Time) {
+			trades[symbol] = trade
+		}
+	}
+
+	return trades, nil
+}
+
+func (a *Alpaca) feedTrades(ctx context.Context, creds domain.Credential, feed string, symbols []string) (map[string]Trade, error) {
+	trades := make(map[string]Trade, len(symbols))
+
 	query := url.Values{
 		"symbols": {strings.Join(symbols, ",")},
-		"feed":    {"iex"},
+		"feed":    {feed},
 	}
 
 	var response alpacaTradesResponse
@@ -129,7 +191,7 @@ func (a *Alpaca) LatestTrades(ctx context.Context, creds domain.Credential, symb
 }
 
 func (a *Alpaca) VerifyKeys(ctx context.Context, creds domain.Credential) error {
-	_, err := a.LatestTrades(ctx, creds, []string{verificationSymbol})
+	_, err := a.feedTrades(ctx, creds, feedIEX, []string{verificationSymbol})
 
 	var status *statusError
 

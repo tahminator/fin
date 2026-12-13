@@ -1,12 +1,11 @@
 import { useSearchParams } from "react-router";
 import { z } from "zod";
 
-import { ConsentMessage } from "@/app/consent/_components/consent-frame";
+import { ConsentMessage, ConsentSkeleton } from "@/app/consent/_components/consent-frame";
 import { ConsentRequestLoader } from "@/app/consent/_components/consent-request-loader";
 import { SignInToContinue } from "@/app/consent/_components/sign-in-to-continue";
 import type { LoginError } from "@/app/consent/_components/sign-in-to-continue";
 import { ErrorState } from "@/components/error-state";
-import { LoadingState } from "@/components/loading-state";
 import { problemStatus } from "@/lib/errors";
 import { useMe } from "@/lib/queries/me";
 
@@ -39,7 +38,7 @@ export function ConsentPage() {
   }
 
   if (me.isPending) {
-    return <LoadingState />;
+    return <ConsentSkeleton />;
   }
 
   if (me.isError) {

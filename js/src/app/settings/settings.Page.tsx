@@ -4,15 +4,20 @@ import { DeleteAccountCard } from "@/app/_components/delete-account/delete-accou
 import { AlpacaKeysCard } from "@/app/_components/provider-keys/alpaca-keys-card";
 import { PlaidKeysCard } from "@/app/_components/provider-keys/plaid-keys-card";
 import { ErrorState } from "@/components/error-state";
-import { LoadingState } from "@/components/loading-state";
 import { PageHeader } from "@/components/page-header";
+import { FormCardSkeleton, LoadingRegion } from "@/components/skeletons";
 import { useProviderKeys } from "@/lib/queries/provider-keys";
 
 function ProviderKeyCards() {
   const keys = useProviderKeys();
 
   if (keys.isPending) {
-    return <LoadingState />;
+    return (
+      <LoadingRegion label="Loading settings">
+        <FormCardSkeleton fields={3} />
+        <FormCardSkeleton />
+      </LoadingRegion>
+    );
   }
 
   if (keys.isError) {

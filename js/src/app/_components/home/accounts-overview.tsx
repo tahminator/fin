@@ -4,7 +4,7 @@ import { AccountList } from "@/app/_components/home/account-list";
 import { ActivityCard } from "@/app/_components/home/activity-card";
 import { BalanceSummary } from "@/app/_components/home/balance-summary";
 import { ErrorState } from "@/components/error-state";
-import { LoadingState } from "@/components/loading-state";
+import { SummaryCardSkeleton } from "@/components/skeletons";
 import { useAllCashAccounts } from "@/lib/queries/accounts";
 import { useCashSummary } from "@/lib/queries/summary";
 import type { Account } from "@/lib/types/api";
@@ -26,17 +26,11 @@ export function AccountsOverview({
   const summary = useCashSummary(hiddenAccountIds);
   const allAccounts = useAllCashAccounts();
 
-  if (summary.isPending) {
-    return <LoadingState />;
-  }
-
-  if (summary.isError) {
-    return <ErrorState error={summary.error} onRetry={summary.refetch} />;
-  }
-
   return (
     <>
-      <BalanceSummary summary={summary.data} />
+      {summary.isPending ? <SummaryCardSkeleton stats /> : null}
+      {summary.isError ? <ErrorState error={summary.error} onRetry={summary.refetch} /> : null}
+      {summary.isSuccess ? <BalanceSummary summary={summary.data} /> : null}
       <ActivityCard excludeAccountId={hiddenAccountIds} />
       <AccountList
         accounts={accounts}

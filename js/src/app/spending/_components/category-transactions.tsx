@@ -1,6 +1,6 @@
 import { EmptyState } from "@/components/empty-state";
 import { ErrorState } from "@/components/error-state";
-import { LoadingState } from "@/components/loading-state";
+import { TransactionListSkeleton } from "@/components/skeletons";
 import { TransactionList } from "@/components/transaction-list";
 import { useAllCashAccounts } from "@/lib/queries/accounts";
 import { useCategoryTransactions } from "@/lib/queries/transactions";
@@ -11,7 +11,7 @@ export function CategoryTransactions({ category, hide }: { category: string; hid
   const accountsById = new Map(accounts.data?.map((account) => [account.id, account] as const));
 
   if (transactions.isPending) {
-    return <LoadingState />;
+    return <TransactionListSkeleton />;
   }
 
   if (transactions.isError) {

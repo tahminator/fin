@@ -5,7 +5,7 @@ import { portfolioLink } from "@/app/investments/_components/investments-search"
 import { usePortfolioRange } from "@/app/investments/_hooks/use-portfolio-range";
 import { DetailPanel } from "@/components/detail-panel";
 import { ErrorState } from "@/components/error-state";
-import { LoadingState } from "@/components/loading-state";
+import { DetailListSkeleton } from "@/components/skeletons";
 import { useDetailTitle } from "@/lib/hooks/use-detail-title";
 import { useInvestmentTransaction } from "@/lib/queries/investments";
 
@@ -19,7 +19,7 @@ export function InvestmentTransactionDetailPage() {
   if (transaction.isPending) {
     return (
       <DetailPanel title={title} backLabel="Investments" backTo={portfolioLink(range)}>
-        <LoadingState />
+        <DetailListSkeleton sections={[1, 8, 5]} />
       </DetailPanel>
     );
   }

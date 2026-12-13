@@ -1,8 +1,7 @@
 import { TermsAcceptance } from "@/app/_components/terms-acceptance";
-import { ConsentMessage } from "@/app/consent/_components/consent-frame";
+import { ConsentMessage, ConsentSkeleton } from "@/app/consent/_components/consent-frame";
 import { ConsentView } from "@/app/consent/_components/consent-view";
 import { ErrorState } from "@/components/error-state";
-import { LoadingState } from "@/components/loading-state";
 import { problemStatus } from "@/lib/errors";
 import { useAuthorizationRequest } from "@/lib/queries/oauth";
 
@@ -10,7 +9,7 @@ function AuthorizationRequestLoader({ request }: { request: string }) {
   const authorization = useAuthorizationRequest(request);
 
   if (authorization.isPending) {
-    return <LoadingState />;
+    return <ConsentSkeleton />;
   }
 
   if (authorization.isError) {

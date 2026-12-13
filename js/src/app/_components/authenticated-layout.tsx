@@ -4,7 +4,7 @@ import { AppShell } from "@/app/_components/app-shell";
 import { Onboarding } from "@/app/_components/onboarding";
 import { TermsAcceptance } from "@/app/_components/terms-acceptance";
 import { ErrorState } from "@/components/error-state";
-import { LoadingState } from "@/components/loading-state";
+import { PageSkeleton } from "@/components/skeletons";
 import { problemStatus } from "@/lib/errors";
 import { useAlpacaSkipped } from "@/lib/hooks/use-alpaca-skipped";
 import { useMe } from "@/lib/queries/me";
@@ -15,7 +15,7 @@ function ProviderKeysGate({ userId }: { userId: string }) {
   const alpaca = useAlpacaSkipped(userId);
 
   if (keys.isPending) {
-    return <LoadingState />;
+    return <PageSkeleton />;
   }
 
   if (keys.isError) {
@@ -35,7 +35,7 @@ export function AuthenticatedLayout() {
   const me = useMe();
 
   if (me.isPending) {
-    return <LoadingState />;
+    return <PageSkeleton />;
   }
 
   if (me.isError) {

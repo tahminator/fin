@@ -1,6 +1,8 @@
 import { slices, SpendingDonut } from "@/app/_components/home/spending-pie";
 import { RangePicker } from "@/components/range-picker";
+import { LoadingRegion } from "@/components/skeletons";
 import { Card, CardContent } from "@/components/ui/card";
+import { Skeleton } from "@/components/ui/skeleton";
 import { formatMoney } from "@/lib/format";
 import { useSummaryRange } from "@/lib/hooks/use-summary-range";
 import { useCategorySpending } from "@/lib/queries/summary";
@@ -14,6 +16,14 @@ export function SpendingOverview({ hide }: { hide: string[] }) {
   return (
     <Card>
       <CardContent className="flex flex-col gap-4">
+        {spending.isPending ? (
+          <LoadingRegion label="Loading spending">
+            <div className="flex flex-col items-center gap-3">
+              <Skeleton className="h-8 w-36" />
+              <Skeleton className="size-48 rounded-full" />
+            </div>
+          </LoadingRegion>
+        ) : null}
         {currencies.map((currency) => {
           const data = slices(currency);
           const spent = data.reduce((sum, slice) => sum + slice.value, 0).toFixed(2);

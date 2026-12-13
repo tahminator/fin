@@ -1,16 +1,16 @@
+import { Outlet } from "react-router";
+
+import { AppVersion } from "@/app/connections/_components/app-version";
 import { ConnectBankButton } from "@/app/connections/_components/connect-bank-button";
 import {
   ConnectionList,
   ConnectionListSkeleton,
 } from "@/app/connections/_components/connection-list";
+import { ConnectionUsage } from "@/app/connections/_components/connection-usage";
 import { EmptyState } from "@/components/empty-state";
 import { ErrorState } from "@/components/error-state";
-import { ListRow, ListRowLabel, ListSection } from "@/components/list-section";
 import { PageHeader } from "@/components/page-header";
-import { Skeleton } from "@/components/ui/skeleton";
 import { useConnections } from "@/lib/queries/connections";
-import { useSummary } from "@/lib/queries/summary";
-import { useVersion } from "@/lib/queries/version";
 
 function ConnectionResults() {
   const connections = useConnections();
@@ -42,43 +42,6 @@ function ConnectionResults() {
   );
 }
 
-function ConnectionUsage() {
-  const summary = useSummary();
-
-  return (
-    <ListSection header="Overview">
-      <ListRow>
-        <ListRowLabel title="Accounts" />
-        {summary.isSuccess ? (
-          <span className="type-headline tabular-nums">{summary.data.accountCount}</span>
-        ) : (
-          <Skeleton className="h-6 w-8" />
-        )}
-      </ListRow>
-      <ListRow>
-        <ListRowLabel title="Connections" />
-        {summary.isSuccess ? (
-          <span className="type-headline tabular-nums">
-            {summary.data.connectionCount} <span className="text-muted-foreground">of 10</span>
-          </span>
-        ) : (
-          <Skeleton className="h-6 w-16" />
-        )}
-      </ListRow>
-    </ListSection>
-  );
-}
-
-function AppVersion() {
-  const version = useVersion().data?.version;
-
-  if (version === undefined || version === null) {
-    return null;
-  }
-
-  return <p className="mt-auto text-center type-footnote text-muted-foreground">{version}</p>;
-}
-
 export function ConnectionsPage() {
   return (
     <>
@@ -86,6 +49,7 @@ export function ConnectionsPage() {
       <ConnectionUsage />
       <ConnectionResults />
       <AppVersion />
+      <Outlet />
     </>
   );
 }

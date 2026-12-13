@@ -39,7 +39,7 @@ export function CardArtResults({ query, selectedCardId, onChoose }: CardArtResul
   }
 
   return (
-    <ul className="grid max-h-80 grid-cols-2 gap-2 overflow-y-auto" aria-label="Matching cards">
+    <ul className="grid grid-cols-2 gap-2" aria-label="Matching cards">
       {search.data.map((card) => (
         <li key={card.id}>
           <button

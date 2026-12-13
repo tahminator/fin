@@ -5,6 +5,7 @@ const financeQueryPaths = [
   "/api/summary/cash-flow",
   "/api/connections",
   "/api/accounts",
+  "/api/accounts/{accountId}",
   "/api/transactions",
   "/api/budgets",
   "/api/notifications",

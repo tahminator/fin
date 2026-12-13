@@ -176,6 +176,11 @@ type fakeAccounts struct {
 	repository.AccountRepository
 	listByUser    func(ctx context.Context, userID uuid.UUID, filter repository.AccountFilter, limit, offset int) ([]domain.Account, int, error)
 	selectCardArt func(ctx context.Context, userID, id uuid.UUID, art domain.CardArt) (domain.Account, error)
+	get           func(ctx context.Context, userID, id uuid.UUID) (domain.Account, error)
+}
+
+func (f *fakeAccounts) Get(ctx context.Context, userID, id uuid.UUID) (domain.Account, error) {
+	return f.get(ctx, userID, id)
 }
 
 func (f *fakeAccounts) ListByUser(ctx context.Context, userID uuid.UUID, filter repository.AccountFilter, limit, offset int) ([]domain.Account, int, error) {

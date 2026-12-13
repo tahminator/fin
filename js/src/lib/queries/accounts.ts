@@ -39,3 +39,9 @@ export function useAllCashAccounts() {
     { select: (data) => data.items },
   );
 }
+
+export function useAccount(accountId: string) {
+  return $api.useQuery("get", "/api/accounts/{accountId}", {
+    params: { path: { accountId } },
+  });
+}

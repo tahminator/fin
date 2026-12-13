@@ -27,6 +27,20 @@ function CurrentCardArt({ url }: { url: string | null }) {
   );
 }
 
+function cardArtDescription(account: Account): string {
+  if (account.cardArtSource === "selected") {
+    return "You picked this card. Search to choose a different one.";
+  }
+
+  if (account.cardArtSource === null) {
+    return "This card is matched on the next sync. You can also pick it yourself now.";
+  }
+
+  return account.cardArtUrl === null
+    ? "No matching card was found automatically. Search for yours below."
+    : "Matched automatically from the account name. Wrong card? Pick another.";
+}
+
 interface CardArtPickerProps {
   account: Account;
   onDone: () => void;
@@ -51,6 +65,7 @@ export function CardArtPicker({ account, onDone }: CardArtPickerProps) {
 
   return (
     <div className="flex flex-col gap-4">
+      <p className="px-1 type-subheadline text-muted-foreground">{cardArtDescription(account)}</p>
       <CurrentCardArt url={account.cardArtUrl} />
       <form
         className="flex gap-2"
@@ -59,10 +74,21 @@ export function CardArtPicker({ account, onDone }: CardArtPickerProps) {
 
           const value = new FormData(event.currentTarget).get("query");
 
+          if (document.activeElement instanceof HTMLElement) {
+            document.activeElement.blur();
+          }
+
           setQuery(typeof value === "string" ? value.trim() : "");
         }}
       >
-        <Input name="query" defaultValue={query} placeholder="Card name" aria-label="Card name" />
+        <Input
+          name="query"
+          type="search"
+          defaultValue={query}
+          placeholder="Card name"
+          aria-label="Card name"
+          enterKeyHint="search"
+        />
         <Button type="submit" variant="outline">
           Search
         </Button>

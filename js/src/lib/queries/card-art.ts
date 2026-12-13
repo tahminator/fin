@@ -23,6 +23,10 @@ export function useSelectCardArt() {
   const queryClient = useQueryClient();
 
   return $api.useMutation("put", "/api/accounts/{accountId}/card-art", {
-    onSuccess: () => queryClient.invalidateQueries({ queryKey: ["get", "/api/accounts"] }),
+    onSuccess: () =>
+      Promise.all([
+        queryClient.invalidateQueries({ queryKey: ["get", "/api/accounts"] }),
+        queryClient.invalidateQueries({ queryKey: ["get", "/api/accounts/{accountId}"] }),
+      ]),
   });
 }

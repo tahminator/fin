@@ -4,6 +4,7 @@ import (
 	"errors"
 	"fmt"
 	"math"
+	"reflect"
 	"strings"
 	"testing"
 	"time"
@@ -555,4 +556,62 @@ func TestMapTransactionsPreservesOrderAndIsNeverNil(t *testing.T) {
 	if mapped[0].Amount != "-1" || mapped[1].Amount != "2" {
 		t.Fatalf("got amounts %q %q, want -1 and 2", mapped[0].Amount, mapped[1].Amount)
 	}
+}
+
+func TestMapLocation(t *testing.T) {
+	tests := []struct {
+		name     string
+		location *plaidsdk.Location
+		want     *provider.Location
+	}{
+		{name: "missing", location: nil, want: nil},
+		{name: "empty", location: &plaidsdk.Location{City: new(""), Region: new("TX")}, want: nil},
+		{
+			name:     "city only",
+			location: &plaidsdk.Location{City: new("Austin"), Region: new("TX"), PostalCode: new("78701")},
+			want:     &provider.Location{City: new("Austin"), Region: new("TX"), PostalCode: new("78701")},
+		},
+		{
+			name:     "null island keeps the city",
+			location: &plaidsdk.Location{Lat: new(0.0), Lon: new(0.0), City: new("Austin")},
+			want:     &provider.Location{City: new("Austin")},
+		},
+		{name: "null island without a city", location: &plaidsdk.Location{Lat: new(0.0), Lon: new(0.0)}, want: nil},
+		{name: "out of range", location: &plaidsdk.Location{Lat: new(91.0), Lon: new(10.0)}, want: nil},
+		{name: "not a number", location: &plaidsdk.Location{Lat: new(math.NaN()), Lon: new(10.0)}, want: nil},
+		{name: "half a pair", location: &plaidsdk.Location{Lat: new(30.27)}, want: nil},
+		{
+			name:     "full",
+			location: &plaidsdk.Location{Lat: new(30.27), Lon: new(-97.74), Address: new(""), City: new("Austin"), Region: new("TX"), Country: new("US")},
+			want:     &provider.Location{Latitude: new(30.27), Longitude: new(-97.74), City: new("Austin"), Region: new("TX"), Country: new("US")},
+		},
+	}
+
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			got := mapLocation(tt.location)
+
+			if !reflect.DeepEqual(got, tt.want) {
+				t.Errorf("location = %s, want %s", describeLocation(got), describeLocation(tt.want))
+			}
+		})
+	}
+}
+
+func describeLocation(location *provider.Location) string {
+	if location == nil {
+		return "nil"
+	}
+
+	return fmt.Sprintf("{%v %v %v %v %v %v %v}",
+		deref(location.Latitude), deref(location.Longitude), deref(location.Address), deref(location.City),
+		deref(location.Region), deref(location.PostalCode), deref(location.Country))
+}
+
+func deref[T any](value *T) any {
+	if value == nil {
+		return nil
+	}
+
+	return *value
 }

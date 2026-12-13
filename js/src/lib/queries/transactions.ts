@@ -1,8 +1,10 @@
-import { useQueryClient } from "@tanstack/react-query";
+import { keepPreviousData, useQueryClient } from "@tanstack/react-query";
 
 import { $api } from "@/lib/api/client";
 import { invalidateFinanceData } from "@/lib/queries/invalidate";
 import { flattenPages, nextPage, pageSize } from "@/lib/queries/pagination";
+import { summaryWindow } from "@/lib/summary-range";
+import type { SummaryRange } from "@/lib/summary-range";
 
 export function useTransactions(accountId: string | undefined, excludeAccountId: string[] = []) {
   const excludeAccountType: "investment"[] = ["investment"];
@@ -51,6 +53,26 @@ export function useSubscriptionTransactions(subscriptionId: string) {
       getNextPageParam: nextPage,
       select: (data) => flattenPages(data),
     },
+  );
+}
+
+export function useTransactionLocations(
+  accountId: string | undefined,
+  excludeAccountId: string[],
+  range: SummaryRange,
+) {
+  const excludeAccountType: "investment"[] = ["investment"];
+  const window = summaryWindow(range);
+  const query =
+    accountId === undefined
+      ? { excludeAccountId, excludeAccountType, ...window }
+      : { accountId, excludeAccountId, excludeAccountType, ...window };
+
+  return $api.useQuery(
+    "get",
+    "/api/transactions/locations",
+    { params: { query } },
+    { placeholderData: keepPreviousData },
   );
 }
 

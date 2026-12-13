@@ -44,6 +44,8 @@ export type SubscriptionFrequency = Subscription["frequency"];
 
 export type CurrencySubscriptions = Schemas["CurrencySubscriptions"];
 
+export type LocatedTransaction = Schemas["LocatedTransaction"];
+
 export type InvestmentTransaction = Schemas["InvestmentTransaction"];
 
 export type PortfolioPerformance = Schemas["PortfolioPerformance"];

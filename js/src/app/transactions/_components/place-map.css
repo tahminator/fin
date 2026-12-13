@@ -1,0 +1,15 @@
+.fin-place-map {
+  z-index: 0;
+  background: var(--muted);
+  font: inherit;
+}
+
+.fin-place-map .maplibregl-ctrl-attrib {
+  background: color-mix(in oklab, var(--card) 80%, transparent);
+  color: var(--muted-foreground);
+  font-size: 10px;
+}
+
+.fin-place-map .maplibregl-ctrl-attrib a {
+  color: inherit;
+}

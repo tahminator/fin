@@ -52,6 +52,7 @@ type connectionFixture struct {
 	investTx    []domain.InvestmentTransaction
 
 	budgetChecks   []uuid.UUID
+	placeWakes     int
 	budgetCheckErr error
 
 	providerStreams []provider.RecurringStream
@@ -331,7 +332,7 @@ func newConnectionFixture(t *testing.T) *connectionFixture {
 		Transactions: f.transactions,
 		Investments:  f.investments,
 		Recurring:    f.recurring,
-	}, f.provider, f, f.cipher, f.recorder, SyncCooldown{}, testRedirectURI, f)
+	}, f.provider, f, f.cipher, f.recorder, SyncCooldown{}, testRedirectURI, f, f)
 	f.service.now = fixedClock
 
 	return f
@@ -354,6 +355,10 @@ func (f *connectionFixture) Check(_ context.Context, userID uuid.UUID) error {
 	f.budgetChecks = append(f.budgetChecks, userID)
 
 	return f.budgetCheckErr
+}
+
+func (f *connectionFixture) Wake() {
+	f.placeWakes++
 }
 
 func (f *connectionFixture) called(call string) bool {

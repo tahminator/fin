@@ -52,6 +52,10 @@ type budgetChecker interface {
 	Check(ctx context.Context, userID uuid.UUID) error
 }
 
+type placeWaker interface {
+	Wake()
+}
+
 type ConnectionRepositories struct {
 	Credentials  repository.CredentialRepository
 	Connections  repository.ConnectionRepository
@@ -75,6 +79,7 @@ type ConnectionService struct {
 	cooldown     SyncCooldown
 	redirectURI  string
 	budgets      budgetChecker
+	places       placeWaker
 	now          func() time.Time
 }
 
@@ -87,6 +92,7 @@ func NewConnectionService(
 	cooldown SyncCooldown,
 	redirectURI string,
 	budgets budgetChecker,
+	places placeWaker,
 ) *ConnectionService {
 	return &ConnectionService{
 		credentials:  repos.Credentials,
@@ -102,6 +108,7 @@ func NewConnectionService(
 		cooldown:     cooldown,
 		redirectURI:  redirectURI,
 		budgets:      budgets,
+		places:       places,
 		now:          time.Now,
 	}
 }
@@ -285,9 +292,16 @@ func (s *ConnectionService) recordSync(ctx context.Context, userID, connectionID
 
 	if err == nil {
 		s.checkBudgets(ctx, userID)
+		s.wakePlaces()
 	}
 
 	return err
+}
+
+func (s *ConnectionService) wakePlaces() {
+	if s.places != nil {
+		s.places.Wake()
+	}
 }
 
 func (s *ConnectionService) checkBudgets(ctx context.Context, userID uuid.UUID) {

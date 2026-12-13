@@ -3,6 +3,7 @@ package plaid
 import (
 	"errors"
 	"fmt"
+	"math"
 	"strconv"
 
 	plaidsdk "github.com/plaid/plaid-go/v50"
@@ -151,7 +152,51 @@ func mapTransaction(transaction *plaidsdk.Transaction) provider.Transaction {
 		mapped.Category = &category.Primary
 	}
 
+	mapped.Location = mapLocation(transaction.Location)
+
 	return mapped
+}
+
+func mapLocation(location *plaidsdk.Location) *provider.Location {
+	if location == nil {
+		return nil
+	}
+
+	mapped := provider.Location{
+		Address:    nonEmpty(location.Address),
+		City:       nonEmpty(location.City),
+		Region:     nonEmpty(location.Region),
+		PostalCode: nonEmpty(location.PostalCode),
+		Country:    nonEmpty(location.Country),
+	}
+
+	if validCoordinates(location.Lat, location.Lon) {
+		mapped.Latitude, mapped.Longitude = location.Lat, location.Lon
+	}
+
+	if mapped.Latitude == nil && mapped.City == nil {
+		return nil
+	}
+
+	return &mapped
+}
+
+func validCoordinates(lat, lon *float64) bool {
+	if lat == nil || lon == nil {
+		return false
+	}
+
+	return !math.IsNaN(*lat) && !math.IsNaN(*lon) &&
+		*lat >= -90 && *lat <= 90 && *lon >= -180 && *lon <= 180 &&
+		(*lat != 0 || *lon != 0)
+}
+
+func nonEmpty(value *string) *string {
+	if value == nil || *value == "" {
+		return nil
+	}
+
+	return value
 }
 
 func formatAmount(plaidAmount float64) string {

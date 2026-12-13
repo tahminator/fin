@@ -1,5 +1,6 @@
 import { Link } from "react-router";
 
+import { AccountLogo } from "@/components/account-logo";
 import { InstitutionLogo } from "@/components/institution-logo";
 import { ListRow, ListRowLabel, ListSection } from "@/components/list-section";
 import { LoadMoreButton } from "@/components/load-more-button";
@@ -38,14 +39,20 @@ function TransactionRow({ transaction, accountsById, basePath }: TransactionRowP
   const account = accountsById.get(transaction.accountId);
 
   return (
-    <ListRow className="p-0">
+    <ListRow className="p-0 not-first:before:left-17">
       <Link
         to={`${basePath}/${transaction.id}`}
         state={{ title: transaction.merchantName ?? transaction.name }}
         preventScrollReset
         className="flex min-h-13 w-full items-center gap-3 px-4 py-2 active:bg-fill"
       >
-        <InstitutionLogo url={account?.institutionLogoUrl ?? null} />
+        <span className="flex w-10 shrink-0 items-center justify-center">
+          {account === undefined ? (
+            <InstitutionLogo url={null} />
+          ) : (
+            <AccountLogo account={account} />
+          )}
+        </span>
         <ListRowLabel
           title={transaction.merchantName ?? transaction.name}
           subtitle={

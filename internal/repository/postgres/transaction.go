@@ -81,6 +81,13 @@ WHERE t.user_id = $1
   AND a.type <> ALL($6::text[])
   AND ($7::text IS NULL OR t.category = $7)
   AND (NOT $8::bool OR t.category IS NULL)
+  AND ($9::uuid IS NULL OR EXISTS (
+      SELECT 1
+      FROM recurring_streams AS s
+      WHERE s.user_id = $1
+        AND s.id = $9
+        AND ` + streamCharge + `
+  ))
 ORDER BY t.posted_on DESC, t.id DESC
 LIMIT $3
 OFFSET $4;
@@ -95,7 +102,14 @@ WHERE t.user_id = $1
   AND ($3::uuid[] IS NULL OR t.account_id <> ALL($3::uuid[]))
   AND a.type <> ALL($4::text[])
   AND ($5::text IS NULL OR t.category = $5)
-  AND (NOT $6::bool OR t.category IS NULL);
+  AND (NOT $6::bool OR t.category IS NULL)
+  AND ($7::uuid IS NULL OR EXISTS (
+      SELECT 1
+      FROM recurring_streams AS s
+      WHERE s.user_id = $1
+        AND s.id = $7
+        AND ` + streamCharge + `
+  ));
 `
 
 func (r *TransactionRepository) ListByUser(
@@ -106,7 +120,7 @@ func (r *TransactionRepository) ListByUser(
 ) ([]domain.Transaction, int, error) {
 	excludeAccountTypes := accountTypeStrings(filter.ExcludeAccountTypes)
 
-	rows, err := r.pool.Query(ctx, listTransactionsByUser, userID, filter.AccountID, limit, offset, filter.ExcludeAccountID, excludeAccountTypes, filter.Category, filter.Uncategorized)
+	rows, err := r.pool.Query(ctx, listTransactionsByUser, userID, filter.AccountID, limit, offset, filter.ExcludeAccountID, excludeAccountTypes, filter.Category, filter.Uncategorized, filter.SubscriptionID)
 	if err != nil {
 		return nil, 0, fmt.Errorf("query transactions: %w", err)
 	}
@@ -116,7 +130,7 @@ func (r *TransactionRepository) ListByUser(
 		return nil, 0, fmt.Errorf("collect transactions: %w", err)
 	}
 
-	total, err := count(ctx, r.pool, countTransactionsByUser, userID, filter.AccountID, filter.ExcludeAccountID, excludeAccountTypes, filter.Category, filter.Uncategorized)
+	total, err := count(ctx, r.pool, countTransactionsByUser, userID, filter.AccountID, filter.ExcludeAccountID, excludeAccountTypes, filter.Category, filter.Uncategorized, filter.SubscriptionID)
 	if err != nil {
 		return nil, 0, err
 	}

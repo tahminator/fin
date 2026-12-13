@@ -33,7 +33,7 @@ A subscription is not a category. Netflix stays `ENTERTAINMENT` for budgets and 
 | `average_amount`           | `numeric(19,4)` | signed                                                                                        |
 | `currency`                 | `text`          | stream currency, else the account's                                                           |
 | `first_on`, `last_on`      | `date`          |                                                                                               |
-| `next_on`                  | `date`          | Plaid's `predicted_next_date`; computed for `user` streams                                    |
+| `next_on`                  | `date`          | Plaid's `predicted_next_date`; null for `user` streams, whose next charge is computed on read |
 | `status`                   | `text`          | Plaid's `MATURE`, `EARLY_DETECTION`, `TOMBSTONED`, `UNKNOWN`; `MATURE` for `user`             |
 | `active`                   | `boolean`       | Plaid's `is_active`                                                                           |
 | `category`                 | `text`          | personal finance category, primary                                                            |
@@ -46,9 +46,9 @@ A subscription is not a category. Netflix stays `ENTERTAINMENT` for budgets and 
 
 A stream is a **subscription** when `direction = 'outflow'`, `dismissed` is false, and either `origin = 'user'`, or `status` is `MATURE` and the category is none of `LOAN_PAYMENTS`, `INCOME`, `TRANSFER_IN`, `BANK_FEES` and the detailed category is not `RENT_AND_UTILITIES_RENT`. One SQL predicate holds this rule; every read uses it. `TRANSFER_OUT` stays in because Plaid files some subscriptions there (OpenAI in Sandbox).
 
-A subscription is **stopped** when `active` is false. For a `user` stream, `active` is recomputed on read: `next_on + 7 days >= today`.
+A subscription is **stopped** when `active` is false. A `user` stream follows its charges on read: `first_on`, `last_on`, `last_amount` and `average_amount` come from the account's outflows with its merchant key, `next_on` is `last_on` plus the frequency, and `active` is `next_on + 7 days >= today`. Without this, a `user` subscription would show as stopped one period after it was added even while the charges continue.
 
-The **monthly amount** converts `last_amount` by frequency: weekly × 52 / 12, biweekly × 26 / 12, semi-monthly × 2, monthly × 1, annually / 12. `UNKNOWN` counts once a month. It is computed in SQL.
+The **monthly amount** converts `last_amount` by frequency: weekly × 52 / 12, biweekly × 26 / 12, semi-monthly × 2, monthly × 1, annually / 12. `UNKNOWN` counts once a month. It is computed in SQL and rounded to cents, and `monthlyTotal` adds the rounded amounts so the list adds up to the total.
 
 ## Sync
 

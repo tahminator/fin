@@ -27,6 +27,30 @@ var (
 		labelValues(allMethods()),
 	)
 
+	httpRouteRequestsTotal = newDynamicCounterVec(
+		"fin_http_route_requests_total",
+		"HTTP requests served, by matched route pattern and status class.",
+		[]string{"route", "status_class"},
+	)
+
+	httpRouteDuration = newDynamicHistogramVec(
+		"fin_http_route_duration_seconds",
+		"HTTP request latency, by matched route pattern.",
+		[]string{"route"},
+	)
+
+	dbQueriesTotal = newDynamicCounterVec(
+		"fin_db_queries_total",
+		"Database queries and batches, by the repository method that issued them and outcome.",
+		[]string{"method", "outcome"},
+	)
+
+	dbQueryDuration = newDynamicHistogramVec(
+		"fin_db_query_duration_seconds",
+		"Database query and batch latency, by the repository method that issued them.",
+		[]string{"method"},
+	)
+
 	loginsTotal = newCounterVec(
 		"fin_logins_total",
 		"Google login attempts, by outcome.",
@@ -174,6 +198,22 @@ func newHistogramVec(name, help string, labels []string, values ...[]string) *pr
 	for _, combination := range combinations(values...) {
 		vec.WithLabelValues(combination...)
 	}
+
+	registry.MustRegister(vec)
+
+	return vec
+}
+
+func newDynamicCounterVec(name, help string, labels []string) *prometheus.CounterVec {
+	vec := prometheus.NewCounterVec(prometheus.CounterOpts{Name: name, Help: help}, labels)
+
+	registry.MustRegister(vec)
+
+	return vec
+}
+
+func newDynamicHistogramVec(name, help string, labels []string) *prometheus.HistogramVec {
+	vec := prometheus.NewHistogramVec(prometheus.HistogramOpts{Name: name, Help: help}, labels)
 
 	registry.MustRegister(vec)
 

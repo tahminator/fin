@@ -55,7 +55,16 @@ func serve() error {
 	ctx, stop := signal.NotifyContext(context.Background(), syscall.SIGINT, syscall.SIGTERM)
 	defer stop()
 
-	pool, err := pgxpool.New(ctx, cfg.DatabaseURL)
+	recorder := metrics.Prometheus{}
+
+	poolConfig, err := pgxpool.ParseConfig(cfg.DatabaseURL)
+	if err != nil {
+		return fmt.Errorf("parse database url: %w", err)
+	}
+
+	poolConfig.ConnConfig.Tracer = metrics.NewQueryTracer(recorder)
+
+	pool, err := pgxpool.NewWithConfig(ctx, poolConfig)
 	if err != nil {
 		return fmt.Errorf("connect: %w", err)
 	}
@@ -83,7 +92,6 @@ func serve() error {
 	}
 	pinger := postgres.NewPinger(pool)
 
-	recorder := metrics.Prometheus{}
 	metrics.WatchDatabase(metricsRepo, pool)
 
 	httpClient := &http.Client{Timeout: providerTimeout}

@@ -106,7 +106,8 @@ SELECT
     t.name,
     t.merchant_name,
     t.category,
-    t.pending
+    t.pending,
+    t.category_override IS NOT NULL AS category_edited
 FROM budgets AS b` + budgetPeriodWindow + `
 JOIN transactions AS t` + budgetCountsTransaction + `
 JOIN accounts AS a ON a.id = t.account_id

@@ -42,7 +42,7 @@ func TestListTransactionsMapsFields(t *testing.T) {
 			return []domain.Transaction{posted, authorized}, 2, nil
 		},
 	}
-	api := newAPI(t, newUser(), handler.NewTransactionHandler(transactions))
+	api := newAPI(t, newUser(), handler.NewTransactionHandler(transactions, nil))
 
 	rec := api.Get("/api/transactions")
 
@@ -141,7 +141,7 @@ func TestListTransactionsAccountFilter(t *testing.T) {
 					return nil, 0, nil
 				},
 			}
-			api := newAPI(t, newUser(), handler.NewTransactionHandler(transactions))
+			api := newAPI(t, newUser(), handler.NewTransactionHandler(transactions, nil))
 
 			rec := api.Get("/api/transactions" + tc.query)
 
@@ -167,7 +167,7 @@ func TestListTransactionsRejectsInvalidAccountID(t *testing.T) {
 			return nil, 0, nil
 		},
 	}
-	api := newAPI(t, newUser(), handler.NewTransactionHandler(transactions))
+	api := newAPI(t, newUser(), handler.NewTransactionHandler(transactions, nil))
 
 	rec := api.Get("/api/transactions?accountId=not-a-uuid")
 
@@ -189,7 +189,7 @@ func TestListTransactionsExcludeAccountFilter(t *testing.T) {
 			return nil, 0, nil
 		},
 	}
-	api := newAPI(t, newUser(), handler.NewTransactionHandler(transactions))
+	api := newAPI(t, newUser(), handler.NewTransactionHandler(transactions, nil))
 
 	rec := api.Get("/api/transactions?excludeAccountId=" + excludeA.String() + "&excludeAccountId=" + excludeB.String())
 
@@ -211,7 +211,7 @@ func TestListTransactionsRejectsInvalidExcludeAccountID(t *testing.T) {
 			return nil, 0, nil
 		},
 	}
-	api := newAPI(t, newUser(), handler.NewTransactionHandler(transactions))
+	api := newAPI(t, newUser(), handler.NewTransactionHandler(transactions, nil))
 
 	rec := api.Get("/api/transactions?excludeAccountId=not-a-uuid")
 
@@ -243,7 +243,7 @@ func TestListTransactionsCategoryFilter(t *testing.T) {
 					return nil, 0, nil
 				},
 			}
-			api := newAPI(t, newUser(), handler.NewTransactionHandler(transactions))
+			api := newAPI(t, newUser(), handler.NewTransactionHandler(transactions, nil))
 
 			rec := api.Get("/api/transactions" + tc.query)
 

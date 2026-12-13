@@ -1,23 +1,10 @@
+import { spendingCategories } from "@/lib/categories";
 import { formText } from "@/lib/form-data";
-import type { BudgetBody, BudgetCategory, BudgetPeriod } from "@/lib/types/api";
+import type { BudgetBody, BudgetPeriod } from "@/lib/types/api";
 
 export const allSpending = "ALL";
 
-export const categories = [
-  "BANK_FEES",
-  "ENTERTAINMENT",
-  "FOOD_AND_DRINK",
-  "GENERAL_MERCHANDISE",
-  "GENERAL_SERVICES",
-  "GOVERNMENT_AND_NON_PROFIT",
-  "HOME_IMPROVEMENT",
-  "MEDICAL",
-  "PERSONAL_CARE",
-  "RENT_AND_UTILITIES",
-  "TRANSPORTATION",
-  "TRAVEL",
-  "OTHER",
-] as const satisfies readonly BudgetCategory[];
+export const categories = spendingCategories;
 
 export const periods = ["monthly", "weekly"] as const satisfies readonly BudgetPeriod[];
 

@@ -165,7 +165,7 @@ func serve() error {
 		Connections:    handler.NewConnectionHandler(connections, connectionService),
 		Accounts:       handler.NewAccountHandler(accounts),
 		CardArt:        handler.NewCardArtHandler(cardArtService),
-		Transactions:   handler.NewTransactionHandler(transactions),
+		Transactions:   handler.NewTransactionHandler(transactions, service.NewTransactionService(transactions, budgetService)),
 		Investments:    handler.NewInvestmentHandler(investments, portfolioService),
 		Notifications:  handler.NewNotificationHandler(notificationService),
 		Budgets:        handler.NewBudgetHandler(budgetService),

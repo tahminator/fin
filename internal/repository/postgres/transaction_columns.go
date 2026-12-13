@@ -18,6 +18,7 @@ type transactionColumns struct {
 	merchantNames []*string
 	categories    []*string
 	pending       []bool
+	pendingIDs    []*string
 }
 
 func newTransactionColumns(transactions []domain.Transaction) transactionColumns {
@@ -34,6 +35,7 @@ func newTransactionColumns(transactions []domain.Transaction) transactionColumns
 		columns.merchantNames = append(columns.merchantNames, transaction.MerchantName)
 		columns.categories = append(columns.categories, transaction.Category)
 		columns.pending = append(columns.pending, transaction.Pending)
+		columns.pendingIDs = append(columns.pendingIDs, transaction.PendingExternalID)
 	}
 
 	return columns

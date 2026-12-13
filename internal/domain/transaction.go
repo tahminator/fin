@@ -18,4 +18,7 @@ type Transaction struct {
 	MerchantName *string    `db:"merchant_name"`
 	Category     *string    `db:"category"`
 	Pending      bool       `db:"pending"`
+
+	CategoryEdited    bool    `db:"category_edited"`
+	PendingExternalID *string `db:"-"`
 }

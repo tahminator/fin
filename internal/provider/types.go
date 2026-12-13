@@ -40,6 +40,7 @@ type Transaction struct {
 	MerchantName      *string
 	Category          *string
 	Pending           bool
+	PendingExternalID *string
 }
 
 type SyncResult struct {

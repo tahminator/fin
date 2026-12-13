@@ -1,5 +1,6 @@
 import { ListRow, ListRowLabel, ListSection } from "@/components/list-section";
-import { formatCategory, formatDate, formatMoney } from "@/lib/format";
+import { TransactionCategorySelect } from "@/components/transaction-category-select";
+import { formatDate, formatMoney } from "@/lib/format";
 import type { TransactionDetail } from "@/lib/types/api";
 
 function valueOrDash(value: string | null | undefined): string {
@@ -17,7 +18,10 @@ export function TransactionDetailView({ data }: { data: TransactionDetail }) {
           </p>
         </ListRow>
       </ListSection>
-      <ListSection header="Details">
+      <ListSection
+        header="Details"
+        footer="Transfers, income and loan payments don't count toward budgets or spending."
+      >
         <ListRow>
           <ListRowLabel title="Name" />
           <p className="max-w-[60%] text-right type-body text-muted-foreground">{data.name}</p>
@@ -45,10 +49,11 @@ export function TransactionDetailView({ data }: { data: TransactionDetail }) {
           </p>
         </ListRow>
         <ListRow>
-          <ListRowLabel title="Category" />
-          <p className="max-w-[60%] text-right type-body text-muted-foreground">
-            {data.category === null || data.category === "" ? "—" : formatCategory(data.category)}
-          </p>
+          <ListRowLabel
+            title="Category"
+            subtitle={data.categoryEdited ? "Changed by you" : undefined}
+          />
+          <TransactionCategorySelect transaction={data} />
         </ListRow>
         <ListRow>
           <ListRowLabel title="Status" />

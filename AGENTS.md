@@ -16,6 +16,7 @@ fin is a personal finance tracker: a Go backend (`./`), a Vite + React PWA (`./j
   - [method-metrics.md](agents/plan/method-metrics.md): per-route and per-repository-method call counts and latency in Prometheus.
   - [home-range.md](agents/plan/home-range.md): the time range picker on Home for cash flow and spending by category.
   - [terms.md](agents/plan/terms.md): the operator terms every user accepts before using fin, enforced by the API, MCP server and scheduled sync.
+  - [credential-encryption.md](agents/plan/credential-encryption.md): Plaid and Alpaca client IDs and secrets encrypted at rest.
 
 ## Working with the plans
 

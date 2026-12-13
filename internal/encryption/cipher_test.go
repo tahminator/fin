@@ -139,3 +139,45 @@ func TestNewRejectsKeysThatAreNot32Bytes(t *testing.T) {
 		})
 	}
 }
+
+func TestCipherBoundRoundTrip(t *testing.T) {
+	c := newCipher(t, testKey)
+
+	sealed := c.EncryptBound("plaid-secret", "row-a")
+
+	opened, err := c.DecryptBound(sealed, "row-a")
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	if opened != "plaid-secret" {
+		t.Fatalf("got %q, want %q", opened, "plaid-secret")
+	}
+}
+
+func TestCipherBoundRejectsOtherContext(t *testing.T) {
+	c := newCipher(t, testKey)
+
+	sealed := c.EncryptBound("plaid-secret", "row-a")
+
+	if _, err := c.DecryptBound(sealed, "row-b"); err == nil {
+		t.Fatal("expected error when decrypting with a different context")
+	}
+
+	if _, err := c.Decrypt(sealed); err == nil {
+		t.Fatal("expected error when decrypting without the context")
+	}
+}
+
+func TestCipherDecryptReadsUnboundCiphertext(t *testing.T) {
+	c := newCipher(t, testKey)
+
+	opened, err := c.DecryptBound(c.Encrypt("access-sandbox-123"), "")
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	if opened != "access-sandbox-123" {
+		t.Fatalf("got %q, want %q", opened, "access-sandbox-123")
+	}
+}

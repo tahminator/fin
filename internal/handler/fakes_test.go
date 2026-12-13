@@ -167,6 +167,7 @@ func newConnectionHandler(
 		service.SyncCooldown{},
 		"https://fin.example.com/connections",
 		nil,
+		nil,
 	)
 
 	return handler.NewConnectionHandler(connections, connectionService)

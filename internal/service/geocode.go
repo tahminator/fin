@@ -23,6 +23,7 @@ type GeocodeService struct {
 	geocodes repository.GeocodeRepository
 	geocoder Geocoder
 	logger   *slog.Logger
+	wake     chan struct{}
 	wait     func(ctx context.Context, duration time.Duration) error
 }
 
@@ -31,32 +32,50 @@ func NewGeocodeService(geocodes repository.GeocodeRepository, geocoder Geocoder,
 		geocodes: geocodes,
 		geocoder: geocoder,
 		logger:   logger,
+		wake:     make(chan struct{}, 1),
 		wait:     waitFor,
 	}
 }
 
 func (s *GeocodeService) Run(ctx context.Context) {
 	for {
-		s.RunOnce(ctx)
+		if s.RunOnce(ctx) {
+			continue
+		}
 
-		if err := s.wait(ctx, geocodeInterval); err != nil {
+		timer := time.NewTimer(geocodeInterval)
+
+		select {
+		case <-ctx.Done():
+			timer.Stop()
+
 			return
+		case <-s.wake:
+			timer.Stop()
+		case <-timer.C:
 		}
 	}
 }
 
-func (s *GeocodeService) RunOnce(ctx context.Context) {
+func (s *GeocodeService) Wake() {
+	select {
+	case s.wake <- struct{}{}:
+	default:
+	}
+}
+
+func (s *GeocodeService) RunOnce(ctx context.Context) bool {
 	places, err := s.geocodes.ListPendingPlaces(ctx, geocodeBatchSize)
 	if err != nil {
 		s.logger.ErrorContext(ctx, "geocode: list pending places", "err", err)
 
-		return
+		return false
 	}
 
 	for i, place := range places {
 		if i > 0 {
 			if err := s.wait(ctx, geocodeSpacing); err != nil {
-				return
+				return false
 			}
 		}
 
@@ -64,15 +83,21 @@ func (s *GeocodeService) RunOnce(ctx context.Context) {
 		if err != nil {
 			s.logger.WarnContext(ctx, "geocode: look up place", "err", err)
 
-			return
+			return false
 		}
 
 		if err := s.geocodes.Save(ctx, place.Key, coordinates); err != nil {
 			s.logger.ErrorContext(ctx, "geocode: save place", "err", err)
 
-			return
+			return false
 		}
 	}
+
+	if len(places) > 0 {
+		s.logger.InfoContext(ctx, "geocode: looked up places", "count", len(places))
+	}
+
+	return len(places) == geocodeBatchSize && s.wait(ctx, geocodeSpacing) == nil
 }
 
 func waitFor(ctx context.Context, duration time.Duration) error {

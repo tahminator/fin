@@ -123,6 +123,7 @@ func serve() error {
 		rateLimiter,
 		recorder,
 	)
+	geocodeService := service.NewGeocodeService(geocodes, geocode.NewNominatim(&http.Client{Timeout: geocodeTimeout}), logger)
 	budgetService := service.NewBudgetService(budgets, budgetAlerts, pushService, recorder)
 	connectionService := service.NewConnectionService(
 		service.ConnectionRepositories{
@@ -140,6 +141,7 @@ func serve() error {
 		service.SyncCooldown{Limiter: rateLimiter, Window: cfg.SyncCooldown},
 		cfg.PlaidRedirectURI(),
 		budgetService,
+		geocodeService,
 	)
 	subscriptionService := service.NewSubscriptionService(recurringStreams, transactions)
 	notificationService := service.NewNotificationService(connections, budgets, budgetAlerts)
@@ -156,7 +158,6 @@ func serve() error {
 		recorder,
 	)
 	scheduler := service.NewSyncScheduler(cfg.SyncSchedule, connections, connectionService, recorder, logger)
-	geocodeService := service.NewGeocodeService(geocodes, geocode.NewNominatim(&http.Client{Timeout: geocodeTimeout}), logger)
 	marketData := marketdata.NewAlpaca(&http.Client{Timeout: marketDataTimeout})
 	portfolioService := service.NewPortfolioService(investments, credentials, marketData)
 	credentialService := service.NewCredentialService(credentials, connections, accountProvider, marketData, cfg.PlaidRedirectURI())

@@ -22,7 +22,7 @@ The Transactions page can switch from its list to a map of where the money was s
 
 ## Geocoding
 
-- `GeocodeService` runs in its own goroutine when `SYNC_CRON` is not `off`. Every 5 minutes it takes up to 100 place keys that have no `geocodes` row and looks each one up with Nominatim's structured search (`nominatim.openstreetmap.org/search`), one request every 1.1 seconds with a `fin` User-Agent, as Nominatim's usage policy requires. It tries the street address first and falls back to city, region, postal code and country. A failed request ends the run without saving, so the place is retried next time.
+- `GeocodeService` runs in its own goroutine when `SYNC_CRON` is not `off`. It runs once at startup, right after every successful sync (`ConnectionService` wakes it), and every 5 minutes. Each run takes up to 100 place keys that have no `geocodes` row and looks each one up with Nominatim's structured search (`nominatim.openstreetmap.org/search`), one request every 1.1 seconds with a `fin` User-Agent, as Nominatim's usage policy requires. A full batch is followed straight away by another. It tries the street address first and falls back to city, region, postal code and country. A failed request ends the run without saving, so the place is retried next time.
 - Coordinates from Plaid win; geocoded ones fill in only where Plaid sent none. City-level matches put every purchase in that city on one point, which the map's clustering groups.
 
 ## API

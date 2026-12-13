@@ -60,7 +60,11 @@ func TestGeocodeRunOnceSavesFoundAndMissingPlaces(t *testing.T) {
 
 	var waits []time.Duration
 
-	newTestGeocodeService(geocodes, geocoder, &waits).RunOnce(t.Context())
+	more := newTestGeocodeService(geocodes, geocoder, &waits).RunOnce(t.Context())
+
+	if more {
+		t.Error("RunOnce = true, want false after a partial batch")
+	}
 
 	if got := geocodes.saved["found"]; got == nil || got.Latitude != 30.27 || got.Longitude != -97.74 {
 		t.Errorf("found = %+v, want 30.27, -97.74", got)
@@ -102,5 +106,32 @@ func TestGeocodeRunOnceSkipsWhenListFails(t *testing.T) {
 
 	if len(geocoder.calls) != 0 {
 		t.Errorf("calls = %v, want none", geocoder.calls)
+	}
+}
+
+func TestGeocodeWakeNeverBlocks(t *testing.T) {
+	var waits []time.Duration
+
+	service := newTestGeocodeService(&fakeGeocodes{}, &fakeGeocoder{}, &waits)
+
+	service.Wake()
+	service.Wake()
+
+	if len(service.wake) != 1 {
+		t.Errorf("pending wakes = %d, want one coalesced wake", len(service.wake))
+	}
+}
+
+func TestGeocodeRunOnceReportsAFullBatch(t *testing.T) {
+	pending := make([]domain.Place, geocodeBatchSize)
+
+	for i := range pending {
+		pending[i] = domain.Place{Key: string(rune('a' + i%26)), City: "Austin"}
+	}
+
+	var waits []time.Duration
+
+	if !newTestGeocodeService(&fakeGeocodes{pending: pending}, &fakeGeocoder{}, &waits).RunOnce(t.Context()) {
+		t.Error("RunOnce = false, want true so a full batch is followed by another run")
 	}
 }

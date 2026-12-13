@@ -6,6 +6,7 @@ import (
 	"net/http"
 	"reflect"
 	"slices"
+	"strconv"
 	"testing"
 	"time"
 	"uuid"
@@ -23,11 +24,27 @@ func day(value string) time.Time {
 	return parsed
 }
 
+func equalDays(got, want *int) bool {
+	if got == nil || want == nil {
+		return got == want
+	}
+
+	return *got == *want
+}
+
+func formatDays(days *int) string {
+	if days == nil {
+		return "all"
+	}
+
+	return strconv.Itoa(*days)
+}
+
 func TestCashFlowGroupsDaysByCurrency(t *testing.T) {
 	user := newUser()
 
 	summary := &fakeSummary{
-		cashFlow: func(_ context.Context, userID uuid.UUID, _ int, _ []uuid.UUID, _ []domain.AccountType) ([]domain.DailyCashFlow, error) {
+		cashFlow: func(_ context.Context, userID uuid.UUID, _ *int, _ []uuid.UUID, _ []domain.AccountType) ([]domain.DailyCashFlow, error) {
 			if userID != user.ID {
 				t.Errorf("userID = %s, want %s", userID, user.ID)
 			}
@@ -67,7 +84,7 @@ func TestCashFlowGroupsDaysByCurrency(t *testing.T) {
 
 func TestCashFlowWithoutTransactionsIsEmptyList(t *testing.T) {
 	summary := &fakeSummary{
-		cashFlow: func(context.Context, uuid.UUID, int, []uuid.UUID, []domain.AccountType) ([]domain.DailyCashFlow, error) {
+		cashFlow: func(context.Context, uuid.UUID, *int, []uuid.UUID, []domain.AccountType) ([]domain.DailyCashFlow, error) {
 			return nil, nil
 		},
 	}
@@ -93,11 +110,14 @@ func TestCashFlowDays(t *testing.T) {
 		name   string
 		query  string
 		status int
-		days   int
+		days   *int
 	}{
-		{name: "defaults to 30", query: "", status: http.StatusOK, days: 30},
-		{name: "accepts one day", query: "?days=1", status: http.StatusOK, days: 1},
-		{name: "accepts a year", query: "?days=365", status: http.StatusOK, days: 365},
+		{name: "defaults to 30", query: "", status: http.StatusOK, days: new(30)},
+		{name: "accepts one day", query: "?days=1", status: http.StatusOK, days: new(1)},
+		{name: "accepts a year", query: "?days=365", status: http.StatusOK, days: new(365)},
+		{name: "covers all time", query: "?all=true", status: http.StatusOK, days: nil},
+		{name: "all ignores days", query: "?all=true&days=7", status: http.StatusOK, days: nil},
+		{name: "explicit all false uses days", query: "?all=false&days=7", status: http.StatusOK, days: new(7)},
 		{name: "rejects zero", query: "?days=0", status: http.StatusUnprocessableEntity},
 		{name: "rejects more than a year", query: "?days=366", status: http.StatusUnprocessableEntity},
 	}
@@ -107,11 +127,11 @@ func TestCashFlowDays(t *testing.T) {
 			called := false
 
 			summary := &fakeSummary{
-				cashFlow: func(_ context.Context, _ uuid.UUID, days int, _ []uuid.UUID, _ []domain.AccountType) ([]domain.DailyCashFlow, error) {
+				cashFlow: func(_ context.Context, _ uuid.UUID, days *int, _ []uuid.UUID, _ []domain.AccountType) ([]domain.DailyCashFlow, error) {
 					called = true
 
-					if days != tc.days {
-						t.Errorf("days = %d, want %d", days, tc.days)
+					if !equalDays(days, tc.days) {
+						t.Errorf("days = %s, want %s", formatDays(days), formatDays(tc.days))
 					}
 
 					return nil, nil
@@ -216,7 +236,7 @@ func TestCashFlowExcludesAccounts(t *testing.T) {
 	var gotTypes []domain.AccountType
 
 	summary := &fakeSummary{
-		cashFlow: func(_ context.Context, userID uuid.UUID, _ int, excludeAccountIDs []uuid.UUID, excludeAccountTypes []domain.AccountType) ([]domain.DailyCashFlow, error) {
+		cashFlow: func(_ context.Context, userID uuid.UUID, _ *int, excludeAccountIDs []uuid.UUID, excludeAccountTypes []domain.AccountType) ([]domain.DailyCashFlow, error) {
 			if userID != user.ID {
 				t.Errorf("userID = %s, want %s", userID, user.ID)
 			}
@@ -246,7 +266,7 @@ func TestCashFlowExcludesAccounts(t *testing.T) {
 
 func TestCashFlowRejectsInvalidExcludeAccountID(t *testing.T) {
 	summary := &fakeSummary{
-		cashFlow: func(context.Context, uuid.UUID, int, []uuid.UUID, []domain.AccountType) ([]domain.DailyCashFlow, error) {
+		cashFlow: func(context.Context, uuid.UUID, *int, []uuid.UUID, []domain.AccountType) ([]domain.DailyCashFlow, error) {
 			t.Error("repository called for invalid exclude id")
 
 			return nil, nil
@@ -264,10 +284,10 @@ func TestCashFlowRejectsInvalidExcludeAccountID(t *testing.T) {
 func TestCategorySpendingGroupsByCurrency(t *testing.T) {
 	user := newUser()
 
-	var gotDays int
+	var gotDays *int
 
 	summary := &fakeSummary{
-		spending: func(_ context.Context, userID uuid.UUID, days int, _ []uuid.UUID, _ []domain.AccountType) ([]domain.CategorySpending, error) {
+		spending: func(_ context.Context, userID uuid.UUID, days *int, _ []uuid.UUID, _ []domain.AccountType) ([]domain.CategorySpending, error) {
 			if userID != user.ID {
 				t.Errorf("userID = %s, want %s", userID, user.ID)
 			}
@@ -289,8 +309,8 @@ func TestCategorySpendingGroupsByCurrency(t *testing.T) {
 		t.Fatalf("status = %d, want %d; body %s", rec.Code, http.StatusOK, rec.Body.String())
 	}
 
-	if gotDays != 30 {
-		t.Errorf("days = %d, want 30", gotDays)
+	if !equalDays(gotDays, new(30)) {
+		t.Errorf("days = %s, want 30", formatDays(gotDays))
 	}
 
 	got := decode[handler.CategorySpending](t, rec)
@@ -306,5 +326,32 @@ func TestCategorySpendingGroupsByCurrency(t *testing.T) {
 
 	if !reflect.DeepEqual(got, want) {
 		t.Errorf("category spending = %+v, want %+v", got, want)
+	}
+}
+
+func TestCategorySpendingAllTime(t *testing.T) {
+	called := false
+
+	summary := &fakeSummary{
+		spending: func(_ context.Context, _ uuid.UUID, days *int, _ []uuid.UUID, _ []domain.AccountType) ([]domain.CategorySpending, error) {
+			called = true
+
+			if days != nil {
+				t.Errorf("days = %d, want all", *days)
+			}
+
+			return nil, nil
+		},
+	}
+	api := newAPI(t, newUser(), handler.NewSummaryHandler(summary))
+
+	rec := api.Get("/api/summary/categories?all=true")
+
+	if rec.Code != http.StatusOK {
+		t.Fatalf("status = %d, want %d; body %s", rec.Code, http.StatusOK, rec.Body.String())
+	}
+
+	if !called {
+		t.Error("repository not called")
 	}
 }

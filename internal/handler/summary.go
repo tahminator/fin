@@ -74,6 +74,7 @@ func newCashFlow(flows []domain.DailyCashFlow) CashFlow {
 
 type SummaryWindowInput struct {
 	Days               int                  `query:"days" minimum:"1" maximum:"365" default:"30" doc:"Number of days, ending today"`
+	All                bool                 `query:"all" doc:"Cover every transaction up to today; days is ignored"`
 	ExcludeAccountID   []string             `query:"excludeAccountId,explode" format:"uuid" doc:"Account IDs to exclude"`
 	ExcludeAccountType []domain.AccountType `query:"excludeAccountType,explode" enum:"depository,credit,loan,investment,other" doc:"Account types to exclude"`
 }
@@ -91,6 +92,14 @@ func parseExcludeAccountIDs(raw []string) ([]uuid.UUID, error) {
 	}
 
 	return ids, nil
+}
+
+func (input *SummaryWindowInput) window() *int {
+	if input.All {
+		return nil
+	}
+
+	return &input.Days
 }
 
 type CashFlowOutput struct {
@@ -198,7 +207,7 @@ func (h *SummaryHandler) cashFlow(ctx context.Context, input *SummaryWindowInput
 		return nil, err
 	}
 
-	flows, err := h.summary.CashFlow(ctx, UserFrom(ctx).ID, input.Days, excludeAccountIDs, input.ExcludeAccountType)
+	flows, err := h.summary.CashFlow(ctx, UserFrom(ctx).ID, input.window(), excludeAccountIDs, input.ExcludeAccountType)
 	if err != nil {
 		return nil, problem(ctx, err)
 	}
@@ -212,7 +221,7 @@ func (h *SummaryHandler) categories(ctx context.Context, input *SummaryWindowInp
 		return nil, err
 	}
 
-	rows, err := h.summary.SpendingByCategory(ctx, UserFrom(ctx).ID, input.Days, excludeAccountIDs, input.ExcludeAccountType)
+	rows, err := h.summary.SpendingByCategory(ctx, UserFrom(ctx).ID, input.window(), excludeAccountIDs, input.ExcludeAccountType)
 	if err != nil {
 		return nil, problem(ctx, err)
 	}

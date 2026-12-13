@@ -14,6 +14,7 @@ fin is a personal finance tracker: a Go backend (`./`), a Vite + React PWA (`./j
   - [categories.md](agents/plan/categories.md): spending by category on Home and the per-category transactions page.
   - [account-edit.md](agents/plan/account-edit.md): account nicknames, the Edit account page and the one rule for an account's logo.
   - [method-metrics.md](agents/plan/method-metrics.md): per-route and per-repository-method call counts and latency in Prometheus.
+  - [home-range.md](agents/plan/home-range.md): the time range picker on Home for cash flow and spending by category.
 
 ## Working with the plans
 

@@ -3,6 +3,7 @@ import type { QueryClient } from "@tanstack/react-query";
 const financeQueryPaths = [
   "/api/summary",
   "/api/summary/cash-flow",
+  "/api/summary/categories",
   "/api/connections",
   "/api/accounts",
   "/api/accounts/{accountId}",

@@ -85,7 +85,7 @@ WITH flows AS (
     FROM transactions AS t
     JOIN accounts AS a ON a.id = t.account_id
     WHERE t.user_id = $1
-      AND t.posted_on > current_date - $2::int
+      AND ($2::int IS NULL OR t.posted_on > current_date - $2::int)
       AND t.posted_on <= current_date
       AND t.account_id <> ALL(COALESCE($3::uuid[], '{}'))
       AND a.type <> ALL($4::text[])
@@ -93,7 +93,11 @@ WITH flows AS (
     GROUP BY COALESCE(t.currency, 'XXX'), t.posted_on
 ),
 days AS (
-    SELECT generate_series(current_date - ($2::int - 1), current_date, interval '1 day')::date AS day
+    SELECT generate_series(
+        COALESCE(current_date - ($2::int - 1), (SELECT MIN(day) FROM flows), current_date),
+        current_date,
+        interval '1 day'
+    )::date AS day
 )
 SELECT
     c.currency,
@@ -106,7 +110,7 @@ LEFT JOIN flows AS f ON f.currency = c.currency AND f.day = d.day
 ORDER BY c.currency, d.day;
 `
 
-func (r *SummaryRepository) CashFlow(ctx context.Context, userID uuid.UUID, days int, excludeAccountIDs []uuid.UUID, excludeAccountTypes []domain.AccountType) ([]domain.DailyCashFlow, error) {
+func (r *SummaryRepository) CashFlow(ctx context.Context, userID uuid.UUID, days *int, excludeAccountIDs []uuid.UUID, excludeAccountTypes []domain.AccountType) ([]domain.DailyCashFlow, error) {
 	rows, err := r.pool.Query(ctx, summaryCashFlow, userID, days, excludeAccountIDs, accountTypeStrings(excludeAccountTypes))
 	if err != nil {
 		return nil, fmt.Errorf("query cash flow: %w", err)
@@ -128,7 +132,7 @@ SELECT
 FROM transactions AS t
 JOIN accounts AS a ON a.id = t.account_id
 WHERE t.user_id = $1
-  AND t.posted_on > current_date - $2::int
+  AND ($2::int IS NULL OR t.posted_on > current_date - $2::int)
   AND t.posted_on <= current_date
   AND t.account_id <> ALL(COALESCE($3::uuid[], '{}'))
   AND a.type <> ALL($4::text[])
@@ -138,7 +142,7 @@ HAVING SUM(t.amount) < 0
 ORDER BY COALESCE(t.currency, 'XXX'), SUM(t.amount), t.category NULLS LAST;
 `
 
-func (r *SummaryRepository) SpendingByCategory(ctx context.Context, userID uuid.UUID, days int, excludeAccountIDs []uuid.UUID, excludeAccountTypes []domain.AccountType) ([]domain.CategorySpending, error) {
+func (r *SummaryRepository) SpendingByCategory(ctx context.Context, userID uuid.UUID, days *int, excludeAccountIDs []uuid.UUID, excludeAccountTypes []domain.AccountType) ([]domain.CategorySpending, error) {
 	rows, err := r.pool.Query(ctx, summarySpendingByCategory, userID, days, excludeAccountIDs, accountTypeStrings(excludeAccountTypes))
 	if err != nil {
 		return nil, fmt.Errorf("query spending by category: %w", err)

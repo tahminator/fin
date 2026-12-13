@@ -1,6 +1,8 @@
 import { keepPreviousData } from "@tanstack/react-query";
 
 import { $api } from "@/lib/api/client";
+import { summaryWindow } from "@/lib/summary-range";
+import type { SummaryRange } from "@/lib/summary-range";
 
 export function useSummary(excludeAccountId: string[] = []) {
   return $api.useQuery(
@@ -22,20 +24,20 @@ export function useCashSummary(excludeAccountId: string[]) {
   );
 }
 
-export function useCashFlow(excludeAccountId: string[] = []) {
+export function useCashFlow(excludeAccountId: string[], range: SummaryRange) {
   return $api.useQuery(
     "get",
     "/api/summary/cash-flow",
-    { params: { query: { excludeAccountId, excludeAccountType } } },
+    { params: { query: { excludeAccountId, excludeAccountType, ...summaryWindow(range) } } },
     { placeholderData: keepPreviousData },
   );
 }
 
-export function useCategorySpending(excludeAccountId: string[] = []) {
+export function useCategorySpending(excludeAccountId: string[], range: SummaryRange) {
   return $api.useQuery(
     "get",
     "/api/summary/categories",
-    { params: { query: { excludeAccountId, excludeAccountType } } },
+    { params: { query: { excludeAccountId, excludeAccountType, ...summaryWindow(range) } } },
     { placeholderData: keepPreviousData },
   );
 }

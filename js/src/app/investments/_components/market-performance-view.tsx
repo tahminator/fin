@@ -1,9 +1,10 @@
+import { portfolioRanges } from "@/app/investments/_components/investments-search";
 import { MarketDataNotice } from "@/app/investments/_components/market-data-notice";
 import { MarketPerformanceSummary } from "@/app/investments/_components/portfolio-summary";
-import { RangePicker } from "@/app/investments/_components/range-picker";
 import { EmptyState } from "@/components/empty-state";
 import { ErrorState } from "@/components/error-state";
 import { LoadingState } from "@/components/loading-state";
+import { RangePicker } from "@/components/range-picker";
 import { usePortfolioPerformance } from "@/lib/queries/investments";
 import type { InvestmentScope } from "@/lib/queries/investments";
 import type { PortfolioRange } from "@/lib/types/api";
@@ -32,7 +33,7 @@ export function MarketPerformanceView({
     return (
       <>
         <EmptyState title="Nothing held here" description="Try a longer time range." />
-        <RangePicker range={range} />
+        <RangePicker options={portfolioRanges} range={range} />
       </>
     );
   }
@@ -46,7 +47,7 @@ export function MarketPerformanceView({
           title="Market history unavailable"
           description="There isn't enough historical market pricing for this security and range."
         />
-        <RangePicker range={range} />
+        <RangePicker options={portfolioRanges} range={range} />
       </>
     );
   }

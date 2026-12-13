@@ -20,6 +20,7 @@ var decimalPattern = regexp.MustCompile(`^\d{1,15}(\.\d{1,4})?$`)
 
 type TransactionFilter struct {
 	From              string   `json:"from,omitempty" jsonschema:"Inclusive start date (YYYY-MM-DD). Defaults to 90 days before to."`
+	All               bool     `json:"all,omitempty" jsonschema:"true covers every transaction up to to, with no start date and no 5-year limit. Leave from empty."`
 	To                string   `json:"to,omitempty" jsonschema:"Inclusive end date (YYYY-MM-DD). Defaults to today."`
 	AccountIDs        []string `json:"account_ids,omitempty" jsonschema:"Only these accounts (IDs from list_accounts)."`
 	ExcludeAccountIDs []string `json:"exclude_account_ids,omitempty" jsonschema:"Leave out these accounts."`
@@ -62,7 +63,7 @@ func withFilterEnums(extra map[string][]any) map[string][]any {
 }
 
 func (f TransactionFilter) query(now time.Time, excludeTransfersByDefault bool) (repository.TransactionQuery, error) {
-	from, to, err := dateRange(f.From, f.To, now, defaultLookback)
+	from, to, err := f.window(now)
 	if err != nil {
 		return repository.TransactionQuery{}, err
 	}
@@ -115,6 +116,23 @@ func (f TransactionFilter) query(now time.Time, excludeTransfersByDefault bool) 
 	}
 
 	return query, nil
+}
+
+func (f TransactionFilter) window(now time.Time) (time.Time, time.Time, error) {
+	if !f.All {
+		return dateRange(f.From, f.To, now, defaultLookback)
+	}
+
+	if f.From != "" {
+		return time.Time{}, time.Time{}, invalidParams("from must be empty when all is true")
+	}
+
+	_, to, err := dateRange("", f.To, now, defaultLookback)
+	if err != nil {
+		return time.Time{}, time.Time{}, err
+	}
+
+	return time.Time{}, to, nil
 }
 
 func dateRange(rawFrom, rawTo string, now time.Time, lookback time.Duration) (time.Time, time.Time, error) {

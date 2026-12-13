@@ -24,10 +24,10 @@ const transactionDetailColumns = `
 SELECT
     t.id,
     t.account_id,
-    a.name             AS account_name,
-    a.type             AS account_type,
+    COALESCE(a.nickname, a.name) AS account_name,
+    a.type                       AS account_type,
     c.institution_name,
-    t.amount::text     AS amount,
+    t.amount::text               AS amount,
     t.currency,
     t.posted_on,
     t.authorized_on,

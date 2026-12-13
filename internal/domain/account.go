@@ -29,6 +29,7 @@ type Account struct {
 	InstitutionURL   *string        `db:"institution_url"`
 	ExternalID       string         `db:"external_id"`
 	Name             string         `db:"name"`
+	Nickname         *string        `db:"nickname"`
 	OfficialName     *string        `db:"official_name"`
 	Mask             *string        `db:"mask"`
 	Type             AccountType    `db:"type"`
@@ -43,4 +44,12 @@ type Account struct {
 
 func (a Account) SupportsCardArt() bool {
 	return a.Type == AccountTypeCredit
+}
+
+func (a Account) DisplayName() string {
+	if a.Nickname != nil {
+		return *a.Nickname
+	}
+
+	return a.Name
 }

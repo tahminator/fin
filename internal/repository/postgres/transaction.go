@@ -24,9 +24,9 @@ const getTransactionByUser = `
 SELECT
     t.id,
     t.account_id,
-    a.name             AS account_name,
+    COALESCE(a.nickname, a.name) AS account_name,
     t.external_id,
-    t.amount::text     AS amount,
+    t.amount::text               AS amount,
     t.currency,
     t.posted_on,
     t.authorized_on,
@@ -61,9 +61,9 @@ const listTransactionsByUser = `
 SELECT
     t.id,
     t.account_id,
-    a.name             AS account_name,
+    COALESCE(a.nickname, a.name) AS account_name,
     t.external_id,
-    t.amount::text     AS amount,
+    t.amount::text               AS amount,
     t.currency,
     t.posted_on,
     t.authorized_on,

@@ -25,6 +25,18 @@ type Transaction struct {
 }
 
 type TransactionLocation struct {
+	Latitude   *float64
+	Longitude  *float64
+	Address    *string
+	City       *string
+	Region     *string
+	PostalCode *string
+	Country    *string
+}
+
+type LocatedTransaction struct {
+	Transaction
+
 	Latitude  float64 `db:"latitude"`
 	Longitude float64 `db:"longitude"`
 	Address   *string `db:"address"`
@@ -33,7 +45,16 @@ type TransactionLocation struct {
 	Country   *string `db:"country"`
 }
 
-type LocatedTransaction struct {
-	Transaction
-	TransactionLocation
+type Place struct {
+	Key        string  `db:"place_key"`
+	Address    *string `db:"address"`
+	City       string  `db:"city"`
+	Region     *string `db:"region"`
+	PostalCode *string `db:"postal_code"`
+	Country    *string `db:"country"`
+}
+
+type Coordinates struct {
+	Latitude  float64
+	Longitude float64
 }

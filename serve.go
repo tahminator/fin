@@ -16,6 +16,7 @@ import (
 	"github.com/tahminator/fin/internal/cardart"
 	"github.com/tahminator/fin/internal/config"
 	"github.com/tahminator/fin/internal/encryption"
+	"github.com/tahminator/fin/internal/geocode"
 	"github.com/tahminator/fin/internal/handler"
 	"github.com/tahminator/fin/internal/identity"
 	"github.com/tahminator/fin/internal/marketdata"
@@ -32,6 +33,7 @@ import (
 const (
 	providerTimeout   = 30 * time.Second
 	cardArtTimeout    = 10 * time.Second
+	geocodeTimeout    = 10 * time.Second
 	marketDataTimeout = 20 * time.Second
 	pushTimeout       = 10 * time.Second
 	readHeaderTimeout = 10 * time.Second
@@ -85,6 +87,7 @@ func serve() error {
 	budgets := postgres.NewBudgetRepository(pool)
 	budgetAlerts := postgres.NewBudgetAlertRepository(pool)
 	pushSubscriptions := postgres.NewPushSubscriptionRepository(pool)
+	geocodes := postgres.NewGeocodeRepository(pool)
 	oauthRepos := service.OAuthRepositories{
 		Clients:        postgres.NewOAuthClientRepository(pool),
 		Authorizations: postgres.NewOAuthAuthorizationRepository(pool),
@@ -153,6 +156,7 @@ func serve() error {
 		recorder,
 	)
 	scheduler := service.NewSyncScheduler(cfg.SyncSchedule, connections, connectionService, recorder, logger)
+	geocodeService := service.NewGeocodeService(geocodes, geocode.NewNominatim(&http.Client{Timeout: geocodeTimeout}), logger)
 	marketData := marketdata.NewAlpaca(&http.Client{Timeout: marketDataTimeout})
 	portfolioService := service.NewPortfolioService(investments, credentials, marketData)
 	credentialService := service.NewCredentialService(credentials, connections, accountProvider, marketData, cfg.PlaidRedirectURI())
@@ -213,6 +217,10 @@ func serve() error {
 	server.RegisterRoutes(mux, api, handlers)
 
 	go scheduler.Run(ctx)
+
+	if cfg.SyncSchedule != nil {
+		go geocodeService.Run(ctx)
+	}
 
 	srv := &http.Server{
 		Addr:              cfg.HTTPAddr,

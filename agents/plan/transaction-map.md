@@ -4,7 +4,8 @@ The Transactions page can switch from its list to a map of where the money was s
 
 ## Changes to earlier plans
 
-- [init.md](init.md) §4 Database: migrations `000029_add_transaction_location` and `000030_resync_transactions_for_location`.
+- [init.md](init.md) §4 Database: migrations `000029_add_transaction_location`, `000030_resync_transactions_for_location`, `000031_add_transaction_place_key`, `000032_create_geocodes` and `000033_resync_transactions_for_place`.
+- [init.md](init.md) §5.5 Services: a geocoding job runs beside the scheduled sync.
 - [init.md](init.md) §5.3 Repository interfaces: `TransactionRepository.ListLocated`; `Upsert` writes the location.
 - [init.md](init.md) §5.4 Provider: `provider.Transaction` gains an optional `Location`.
 - [init.md](init.md) §5.6 HTTP surface: `GET /api/transactions/locations`.
@@ -13,12 +14,20 @@ The Transactions page can switch from its list to a map of where the money was s
 ## Data
 
 - `000029_add_transaction_location` adds nullable `latitude` and `longitude` (`double precision`) and `address`, `city`, `region` and `country` (`text`) to `transactions`, plus a partial index on `(user_id, posted_on DESC)` for rows that have coordinates.
-- Plaid's `location` maps to a `Location` only when both `lat` and `lon` are present, finite and in range, and not `0, 0`. Empty strings become null. Every sync rewrites the location, like the other bank fields.
+- Plaid's `location` maps to a `Location` when it has valid coordinates or a city. Coordinates are kept only when both `lat` and `lon` are present, finite and in range, and not `0, 0`. Empty strings become null. Every sync rewrites the location, like the other bank fields.
 - `000030_resync_transactions_for_location` clears every connection's `sync_cursor`, so the next scheduled sync fetches each item's full history again and the upsert fills in locations for existing rows. Its down migration does nothing.
+- Most banks send a city or address without coordinates. `000031_add_transaction_place_key` adds `postal_code` and a stored generated `place_key`: the lowercased address, city, region, postal code and country, set only when the row has a city and no coordinates.
+- `000032_create_geocodes` adds `geocodes (place_key, latitude, longitude, looked_up_at)`, a cache shared by all users because it holds only public place names. A row with null coordinates records a place that could not be found, so it is not looked up again.
+- `000033_resync_transactions_for_place` clears `sync_cursor` again so the next sync stores the city-only locations that earlier syncs dropped. Its down migration does nothing.
+
+## Geocoding
+
+- `GeocodeService` runs in its own goroutine when `SYNC_CRON` is not `off`. Every 5 minutes it takes up to 100 place keys that have no `geocodes` row and looks each one up with Nominatim's structured search (`nominatim.openstreetmap.org/search`), one request every 1.1 seconds with a `fin` User-Agent, as Nominatim's usage policy requires. It tries the street address first and falls back to city, region, postal code and country. A failed request ends the run without saving, so the place is retried next time.
+- Coordinates from Plaid win; geocoded ones fill in only where Plaid sent none. City-level matches put every purchase in that city on one point, which the map's clustering groups.
 
 ## API
 
-- `GET /api/transactions/locations` takes `days` (1 to 365, default 30) or `all=true`, plus `accountId`, `excludeAccountId` and `excludeAccountType` like `GET /api/transactions`. It returns `{items, truncated}`: up to 2,000 transactions that have coordinates, newest first, each a `Transaction` with `latitude`, `longitude`, `address`, `city`, `region` and `country`. `truncated` is true when more exist.
+- `GET /api/transactions/locations` takes `days` (1 to 365, default 30) or `all=true`, plus `accountId`, `excludeAccountId` and `excludeAccountType` like `GET /api/transactions`. It returns `{items, truncated}`: up to 2,000 transactions that have coordinates from Plaid or the geocode cache, newest first, each a `Transaction` with `latitude`, `longitude`, `address`, `city`, `region` and `country`. `truncated` is true when more exist.
 
 ## Frontend
 

@@ -24,6 +24,7 @@ type transactionColumns struct {
 	addresses     []*string
 	cities        []*string
 	regions       []*string
+	postalCodes   []*string
 	countries     []*string
 }
 
@@ -55,15 +56,17 @@ func (c *transactionColumns) appendLocation(location *domain.TransactionLocation
 		c.addresses = append(c.addresses, nil)
 		c.cities = append(c.cities, nil)
 		c.regions = append(c.regions, nil)
+		c.postalCodes = append(c.postalCodes, nil)
 		c.countries = append(c.countries, nil)
 
 		return
 	}
 
-	c.latitudes = append(c.latitudes, &location.Latitude)
-	c.longitudes = append(c.longitudes, &location.Longitude)
+	c.latitudes = append(c.latitudes, location.Latitude)
+	c.longitudes = append(c.longitudes, location.Longitude)
 	c.addresses = append(c.addresses, location.Address)
 	c.cities = append(c.cities, location.City)
 	c.regions = append(c.regions, location.Region)
+	c.postalCodes = append(c.postalCodes, location.PostalCode)
 	c.countries = append(c.countries, location.Country)
 }

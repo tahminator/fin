@@ -23,12 +23,10 @@ func locatedTransaction(name string) domain.LocatedTransaction {
 			PostedOn:    time.Date(2026, time.December, 1, 0, 0, 0, 0, time.UTC),
 			Name:        name,
 		},
-		TransactionLocation: domain.TransactionLocation{
-			Latitude:  40.7128,
-			Longitude: -74.006,
-			City:      new("New York"),
-			Region:    new("NY"),
-		},
+		Latitude:  40.7128,
+		Longitude: -74.006,
+		City:      new("New York"),
+		Region:    new("NY"),
 	}
 }
 

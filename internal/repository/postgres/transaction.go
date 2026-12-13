@@ -153,17 +153,18 @@ SELECT
     t.category,
     t.pending,
     t.category_override IS NOT NULL AS category_edited,
-    t.latitude,
-    t.longitude,
+    COALESCE(t.latitude, g.latitude)   AS latitude,
+    COALESCE(t.longitude, g.longitude) AS longitude,
     t.address,
     t.city,
     t.region,
     t.country
 FROM transactions AS t
 JOIN accounts AS a ON a.id = t.account_id
+LEFT JOIN geocodes AS g ON g.place_key = t.place_key
 WHERE t.user_id = $1
-  AND t.latitude IS NOT NULL
-  AND t.longitude IS NOT NULL
+  AND COALESCE(t.latitude, g.latitude) IS NOT NULL
+  AND COALESCE(t.longitude, g.longitude) IS NOT NULL
   AND ($2::int IS NULL OR t.posted_on > current_date - $2::int)
   AND ($3::uuid IS NULL OR t.account_id = $3)
   AND ($4::uuid[] IS NULL OR t.account_id <> ALL($4::uuid[]))
@@ -242,6 +243,7 @@ INSERT INTO transactions (
     address,
     city,
     region,
+    postal_code,
     country
 )
 SELECT
@@ -263,6 +265,7 @@ SELECT
     input.address,
     input.city,
     input.region,
+    input.postal_code,
     input.country
 FROM unnest(
     $2::uuid[],
@@ -281,7 +284,8 @@ FROM unnest(
     $15::text[],
     $16::text[],
     $17::text[],
-    $18::text[]
+    $18::text[],
+    $19::text[]
 ) AS input (
     account_id,
     external_id,
@@ -299,6 +303,7 @@ FROM unnest(
     address,
     city,
     region,
+    postal_code,
     country
 )
 JOIN accounts AS a ON a.id = input.account_id
@@ -321,6 +326,7 @@ SET amount            = EXCLUDED.amount,
     address           = EXCLUDED.address,
     city              = EXCLUDED.city,
     region            = EXCLUDED.region,
+    postal_code       = EXCLUDED.postal_code,
     country           = EXCLUDED.country,
     updated_at        = now();
 `
@@ -352,6 +358,7 @@ func (r *TransactionRepository) Upsert(ctx context.Context, userID uuid.UUID, tr
 		columns.addresses,
 		columns.cities,
 		columns.regions,
+		columns.postalCodes,
 		columns.countries,
 	)
 	if err != nil {

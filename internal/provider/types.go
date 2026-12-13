@@ -45,12 +45,13 @@ type Transaction struct {
 }
 
 type Location struct {
-	Latitude  float64
-	Longitude float64
-	Address   *string
-	City      *string
-	Region    *string
-	Country   *string
+	Latitude   *float64
+	Longitude  *float64
+	Address    *string
+	City       *string
+	Region     *string
+	PostalCode *string
+	Country    *string
 }
 
 type SyncResult struct {

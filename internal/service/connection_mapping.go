@@ -94,12 +94,13 @@ func toDomainLocation(location *provider.Location) *domain.TransactionLocation {
 	}
 
 	return &domain.TransactionLocation{
-		Latitude:  location.Latitude,
-		Longitude: location.Longitude,
-		Address:   location.Address,
-		City:      location.City,
-		Region:    location.Region,
-		Country:   location.Country,
+		Latitude:   location.Latitude,
+		Longitude:  location.Longitude,
+		Address:    location.Address,
+		City:       location.City,
+		Region:     location.Region,
+		PostalCode: location.PostalCode,
+		Country:    location.Country,
 	}
 }
 

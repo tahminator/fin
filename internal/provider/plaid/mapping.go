@@ -158,24 +158,37 @@ func mapTransaction(transaction *plaidsdk.Transaction) provider.Transaction {
 }
 
 func mapLocation(location *plaidsdk.Location) *provider.Location {
-	if location == nil || location.Lat == nil || location.Lon == nil {
+	if location == nil {
 		return nil
 	}
 
-	lat, lon := *location.Lat, *location.Lon
+	mapped := provider.Location{
+		Address:    nonEmpty(location.Address),
+		City:       nonEmpty(location.City),
+		Region:     nonEmpty(location.Region),
+		PostalCode: nonEmpty(location.PostalCode),
+		Country:    nonEmpty(location.Country),
+	}
 
-	if math.IsNaN(lat) || math.IsNaN(lon) || lat < -90 || lat > 90 || lon < -180 || lon > 180 || (lat == 0 && lon == 0) {
+	if validCoordinates(location.Lat, location.Lon) {
+		mapped.Latitude, mapped.Longitude = location.Lat, location.Lon
+	}
+
+	if mapped.Latitude == nil && mapped.City == nil {
 		return nil
 	}
 
-	return &provider.Location{
-		Latitude:  lat,
-		Longitude: lon,
-		Address:   nonEmpty(location.Address),
-		City:      nonEmpty(location.City),
-		Region:    nonEmpty(location.Region),
-		Country:   nonEmpty(location.Country),
+	return &mapped
+}
+
+func validCoordinates(lat, lon *float64) bool {
+	if lat == nil || lon == nil {
+		return false
 	}
+
+	return !math.IsNaN(*lat) && !math.IsNaN(*lon) &&
+		*lat >= -90 && *lat <= 90 && *lon >= -180 && *lon <= 180 &&
+		(*lat != 0 || *lon != 0)
 }
 
 func nonEmpty(value *string) *string {

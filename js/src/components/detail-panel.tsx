@@ -8,7 +8,7 @@ import { Button } from "@/components/ui/button";
 import { useSwipeBack } from "@/lib/hooks/use-swipe-back";
 
 interface DetailPanelProps {
-  title: string;
+  title?: string;
   backLabel: string;
   backTo: To;
   actions?: ReactNode;
@@ -45,7 +45,7 @@ export function DetailPanel({ title, backLabel, backTo, actions, children }: Det
         </div>
       </header>
       <div className="mx-auto flex w-full max-w-2xl flex-col gap-6 px-4 pt-1 pb-[calc(env(safe-area-inset-bottom)+6.5rem)]">
-        <PageHeader title={title} actions={actions} />
+        {title === undefined ? null : <PageHeader title={title} actions={actions} />}
         {children}
       </div>
     </div>

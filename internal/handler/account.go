@@ -55,6 +55,10 @@ type ListAccountsInput struct {
 	ExcludeType  []domain.AccountType `query:"excludeType,explode" enum:"depository,credit,loan,investment,other" doc:"Leave out accounts of these types"`
 }
 
+type GetAccountInput struct {
+	AccountID string `path:"accountId" format:"uuid"`
+}
+
 type AccountHandler struct {
 	accounts repository.AccountRepository
 }
@@ -72,6 +76,29 @@ func (h *AccountHandler) Register(api huma.API) {
 		Tags:        []string{"accounts"},
 		Security:    cookieAuth,
 	}, h.list)
+
+	huma.Register(api, huma.Operation{
+		OperationID: "get-account",
+		Method:      http.MethodGet,
+		Path:        "/accounts/{accountId}",
+		Summary:     "Get an account",
+		Tags:        []string{"accounts"},
+		Security:    cookieAuth,
+	}, h.get)
+}
+
+func (h *AccountHandler) get(ctx context.Context, input *GetAccountInput) (*AccountOutput, error) {
+	id, err := parseID(input.AccountID)
+	if err != nil {
+		return nil, err
+	}
+
+	account, err := h.accounts.Get(ctx, UserFrom(ctx).ID, id)
+	if err != nil {
+		return nil, problem(ctx, err)
+	}
+
+	return &AccountOutput{Body: newAccount(account)}, nil
 }
 
 func (h *AccountHandler) list(ctx context.Context, input *ListAccountsInput) (*PageOutput[Account], error) {

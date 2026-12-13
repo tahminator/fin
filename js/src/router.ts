@@ -3,7 +3,7 @@ import type { Location } from "react-router";
 
 import { AuthenticatedLayout } from "@/app/_components/authenticated-layout";
 import { RootLayout } from "@/app/_components/root-layout";
-import { ConnectionsPage } from "@/app/connections/connections.Page";
+import { connectionsRoute } from "@/app/connections/connections-route";
 import { OAuthReturnPage } from "@/app/connections/oauth.Page";
 import { homeRoute } from "@/app/home-route";
 import { investmentsRoute } from "@/app/investments/investments-route";
@@ -41,7 +41,7 @@ export const router = createMemoryRouter(
           Component: AuthenticatedLayout,
           children: [
             homeRoute,
-            { path: "/connections", Component: ConnectionsPage },
+            connectionsRoute,
             { path: "/connections/oauth", Component: OAuthReturnPage },
             transactionsRoute,
             {

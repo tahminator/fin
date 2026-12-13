@@ -250,3 +250,59 @@ func TestListAccountsMapsFields(t *testing.T) {
 		}
 	}
 }
+
+func TestGetAccount(t *testing.T) {
+	accountID := uuid.New()
+
+	tests := []struct {
+		name   string
+		path   string
+		err    error
+		status int
+	}{
+		{name: "returns the user's account", path: accountID.String(), err: nil, status: http.StatusOK},
+		{name: "unknown account is not found", path: accountID.String(), err: domain.ErrNotFound, status: http.StatusNotFound},
+		{name: "malformed id is rejected", path: "not-a-uuid", err: nil, status: http.StatusUnprocessableEntity},
+	}
+
+	for _, tc := range tests {
+		t.Run(tc.name, func(t *testing.T) {
+			user := newUser()
+
+			var gotUser, gotID uuid.UUID
+
+			accounts := &fakeAccounts{
+				get: func(_ context.Context, userID, id uuid.UUID) (domain.Account, error) {
+					gotUser, gotID = userID, id
+
+					if tc.err != nil {
+						return domain.Account{}, tc.err
+					}
+
+					return domain.Account{ID: id, Name: "Freedom Unlimited", Type: domain.AccountTypeCredit}, nil
+				},
+			}
+			api := newAPI(t, user, handler.NewAccountHandler(accounts))
+
+			rec := api.Get("/api/accounts/" + tc.path)
+
+			if rec.Code != tc.status {
+				t.Fatalf("status = %d, want %d; body %s", rec.Code, tc.status, rec.Body.String())
+			}
+
+			if tc.status != http.StatusOK {
+				return
+			}
+
+			if gotUser != user.ID || gotID != accountID {
+				t.Errorf("repository got (%s, %s), want (%s, %s)", gotUser, gotID, user.ID, accountID)
+			}
+
+			account := decode[handler.Account](t, rec)
+
+			if account.ID != accountID || account.Name != "Freedom Unlimited" {
+				t.Errorf("account = %+v, want id %s named Freedom Unlimited", account, accountID)
+			}
+		})
+	}
+}

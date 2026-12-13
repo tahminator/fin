@@ -203,6 +203,45 @@ func (r *AccountRepository) ListByUser(
 	return accounts, total, nil
 }
 
+const getAccount = `
+SELECT
+    a.id,
+    a.user_id,
+    a.connection_id,
+    c.institution_name,
+    c.institution_url,
+    a.external_id,
+    a.name,
+    a.official_name,
+    a.mask,
+    a.type,
+    a.subtype,
+    a.current_balance::text   AS current_balance,
+    a.available_balance::text AS available_balance,
+    a.currency,
+    a.card_art_id,
+    a.card_art_url,
+    a.card_art_source
+FROM accounts AS a
+JOIN connections AS c ON c.id = a.connection_id
+WHERE a.user_id = $1
+  AND a.id = $2;
+`
+
+func (r *AccountRepository) Get(ctx context.Context, userID, id uuid.UUID) (domain.Account, error) {
+	rows, err := r.pool.Query(ctx, getAccount, userID, id)
+	if err != nil {
+		return domain.Account{}, fmt.Errorf("query account: %w", err)
+	}
+
+	account, err := pgx.CollectExactlyOneRow(rows, pgx.RowToStructByName[domain.Account])
+	if err != nil {
+		return domain.Account{}, notFound(err)
+	}
+
+	return account, nil
+}
+
 const matchAccountCardArt = `
 UPDATE accounts
 SET card_art_id     = $3,

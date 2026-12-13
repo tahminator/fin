@@ -24,7 +24,11 @@
     "perf": "error",
     "style": "error"
   },
-  "ignorePatterns": ["src/lib/api/schema.gen.ts", "src/components/ui/chart.tsx"],
+  "ignorePatterns": [
+    "src/lib/api/schema.gen.ts",
+    "src/components/ui/chart.tsx",
+    "src/components/ui/map.tsx"
+  ],
   "rules": {
     "fin/alias-imports": "error",
     "fin/no-comments": "error",

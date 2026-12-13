@@ -50,6 +50,25 @@ type SyncResult struct {
 	NextCursor string
 }
 
+type RecurringStream struct {
+	ExternalID             string
+	AccountExternalID      string
+	Direction              domain.RecurringDirection
+	Name                   string
+	Frequency              domain.RecurringFrequency
+	LastAmount             string
+	AverageAmount          string
+	Currency               *string
+	FirstOn                time.Time
+	LastOn                 time.Time
+	NextOn                 *time.Time
+	Status                 domain.RecurringStatus
+	Active                 bool
+	Category               *string
+	CategoryDetailed       *string
+	TransactionExternalIDs []string
+}
+
 type InvestmentSecurity struct {
 	ExternalID string
 	Name       *string

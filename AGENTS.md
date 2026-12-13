@@ -31,7 +31,7 @@ fin is a personal finance tracker: a Go backend (`./`), a Vite + React PWA (`./j
 - Fill in [.github/pull_request_template.md](.github/pull_request_template.md): summary, testing, and mobile screenshots.
 - A PR that adds or changes UI must embed mobile screenshots of every new or changed screen, dialog, and state (loading, empty, and error included when they changed). A PR without them is not ready for review. Write "No UI changes" when nothing visible changed.
 - Capture them in a real browser (such as Playwright) at a 390x844 viewport with `deviceScaleFactor: 2`, once with `colorScheme: "light"` and once with `colorScheme: "dark"`. Mock the API when there is no backend with data.
-- Never commit screenshots, not even temporarily: they stay in git history. Upload each PNG the way the web editor does and embed the returned `https://github.com/user-attachments/assets/...` URL:
+- Never commit PR screenshots, not even temporarily: they stay in git history. The only committed screenshots are the README's, in `screenshots/`, taken with demo data. Upload each PNG the way the web editor does and embed the returned `https://github.com/user-attachments/assets/...` URL:
 
   ```sh
   curl -sS -X POST \

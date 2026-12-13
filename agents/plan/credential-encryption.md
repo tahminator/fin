@@ -25,15 +25,15 @@ This plan changes these sections of earlier plans:
 
 Three releases. Every step can be reverted by `/revert` without losing keys, and an older image keeps working at every step, including during a rolling update.
 
-**Release 1, `000023_encrypt_provider_credentials`** (this change). Plaintext stays authoritative.
+**Release 1, `000023_encrypt_provider_credentials`** (shipped 2026-12-13). Plaintext stays authoritative.
 
 - The migration only adds nullable `client_id_ciphertext` and `secret_ciphertext`. Down drops them; nothing else is touched.
 - `Upsert` writes plaintext and ciphertext. Reads use plaintext only.
 - `CredentialRepository.SyncCiphertext` runs once in `serve` after the pool opens. It first decrypts one `connections.access_token_ciphertext` as a canary and stops if `SECRET_KEY` cannot read it. Then, for every row whose ciphertext is missing or does not decrypt to the current plaintext (a row an older image wrote), it encrypts, verifies by decrypting, and updates with `WHERE client_id = $old AND secret = $old`, so a concurrent save is never overwritten. It logs rows checked and encrypted; a failure is logged and the server still starts.
 
-**Release 2, `000024_require_provider_credential_ciphertext`.** Ciphertext becomes authoritative. Deploy only once Release 1's startup log shows 0 rows encrypted.
+**Release 2, `000024_require_provider_credential_ciphertext`** (this change). Ciphertext becomes authoritative. Deploy only once Release 1's startup log shows 0 rows encrypted.
 
-- The migration sets both ciphertext columns `NOT NULL`. Down drops that constraint again.
+- The migration sets both ciphertext columns `NOT NULL`. Down drops that constraint again. If any row still lacks ciphertext the migration fails and leaves the database dirty at 24 (`/try` stops before deploying; fix with `migrate force 23`), so before `/try` check that `SELECT count(*) FROM user_provider_credentials WHERE client_id_ciphertext IS NULL OR secret_ciphertext IS NULL;` is 0.
 - Reads switch to ciphertext. `Upsert` still writes both copies, and the startup sync still repairs rows written by an older image, so reverting to Release 1 reads accurate plaintext. The sync skips rows whose plaintext is `NULL`, so it keeps working if Release 3 is reverted and the plaintext columns come back empty.
 
 **Release 3, `000025_drop_plaintext_provider_credentials`.** Plaintext is removed.

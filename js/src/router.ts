@@ -62,6 +62,14 @@ export const router = createMemoryRouter(
               },
             },
             {
+              path: "/terms",
+              lazy: async () => {
+                const { TermsPage } = await import("@/app/terms/terms.Page");
+
+                return { Component: TermsPage };
+              },
+            },
+            {
               path: "/admin",
               lazy: async () => {
                 const { AdminPage } = await import("@/app/admin/admin.Page");

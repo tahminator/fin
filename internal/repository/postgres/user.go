@@ -26,6 +26,7 @@ SELECT
     u.google_sub,
     u.name,
     u.is_admin,
+    u.terms_accepted_at,
     u.created_at
 FROM users AS u
 WHERE lower(u.email) = lower($1);
@@ -42,6 +43,7 @@ SELECT
     u.google_sub,
     u.name,
     u.is_admin,
+    u.terms_accepted_at,
     u.created_at
 FROM users AS u
 WHERE u.id = $1;
@@ -62,6 +64,7 @@ RETURNING
     google_sub,
     name,
     is_admin,
+    terms_accepted_at,
     created_at;
 `
 
@@ -105,6 +108,7 @@ SELECT
     u.google_sub,
     u.name,
     u.is_admin,
+    u.terms_accepted_at,
     u.created_at,
     EXISTS (
         SELECT 1
@@ -155,6 +159,7 @@ RETURNING
     google_sub,
     name,
     is_admin,
+    terms_accepted_at,
     created_at,
     false AS plaid_configured,
     false AS alpaca_configured;
@@ -176,6 +181,7 @@ WITH updated AS (
         google_sub,
         name,
         is_admin,
+        terms_accepted_at,
         created_at
 )
 SELECT
@@ -184,6 +190,7 @@ SELECT
     u.google_sub,
     u.name,
     u.is_admin,
+    u.terms_accepted_at,
     u.created_at,
     EXISTS (
         SELECT 1
@@ -220,6 +227,24 @@ func (r *UserRepository) Delete(ctx context.Context, id uuid.UUID) error {
 	}
 
 	return nil
+}
+
+const acceptUserTerms = `
+UPDATE users
+SET terms_accepted_at = now()
+WHERE id = $1
+RETURNING
+    id,
+    email,
+    google_sub,
+    name,
+    is_admin,
+    terms_accepted_at,
+    created_at;
+`
+
+func (r *UserRepository) AcceptTerms(ctx context.Context, id uuid.UUID) (domain.User, error) {
+	return r.findOne(ctx, acceptUserTerms, id)
 }
 
 func (r *UserRepository) findOne(ctx context.Context, query string, args ...any) (domain.User, error) {

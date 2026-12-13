@@ -2,6 +2,7 @@ import { Navigate } from "react-router";
 
 import { AppShell } from "@/app/_components/app-shell";
 import { Onboarding } from "@/app/_components/onboarding";
+import { TermsAcceptance } from "@/app/_components/terms-acceptance";
 import { ErrorState } from "@/components/error-state";
 import { LoadingState } from "@/components/loading-state";
 import { problemStatus } from "@/lib/errors";
@@ -43,6 +44,10 @@ export function AuthenticatedLayout() {
     }
 
     return <ErrorState error={me.error} onRetry={me.refetch} />;
+  }
+
+  if (!me.data.termsAccepted) {
+    return <TermsAcceptance />;
   }
 
   return <ProviderKeysGate userId={me.data.id} />;

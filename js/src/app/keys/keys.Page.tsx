@@ -1,3 +1,5 @@
+import { Link } from "react-router";
+
 import { AlpacaKeysCard } from "@/app/_components/provider-keys/alpaca-keys-card";
 import { PlaidKeysCard } from "@/app/_components/provider-keys/plaid-keys-card";
 import { ErrorState } from "@/components/error-state";
@@ -29,6 +31,11 @@ export function KeysPage() {
     <>
       <PageHeader title="Provider keys" />
       <ProviderKeyCards />
+      <p className="px-1 text-center type-footnote text-muted-foreground">
+        <Link to="/terms" className="font-medium text-primary underline-offset-3 hover:underline">
+          Terms you accepted
+        </Link>
+      </p>
     </>
   );
 }

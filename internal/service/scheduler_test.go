@@ -93,8 +93,12 @@ func TestRunOnceSyncsEveryActiveConnection(t *testing.T) {
 			var statuses []domain.ConnectionStatus
 
 			connections := &fakeConnections{
-				listByStatus: func(_ context.Context, status domain.ConnectionStatus) ([]domain.Connection, error) {
+				listByStatus: func(_ context.Context, status domain.ConnectionStatus, termsUpdatedAt time.Time) ([]domain.Connection, error) {
 					statuses = append(statuses, status)
+
+					if !termsUpdatedAt.Equal(domain.TermsUpdatedAt) {
+						t.Errorf("terms updated at = %v, want %v", termsUpdatedAt, domain.TermsUpdatedAt)
+					}
 
 					return listed, nil
 				},
@@ -103,7 +107,7 @@ func TestRunOnceSyncsEveryActiveConnection(t *testing.T) {
 			newTestScheduler(connections, syncer, recorder).RunOnce(t.Context())
 
 			if !slices.Equal(statuses, []domain.ConnectionStatus{domain.ConnectionStatusActive}) {
-				t.Errorf("ListByStatus statuses = %v, want [active]", statuses)
+				t.Errorf("ListByStatusWithAcceptedTerms statuses = %v, want [active]", statuses)
 			}
 
 			want := make([]syncRequest, 0, len(listed))
@@ -135,7 +139,7 @@ func TestRunOnceListFailureRecordsFailure(t *testing.T) {
 	recorder := &scheduledRunRecorder{}
 
 	connections := &fakeConnections{
-		listByStatus: func(context.Context, domain.ConnectionStatus) ([]domain.Connection, error) {
+		listByStatus: func(context.Context, domain.ConnectionStatus, time.Time) ([]domain.Connection, error) {
 			return nil, errors.New("database unavailable")
 		},
 	}

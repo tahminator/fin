@@ -188,12 +188,14 @@ SELECT
     c.created_at,
     c.updated_at
 FROM connections AS c
+JOIN users AS u ON u.id = c.user_id
 WHERE c.status = $1
+  AND u.terms_accepted_at >= $2
 ORDER BY c.id;
 `
 
-func (r *ConnectionRepository) ListByStatus(ctx context.Context, status domain.ConnectionStatus) ([]domain.Connection, error) {
-	return r.list(ctx, listConnectionsByStatus, status)
+func (r *ConnectionRepository) ListByStatusWithAcceptedTerms(ctx context.Context, status domain.ConnectionStatus, termsUpdatedAt time.Time) ([]domain.Connection, error) {
+	return r.list(ctx, listConnectionsByStatus, status, termsUpdatedAt)
 }
 
 const listConnectionsByUserAndStatus = `

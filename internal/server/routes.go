@@ -24,6 +24,7 @@ type Handlers struct {
 	OAuth          *handler.OAuthHandler
 	OAuthConsent   *handler.OAuthConsentHandler
 	ProviderKeys   *handler.ProviderKeysHandler
+	Terms          *handler.TermsHandler
 	AdminUsers     *handler.AdminUserHandler
 	MCP            http.Handler
 	RequireSession func(ctx huma.Context, next func(huma.Context))
@@ -36,9 +37,13 @@ func RegisterRoutes(mux *http.ServeMux, api huma.API, h Handlers) {
 
 	h.Version.Register(api)
 
-	authed := huma.NewGroup(api, "/api")
-	authed.UseMiddleware(h.RequireSession)
-	h.Auth.Register(authed)
+	session := huma.NewGroup(api, "/api")
+	session.UseMiddleware(h.RequireSession)
+	h.Auth.Register(session)
+	h.Terms.Register(session)
+
+	authed := huma.NewGroup(session)
+	authed.UseMiddleware(RequireTerms(api))
 	h.Summary.Register(authed)
 	h.Connections.Register(authed)
 	h.Accounts.Register(authed)

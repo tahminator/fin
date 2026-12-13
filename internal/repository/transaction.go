@@ -13,6 +13,7 @@ type TransactionFilter struct {
 	ExcludeAccountTypes []domain.AccountType
 	Category            *string
 	Uncategorized       bool
+	SubscriptionID      *uuid.UUID
 }
 
 type TransactionRepository interface {

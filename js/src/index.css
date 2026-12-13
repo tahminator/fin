@@ -310,6 +310,10 @@
   [role="button"]:not(:disabled) {
     cursor: pointer;
   }
+  a {
+    cursor: default;
+    text-decoration: none;
+  }
   html {
     @apply font-sans;
     -webkit-tap-highlight-color: transparent;

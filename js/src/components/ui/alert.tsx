@@ -37,10 +37,7 @@ function AlertTitle({ className, ...props }: React.ComponentProps<"div">) {
   return (
     <div
       data-slot="alert-title"
-      className={cn(
-        "font-semibold group-has-[>svg]/alert:col-start-2 [&_a]:underline [&_a]:underline-offset-3",
-        className,
-      )}
+      className={cn("font-semibold group-has-[>svg]/alert:col-start-2", className)}
       {...props}
     />
   );
@@ -51,7 +48,7 @@ function AlertDescription({ className, ...props }: React.ComponentProps<"div">) 
     <div
       data-slot="alert-description"
       className={cn(
-        "type-footnote text-balance text-muted-foreground md:text-pretty [&_a]:underline [&_a]:underline-offset-3 [&_p:not(:last-child)]:mb-1",
+        "type-footnote text-balance text-muted-foreground md:text-pretty [&_p:not(:last-child)]:mb-1",
         className,
       )}
       {...props}

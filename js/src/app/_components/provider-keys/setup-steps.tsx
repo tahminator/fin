@@ -26,12 +26,7 @@ export function SetupStep({ title, children }: SetupStepProps) {
 
 export function ExternalLink({ href, children }: { href: string; children: ReactNode }) {
   return (
-    <a
-      href={href}
-      target="_blank"
-      rel="noopener noreferrer"
-      className="font-medium text-primary underline-offset-3 hover:underline"
-    >
+    <a href={href} target="_blank" rel="noopener noreferrer" className="font-medium text-primary">
       {children}
     </a>
   );

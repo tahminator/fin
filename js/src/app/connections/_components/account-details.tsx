@@ -1,6 +1,5 @@
 import { accountKind } from "@/app/connections/_components/account-labels";
 import { ListRow, ListRowLabel, ListSection } from "@/components/list-section";
-import { supportsCardArt } from "@/lib/card-art";
 import { formatAge } from "@/lib/format";
 import { useNow } from "@/lib/hooks/use-now";
 import type { Account, Connection } from "@/lib/types/api";
@@ -14,18 +13,6 @@ function syncedLabel(connection: Connection, now: number): string {
   return connection.lastSyncedAt === null
     ? "Never"
     : `${formatAge(connection.lastSyncedAt, now)} ago`;
-}
-
-function cardArtLabel(account: Account): string {
-  if (account.cardArtSource === null) {
-    return "Matched on next sync";
-  }
-
-  if (account.cardArtUrl === null) {
-    return "Default icon";
-  }
-
-  return account.cardArtSource === "selected" ? "Picked by you" : "Matched automatically";
 }
 
 function detailRows(
@@ -55,10 +42,6 @@ function detailRows(
 
   if (connection !== undefined) {
     rows.push({ label: "Last synced", value: syncedLabel(connection, now) });
-  }
-
-  if (supportsCardArt(account)) {
-    rows.push({ label: "Card artwork", value: cardArtLabel(account) });
   }
 
   return rows;

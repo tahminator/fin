@@ -38,7 +38,7 @@ function HeroArtwork({ account }: { account: Account }) {
     return (
       <Link
         to={accountCardPath(account.id)}
-        aria-label="Change card"
+        aria-label="Change logo"
         className="w-3/5 max-w-72 transition-transform active:scale-[0.98]"
       >
         <HeroCardArt url={account.cardArtUrl} />
@@ -67,7 +67,7 @@ export function AccountHero({ account }: { account: Account }) {
       </div>
       {supportsCardArt(account) ? (
         <Button size="sm" variant="secondary" className="rounded-full" asChild>
-          <Link to={accountCardPath(account.id)}>Change card</Link>
+          <Link to={accountCardPath(account.id)}>Change logo</Link>
         </Button>
       ) : null}
     </header>

@@ -5,13 +5,15 @@ import { DeleteAccountCard } from "@/app/_components/delete-account/delete-accou
 import { ThemePicker } from "@/app/_components/theme-provider";
 import { SettingsLinkRow } from "@/app/settings/_components/settings-link-row";
 import { SignOutRow } from "@/app/settings/_components/sign-out-row";
+import { DetailPanel } from "@/components/detail-panel";
 import { ListRow, ListSection } from "@/components/list-section";
-import { PageHeader } from "@/components/page-header";
+import { useBackLabel } from "@/lib/hooks/use-back-label";
 
 export function SettingsPage() {
+  const backLabel = useBackLabel("Home");
+
   return (
-    <>
-      <PageHeader title="Settings" />
+    <DetailPanel title="Settings" backLabel={backLabel} backTo="/">
       <ListSection header="Appearance">
         <ListRow className="py-2">
           <ThemePicker />
@@ -31,6 +33,6 @@ export function SettingsPage() {
         </Link>
       </p>
       <Outlet />
-    </>
+    </DetailPanel>
   );
 }

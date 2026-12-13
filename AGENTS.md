@@ -19,6 +19,7 @@ fin is a personal finance tracker: a Go backend (`./`), a Vite + React PWA (`./j
   - [credential-encryption.md](agents/plan/credential-encryption.md): Plaid and Alpaca client IDs and secrets encrypted at rest.
   - [account-deletion.md](agents/plan/account-deletion.md): self-service hard deletion of an account, including Plaid item removal.
   - [budget-transactions.md](agents/plan/budget-transactions.md): the per-budget page listing the transactions counted toward it in the current period.
+  - [transaction-category.md](agents/plan/transaction-category.md): changing a transaction's category, kept across syncs.
 
 ## Working with the plans
 

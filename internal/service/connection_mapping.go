@@ -47,6 +47,8 @@ func toDomainTransactions(transactions []provider.Transaction, accountIDs map[st
 			MerchantName: transaction.MerchantName,
 			Category:     transaction.Category,
 			Pending:      transaction.Pending,
+
+			PendingExternalID: transaction.PendingExternalID,
 		})
 	}
 

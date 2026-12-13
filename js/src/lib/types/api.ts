@@ -66,4 +66,6 @@ export type BudgetCategory = NonNullable<Budget["category"]>;
 
 export type BudgetPeriod = Budget["period"];
 
+export type TransactionCategory = NonNullable<Schemas["TransactionCategoryBody"]["category"]>;
+
 export type PushSubscriptionBody = Schemas["PutPushSubscriptionBody"];

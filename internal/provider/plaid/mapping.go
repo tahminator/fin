@@ -143,6 +143,10 @@ func mapTransaction(transaction *plaidsdk.Transaction) provider.Transaction {
 		Pending:           transaction.Pending,
 	}
 
+	if pendingID := transaction.PendingTransactionID; pendingID != nil && *pendingID != "" {
+		mapped.PendingExternalID = pendingID
+	}
+
 	if category := transaction.PersonalFinanceCategory; category != nil && category.Primary != "" {
 		mapped.Category = &category.Primary
 	}

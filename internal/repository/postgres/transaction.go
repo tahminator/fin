@@ -33,7 +33,8 @@ SELECT
     t.name,
     t.merchant_name,
     t.category,
-    t.pending
+    t.pending,
+    t.category_override IS NOT NULL AS category_edited
 FROM transactions AS t
 JOIN accounts AS a ON a.id = t.account_id
 WHERE t.user_id = $1
@@ -70,7 +71,8 @@ SELECT
     t.name,
     t.merchant_name,
     t.category,
-    t.pending
+    t.pending,
+    t.category_override IS NOT NULL AS category_edited
 FROM transactions AS t
 JOIN accounts AS a ON a.id = t.account_id
 WHERE t.user_id = $1
@@ -122,6 +124,28 @@ func (r *TransactionRepository) ListByUser(
 	return transactions, total, nil
 }
 
+const setTransactionCategory = `
+UPDATE transactions AS t
+SET category_override = $3,
+    category          = COALESCE($3, t.provider_category),
+    updated_at        = now()
+WHERE t.user_id = $1
+  AND t.id = $2;
+`
+
+func (r *TransactionRepository) SetCategory(ctx context.Context, userID, id uuid.UUID, category *string) error {
+	tag, err := r.pool.Exec(ctx, setTransactionCategory, userID, id, category)
+	if err != nil {
+		return fmt.Errorf("set transaction category: %w", err)
+	}
+
+	if tag.RowsAffected() == 0 {
+		return domain.ErrNotFound
+	}
+
+	return nil
+}
+
 const upsertTransactions = `
 INSERT INTO transactions (
     user_id,
@@ -134,6 +158,8 @@ INSERT INTO transactions (
     name,
     merchant_name,
     category,
+    provider_category,
+    category_override,
     pending
 )
 SELECT
@@ -146,7 +172,9 @@ SELECT
     input.authorized_on,
     input.name,
     input.merchant_name,
+    COALESCE(p.category_override, input.category),
     input.category,
+    p.category_override,
     input.pending
 FROM unnest(
     $2::uuid[],
@@ -158,7 +186,8 @@ FROM unnest(
     $8::text[],
     $9::text[],
     $10::text[],
-    $11::boolean[]
+    $11::boolean[],
+    $12::text[]
 ) AS input (
     account_id,
     external_id,
@@ -169,20 +198,25 @@ FROM unnest(
     name,
     merchant_name,
     category,
-    pending
+    pending,
+    pending_external_id
 )
 JOIN accounts AS a ON a.id = input.account_id
+LEFT JOIN transactions AS p
+    ON p.account_id = a.id
+   AND p.external_id = input.pending_external_id
 WHERE a.user_id = $1
 ON CONFLICT (account_id, external_id) DO UPDATE
-SET amount        = EXCLUDED.amount,
-    currency      = EXCLUDED.currency,
-    posted_on     = EXCLUDED.posted_on,
-    authorized_on = EXCLUDED.authorized_on,
-    name          = EXCLUDED.name,
-    merchant_name = EXCLUDED.merchant_name,
-    category      = EXCLUDED.category,
-    pending       = EXCLUDED.pending,
-    updated_at    = now();
+SET amount            = EXCLUDED.amount,
+    currency          = EXCLUDED.currency,
+    posted_on         = EXCLUDED.posted_on,
+    authorized_on     = EXCLUDED.authorized_on,
+    name              = EXCLUDED.name,
+    merchant_name     = EXCLUDED.merchant_name,
+    category          = COALESCE(transactions.category_override, EXCLUDED.provider_category),
+    provider_category = EXCLUDED.provider_category,
+    pending           = EXCLUDED.pending,
+    updated_at        = now();
 `
 
 func (r *TransactionRepository) Upsert(ctx context.Context, userID uuid.UUID, transactions []domain.Transaction) error {
@@ -206,6 +240,7 @@ func (r *TransactionRepository) Upsert(ctx context.Context, userID uuid.UUID, tr
 		columns.merchantNames,
 		columns.categories,
 		columns.pending,
+		columns.pendingIDs,
 	)
 	if err != nil {
 		return fmt.Errorf("upsert transactions: %w", err)

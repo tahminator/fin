@@ -10,6 +10,7 @@ import (
 
 	"github.com/tahminator/fin/internal/domain"
 	"github.com/tahminator/fin/internal/repository"
+	"github.com/tahminator/fin/internal/service"
 )
 
 const dateLayout = time.DateOnly
@@ -26,6 +27,8 @@ type Transaction struct {
 	MerchantName *string   `json:"merchantName"`
 	Category     *string   `json:"category"`
 	Pending      bool      `json:"pending"`
+
+	CategoryEdited bool `json:"categoryEdited" doc:"True when the category was changed in fin instead of coming from the bank"`
 }
 
 func newTransaction(transaction domain.Transaction) Transaction {
@@ -40,6 +43,8 @@ func newTransaction(transaction domain.Transaction) Transaction {
 		MerchantName: transaction.MerchantName,
 		Category:     transaction.Category,
 		Pending:      transaction.Pending,
+
+		CategoryEdited: transaction.CategoryEdited,
 	}
 
 	if transaction.AuthorizedOn != nil {
@@ -63,6 +68,15 @@ type TransactionOutput struct {
 	Body TransactionDetail
 }
 
+type TransactionCategoryBody struct {
+	Category *string `json:"category" enum:"BANK_FEES,ENTERTAINMENT,FOOD_AND_DRINK,GENERAL_MERCHANDISE,GENERAL_SERVICES,GOVERNMENT_AND_NON_PROFIT,HOME_IMPROVEMENT,MEDICAL,PERSONAL_CARE,RENT_AND_UTILITIES,TRANSPORTATION,TRAVEL,OTHER,INCOME,TRANSFER_IN,TRANSFER_OUT,LOAN_PAYMENTS,LOAN_DISBURSEMENTS" doc:"Plaid primary category, or null to use the bank's category again"`
+}
+
+type SetTransactionCategoryInput struct {
+	GetTransactionInput
+	Body TransactionCategoryBody
+}
+
 type ListTransactionsInput struct {
 	PageParams
 	AccountID          string               `query:"accountId" format:"uuid" doc:"Only transactions of this account"`
@@ -73,10 +87,11 @@ type ListTransactionsInput struct {
 
 type TransactionHandler struct {
 	transactions repository.TransactionRepository
+	categories   *service.TransactionService
 }
 
-func NewTransactionHandler(transactions repository.TransactionRepository) *TransactionHandler {
-	return &TransactionHandler{transactions: transactions}
+func NewTransactionHandler(transactions repository.TransactionRepository, categories *service.TransactionService) *TransactionHandler {
+	return &TransactionHandler{transactions: transactions, categories: categories}
 }
 
 func (h *TransactionHandler) Register(api huma.API) {
@@ -97,6 +112,15 @@ func (h *TransactionHandler) Register(api huma.API) {
 		Tags:        []string{"transactions"},
 		Security:    cookieAuth,
 	}, h.list)
+
+	huma.Register(api, huma.Operation{
+		OperationID: "set-transaction-category",
+		Method:      http.MethodPut,
+		Path:        "/transactions/{transactionId}/category",
+		Summary:     "Change a transaction's category, or reset it to the bank's",
+		Tags:        []string{"transactions"},
+		Security:    cookieAuth,
+	}, h.setCategory)
 }
 
 func (h *TransactionHandler) get(ctx context.Context, input *GetTransactionInput) (*TransactionOutput, error) {
@@ -114,6 +138,23 @@ func (h *TransactionHandler) get(ctx context.Context, input *GetTransactionInput
 
 	return &TransactionOutput{Body: TransactionDetail{
 		Transaction: detail,
+		ExternalID:  transaction.ExternalID,
+	}}, nil
+}
+
+func (h *TransactionHandler) setCategory(ctx context.Context, input *SetTransactionCategoryInput) (*TransactionOutput, error) {
+	id, err := uuid.Parse(input.TransactionID)
+	if err != nil {
+		return nil, huma.Error422UnprocessableEntity("transactionId must be a UUID")
+	}
+
+	transaction, err := h.categories.SetCategory(ctx, UserFrom(ctx).ID, id, input.Body.Category)
+	if err != nil {
+		return nil, problem(ctx, err)
+	}
+
+	return &TransactionOutput{Body: TransactionDetail{
+		Transaction: newTransaction(transaction),
 		ExternalID:  transaction.ExternalID,
 	}}, nil
 }

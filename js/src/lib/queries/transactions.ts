@@ -1,4 +1,7 @@
+import { useQueryClient } from "@tanstack/react-query";
+
 import { $api } from "@/lib/api/client";
+import { invalidateFinanceData } from "@/lib/queries/invalidate";
 import { flattenPages, nextPage, pageSize } from "@/lib/queries/pagination";
 
 export function useTransactions(accountId: string | undefined, excludeAccountId: string[] = []) {
@@ -40,5 +43,13 @@ export function useCategoryTransactions(category: string, excludeAccountId: stri
 export function useTransaction(transactionId: string) {
   return $api.useQuery("get", "/api/transactions/{transactionId}", {
     params: { path: { transactionId } },
+  });
+}
+
+export function useSetTransactionCategory() {
+  const queryClient = useQueryClient();
+
+  return $api.useMutation("put", "/api/transactions/{transactionId}/category", {
+    onSuccess: () => invalidateFinanceData(queryClient),
   });
 }

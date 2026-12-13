@@ -145,6 +145,7 @@ const (
 	OperationInstitution
 	OperationInvestmentHoldings
 	OperationInvestmentTransactions
+	OperationRecurringTransactions
 )
 
 func (o ProviderOperation) String() string {
@@ -167,13 +168,15 @@ func (o ProviderOperation) String() string {
 		return "investment_holdings"
 	case OperationInvestmentTransactions:
 		return "investment_transactions"
+	case OperationRecurringTransactions:
+		return "recurring_transactions"
 	}
 
 	return "unknown"
 }
 
 func allProviderOperations() []ProviderOperation {
-	return []ProviderOperation{OperationCreateLinkToken, OperationCreateUpdateLinkToken, OperationExchange, OperationAccounts, OperationSyncTransactions, OperationRemove, OperationInstitution, OperationInvestmentHoldings, OperationInvestmentTransactions}
+	return []ProviderOperation{OperationCreateLinkToken, OperationCreateUpdateLinkToken, OperationExchange, OperationAccounts, OperationSyncTransactions, OperationRemove, OperationInstitution, OperationInvestmentHoldings, OperationInvestmentTransactions, OperationRecurringTransactions}
 }
 
 type CallOutcome int

@@ -9,6 +9,7 @@ A subscription is not a category. Netflix stays `ENTERTAINMENT` for budgets and 
 - [init.md](init.md) §4 Database: migration `000028_create_recurring_streams`.
 - [init.md](init.md) §5.3 Repository interfaces: `RecurringStreamRepository`.
 - [init.md](init.md) §5.4 Provider abstraction: `Provider.RecurringStreams`.
+- [init.md](init.md) §1 Metric labels: provider operation `recurring_transactions`.
 - [init.md](init.md) §5.5 Services: sync stores recurring streams after transactions; `SubscriptionService`.
 - [init.md](init.md) §5.6 HTTP surface: `GET /api/subscriptions`, `GET /api/subscriptions/{subscriptionId}`, `DELETE /api/subscriptions/{subscriptionId}`, `POST /api/transactions/{transactionId}/subscription`; `GET /api/transactions` takes `subscriptionId`; `TransactionDetail` gains `subscriptionId`.
 - [init.md](init.md) §6.2 Routes: the Home route gains `subscriptions` and `subscriptions/:subscriptionId` children.

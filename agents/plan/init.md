@@ -1050,7 +1050,7 @@ func allSyncTriggers() []SyncTrigger {
 | `ScheduledRunOutcome` | `success`, `partial_failure`, `failure`                                                                                                                                 |
 | `LoginOutcome`        | `success`, `not_allowed`, `invalid_state`, `error`                                                                                                                      |
 | `Provider`            | `plaid`                                                                                                                                                                 |
-| `ProviderOperation`   | `create_link_token`, `create_update_link_token`, `exchange`, `accounts`, `sync_transactions`, `remove`, `institution`, `investment_holdings`, `investment_transactions` |
+| `ProviderOperation`   | `create_link_token`, `create_update_link_token`, `exchange`, `accounts`, `sync_transactions`, `remove`, `institution`, `investment_holdings`, `investment_transactions`, `recurring_transactions` |
 | `CallOutcome`         | `success`, `error`                                                                                                                                                      |
 | `RouteGroup`          | `api`, `auth`, `docs`, `static`                                                                                                                                         |
 | `Method`              | `get`, `post`, `put`, `patch`, `delete`, `other`                                                                                                                        |

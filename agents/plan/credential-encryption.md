@@ -34,7 +34,7 @@ Three releases. Every step can be reverted by `/revert` without losing keys, and
 **Release 2, `000024_require_provider_credential_ciphertext`.** Ciphertext becomes authoritative. Deploy only once Release 1's startup log shows 0 rows encrypted.
 
 - The migration sets both ciphertext columns `NOT NULL`. Down drops that constraint again.
-- Reads switch to ciphertext. `Upsert` still writes both copies, and the startup sync still repairs rows written by an older image, so reverting to Release 1 reads accurate plaintext.
+- Reads switch to ciphertext. `Upsert` still writes both copies, and the startup sync still repairs rows written by an older image, so reverting to Release 1 reads accurate plaintext. The sync skips rows whose plaintext is `NULL`, so it keeps working if Release 3 is reverted and the plaintext columns come back empty.
 
 **Release 3, `000025_drop_plaintext_provider_credentials`.** Plaintext is removed.
 

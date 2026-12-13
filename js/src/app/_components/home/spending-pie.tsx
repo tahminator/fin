@@ -120,12 +120,9 @@ export function SpendingPie({ spending, currency, to }: SpendingPieProps) {
         aria-label="Spending by category"
         className="relative -m-2 rounded-2xl p-2 pr-6 tabular-nums transition-colors outline-none focus-visible:ring-4 focus-visible:ring-ring/35 active:bg-fill"
       >
-        <ChevronRightIcon className="absolute top-2 right-1 size-4 text-muted-foreground" />
+        <ChevronRightIcon className="absolute top-1/2 right-1 size-4 -translate-y-1/2 text-muted-foreground" />
         <p className="type-footnote text-muted-foreground">Spending</p>
         <p className="truncate type-subheadline font-semibold">{formatMoney(spent, currency)}</p>
-        <p className="truncate type-caption2 text-muted-foreground">
-          {data.length === 0 ? "No spending" : `Top: ${data[0]?.name ?? ""}`}
-        </p>
       </Link>
       {data.length === 0 ? null : <SpendingDonut data={data} currency={currency} />}
     </div>

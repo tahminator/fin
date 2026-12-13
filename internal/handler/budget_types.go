@@ -58,6 +58,11 @@ type BudgetPathInput struct {
 	BudgetID string `path:"budgetId" format:"uuid"`
 }
 
+type ListBudgetTransactionsInput struct {
+	BudgetPathInput
+	PageParams
+}
+
 type CreateBudgetInput struct {
 	Body BudgetBody
 }

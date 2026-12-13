@@ -2,12 +2,14 @@ import { useQueryClient } from "@tanstack/react-query";
 import type { QueryClient } from "@tanstack/react-query";
 
 import { $api } from "@/lib/api/client";
+import { flattenPages, nextPage, pageSize } from "@/lib/queries/pagination";
 
 const budgetsPageSize = 100;
 
 async function invalidateBudgets(queryClient: QueryClient): Promise<void> {
   await Promise.all([
     queryClient.invalidateQueries({ queryKey: ["get", "/api/budgets"] }),
+    queryClient.invalidateQueries({ queryKey: ["get", "/api/budgets/{budgetId}/transactions"] }),
     queryClient.invalidateQueries({ queryKey: ["get", "/api/notifications"] }),
   ]);
 }
@@ -20,6 +22,29 @@ export function useBudgets() {
     {
       select: (page) =>
         page.items.toSorted((left, right) => Number(right.over) - Number(left.over)),
+    },
+  );
+}
+
+export function useBudget(budgetId: string) {
+  return $api.useQuery(
+    "get",
+    "/api/budgets",
+    { params: { query: { pageSize: budgetsPageSize } } },
+    { select: (page) => page.items.find((budget) => budget.id === budgetId) ?? null },
+  );
+}
+
+export function useBudgetTransactions(budgetId: string) {
+  return $api.useInfiniteQuery(
+    "get",
+    "/api/budgets/{budgetId}/transactions",
+    { params: { path: { budgetId }, query: { pageSize } } },
+    {
+      pageParamName: "page",
+      initialPageParam: 1,
+      getNextPageParam: nextPage,
+      select: (data) => flattenPages(data),
     },
   );
 }

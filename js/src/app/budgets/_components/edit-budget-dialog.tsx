@@ -18,9 +18,10 @@ import type { Budget } from "@/lib/types/api";
 interface EditBudgetDialogProps {
   budget: Budget;
   children: ReactNode;
+  onDeleted?: () => void;
 }
 
-export function EditBudgetDialog({ budget, children }: EditBudgetDialogProps) {
+export function EditBudgetDialog({ budget, children, onDeleted }: EditBudgetDialogProps) {
   const [open, setOpen] = useState(false);
   const update = useUpdateBudget();
   const name = formatCategory(budget.category);
@@ -57,6 +58,7 @@ export function EditBudgetDialog({ budget, children }: EditBudgetDialogProps) {
               name={name}
               onDeleted={() => {
                 setOpen(false);
+                onDeleted?.();
               }}
             />
           }

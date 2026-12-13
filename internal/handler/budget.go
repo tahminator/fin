@@ -30,6 +30,15 @@ func (h *BudgetHandler) Register(api huma.API) {
 	}, h.list)
 
 	huma.Register(api, huma.Operation{
+		OperationID: "list-budget-transactions",
+		Method:      http.MethodGet,
+		Path:        "/budgets/{budgetId}/transactions",
+		Summary:     "Transactions counted toward a budget in its current period, newest first",
+		Tags:        tags,
+		Security:    cookieAuth,
+	}, h.transactions)
+
+	huma.Register(api, huma.Operation{
 		OperationID:   "create-budget",
 		Method:        http.MethodPost,
 		Path:          "/budgets",
@@ -66,6 +75,20 @@ func (h *BudgetHandler) list(ctx context.Context, input *ListBudgetsInput) (*Pag
 	}
 
 	return &PageOutput[Budget]{Body: NewPage(mapItems(budgets, newBudget), input.PageParams, total)}, nil
+}
+
+func (h *BudgetHandler) transactions(ctx context.Context, input *ListBudgetTransactionsInput) (*PageOutput[Transaction], error) {
+	id, err := parseID(input.BudgetID)
+	if err != nil {
+		return nil, err
+	}
+
+	transactions, total, err := h.budgets.Transactions(ctx, UserFrom(ctx).ID, id, input.Limit(), input.Offset())
+	if err != nil {
+		return nil, problem(ctx, err)
+	}
+
+	return &PageOutput[Transaction]{Body: NewPage(mapItems(transactions, newTransaction), input.PageParams, total)}, nil
 }
 
 func (h *BudgetHandler) create(ctx context.Context, input *CreateBudgetInput) (*BudgetOutput, error) {

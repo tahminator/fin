@@ -10,6 +10,8 @@ import (
 
 const indexFile = "index.html"
 
+const mapFontsDir = "map-fonts/"
+
 var noCacheFiles = map[string]bool{
 	indexFile:              true,
 	"sw.js":                true,
@@ -34,6 +36,12 @@ func (s spa) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 
 	name := strings.TrimPrefix(path.Clean("/"+r.URL.Path), "/")
 
+	if !s.isFile(name) && strings.HasPrefix(name, mapFontsDir) {
+		http.NotFound(w, r)
+
+		return
+	}
+
 	if name == "" || !s.isFile(name) {
 		name = indexFile
 	}
@@ -53,6 +61,8 @@ func setCacheHeaders(w http.ResponseWriter, name string) {
 	switch {
 	case strings.HasPrefix(name, "assets/"):
 		w.Header().Set("Cache-Control", "public, max-age=31536000, immutable")
+	case strings.HasPrefix(name, mapFontsDir):
+		w.Header().Set("Cache-Control", "public, max-age=604800")
 	case noCacheFiles[name]:
 		w.Header().Set("Cache-Control", "no-cache")
 	}

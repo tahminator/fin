@@ -1,11 +1,10 @@
-import "maplibre-gl/dist/maplibre-gl.css";
 import "@/app/transactions/_components/place-map.css";
 import type { ReactNode } from "react";
 
 import { MapCard, mapHeight } from "@/app/transactions/_components/map-card";
 import { PlaceList } from "@/app/transactions/_components/place-list";
+import { PlaceMapCanvas } from "@/app/transactions/_components/place-map-canvas";
 import { TransactionList } from "@/components/transaction-list";
-import { useIsDark } from "@/lib/hooks/use-is-dark";
 import { usePlaceMap } from "@/lib/hooks/use-place-map";
 import { placeSummary } from "@/lib/places";
 import type { Place } from "@/lib/places";
@@ -44,8 +43,7 @@ interface PlaceMapProps {
 }
 
 export function PlaceMap({ places, accountsById, footer, note }: PlaceMapProps) {
-  const dark = useIsDark();
-  const { containerRef, selected, focusPlace } = usePlaceMap(places, dark);
+  const { mapRef, select, selected, selectedKey, focusPlace } = usePlaceMap(places);
   const [only] = selected;
 
   return (
@@ -58,12 +56,14 @@ export function PlaceMap({ places, accountsById, footer, note }: PlaceMapProps) 
           </>
         }
       >
-        <div
-          ref={containerRef}
-          role="application"
-          aria-label="Map of transactions"
-          className={`fin-place-map ${mapHeight} w-full`}
-        />
+        <div role="application" aria-label="Map of transactions" className={`${mapHeight} w-full`}>
+          <PlaceMapCanvas
+            mapRef={mapRef}
+            places={places}
+            selectedKey={selectedKey}
+            onSelect={select}
+          />
+        </div>
       </MapCard>
       {selected.length > 1 ? <PlaceList places={selected} onSelect={focusPlace} /> : null}
       {selected.length === 1 && only !== undefined ? (

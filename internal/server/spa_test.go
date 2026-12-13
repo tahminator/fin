@@ -14,6 +14,7 @@ const (
 	indexBody = "<!doctype html><title>fin</title>"
 	assetBody = "console.log('fin')"
 	swBody    = "self.addEventListener('fetch', () => {})"
+	glyphBody = "glyphs"
 	immutable = "public, max-age=31536000, immutable"
 )
 
@@ -23,9 +24,10 @@ func newDist(t *testing.T) string {
 	dir := t.TempDir()
 
 	files := map[string]string{
-		"index.html":        indexBody,
-		"assets/app-123.js": assetBody,
-		"sw.js":             swBody,
+		"index.html":                        indexBody,
+		"assets/app-123.js":                 assetBody,
+		"sw.js":                             swBody,
+		"map-fonts/Inter-Regular/0-255.pbf": glyphBody,
 	}
 
 	for name, body := range files {
@@ -59,6 +61,7 @@ func TestSPA(t *testing.T) {
 		{name: "missing asset falls back to index", path: "/assets/missing.js", body: indexBody, cacheControl: "no-cache"},
 		{name: "directory falls back to index", path: "/assets", body: indexBody, cacheControl: "no-cache"},
 		{name: "service worker is never cached", path: "/sw.js", body: swBody, cacheControl: "no-cache"},
+		{name: "map glyphs are cached for a week", path: "/map-fonts/Inter-Regular/0-255.pbf", body: glyphBody, cacheControl: "public, max-age=604800"},
 	}
 
 	for _, tc := range tests {
@@ -122,5 +125,20 @@ func TestSPAHeadServesHeadersWithoutBody(t *testing.T) {
 
 	if got := rec.Header().Get("Cache-Control"); got != immutable {
 		t.Errorf("Cache-Control = %q, want %q", got, immutable)
+	}
+}
+
+func TestSPAMissingMapGlyphsAreNotFound(t *testing.T) {
+	spa := server.NewSPA(newDist(t))
+	rec := httptest.NewRecorder()
+
+	spa.ServeHTTP(rec, httptest.NewRequestWithContext(t.Context(), http.MethodGet, "/map-fonts/Inter-Regular/1536-1791.pbf", nil))
+
+	if rec.Code != http.StatusNotFound {
+		t.Fatalf("status = %d, want %d", rec.Code, http.StatusNotFound)
+	}
+
+	if rec.Body.String() == indexBody {
+		t.Error("served index for a missing glyph range")
 	}
 }

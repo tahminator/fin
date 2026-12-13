@@ -4,8 +4,7 @@ import { Link } from "react-router";
 
 import { accountSubtitle } from "@/app/connections/_components/account-labels";
 import { accountCardPath } from "@/app/connections/_components/account-links";
-import { AccountIcon } from "@/components/account-icon";
-import { InstitutionLogo } from "@/components/institution-logo";
+import { AccountLogo } from "@/components/account-logo";
 import { Button } from "@/components/ui/button";
 import { supportsCardArt } from "@/lib/card-art";
 import type { Account } from "@/lib/types/api";
@@ -46,15 +45,7 @@ function HeroArtwork({ account }: { account: Account }) {
     );
   }
 
-  if (account.institutionLogoUrl === null) {
-    return (
-      <span className="flex size-20 items-center justify-center rounded-full bg-secondary text-muted-foreground">
-        <AccountIcon account={account} className="size-10" />
-      </span>
-    );
-  }
-
-  return <InstitutionLogo url={account.institutionLogoUrl} className="size-20" />;
+  return <AccountLogo account={account} size="lg" />;
 }
 
 export function AccountHero({ account }: { account: Account }) {

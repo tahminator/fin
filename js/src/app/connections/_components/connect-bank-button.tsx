@@ -15,7 +15,12 @@ export function ConnectBankButton() {
 
   return (
     <div className="flex flex-col items-end gap-1">
-      <Button size="sm" disabled={!launcher.ready || launcher.busy} onClick={launcher.launch}>
+      <Button
+        size="icon-sm"
+        aria-label="Connect bank"
+        disabled={!launcher.ready || launcher.busy}
+        onClick={launcher.launch}
+      >
         {launcher.busy ? <Spinner /> : <PlusIcon />}
       </Button>
       {linkToken.isError ? (

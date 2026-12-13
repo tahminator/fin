@@ -1,9 +1,7 @@
-import { BotIcon, SettingsIcon } from "lucide-react";
+import { SettingsIcon } from "lucide-react";
 import { Link } from "react-router";
 
 import { RefreshButton } from "@/app/_components/refresh-button";
-import { SignOutButton } from "@/app/_components/sign-out-button";
-import { ThemeToggle } from "@/app/_components/theme-provider";
 import { Button } from "@/components/ui/button";
 import { Separator } from "@/components/ui/separator";
 import { useIsScrolled } from "@/lib/hooks/use-is-scrolled";
@@ -21,12 +19,6 @@ export function Toolbar() {
     >
       <div className="mx-auto flex h-13.5 max-w-2xl items-center justify-end px-4">
         <div className="flex items-center rounded-full glass-sm">
-          <ThemeToggle />
-          <Button variant="ghost" size="icon-lg" className="text-foreground" asChild>
-            <Link to="/apps" aria-label="Connected apps">
-              <BotIcon />
-            </Link>
-          </Button>
           <RefreshButton />
           <Separator orientation="vertical" className="my-2.5 bg-foreground/15" />
           <Button variant="ghost" size="icon-lg" className="text-foreground" asChild>
@@ -34,7 +26,6 @@ export function Toolbar() {
               <SettingsIcon />
             </Link>
           </Button>
-          <SignOutButton />
         </div>
       </div>
     </header>

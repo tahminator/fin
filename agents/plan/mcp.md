@@ -163,7 +163,7 @@ Neither path grants anything. Registering only makes the app _able to ask_; acce
 - Every response: `Cache-Control: no-store`, `token_type: Bearer`, `expires_in`, `scope`.
 - No DB transactions ([init.md §0](init.md)): each step is a single atomic statement, and a crash between consuming a code/refresh token and inserting new tokens only forces the client to authorize again.
 
-**Revoke.** `POST /oauth/revoke` (RFC 7009) revokes the presented token; revoking a refresh token revokes its grant. Users revoke from **Settings → Connected apps** (`/apps`), which deletes the grant (cascading its tokens). Deleting a user row cascades everything, so removing someone from the allow-list cuts every agent off immediately.
+**Revoke.** `POST /oauth/revoke` (RFC 7009) revokes the presented token; revoking a refresh token revokes its grant. Users revoke from **Settings → MCP** (`/settings/apps`), which deletes the grant (cascading its tokens). Deleting a user row cascades everything, so removing someone from the allow-list cuts every agent off immediately.
 
 **Resource server** (`mcpserver/auth.go`). `auth.RequireBearerToken` from the SDK with our `TokenVerifier`:
 
@@ -383,12 +383,12 @@ increase(fin_syncs_total{trigger="mcp", outcome!="success"}[1d]) > 0
 
 ## 11. Frontend
 
-- Routes: `/consent` (under `RootLayout` with the install gate skipped, no AppShell nav, lazy-loaded) and `/apps` (authenticated, lazy-loaded, linked from a toolbar button labelled **Connected apps**).
+- Routes: `/consent` (under `RootLayout` with the install gate skipped, no AppShell nav, lazy-loaded) and `/settings/apps` (authenticated, lazy-loaded, titled **MCP** and opened from the **MCP** row on Settings, [settings.md](settings.md); `/apps` redirects there).
 - `lib/queries/oauth.ts`: `useAuthorizationRequest(requestId)`, `useApproveAuthorization`, `useDenyAuthorization`, `useGrants` (infinite), `useRevokeGrant` (invalidates `/api/oauth/grants`).
 - Login: `/consent` shows its own sign-in button to `/auth/google/login?consent=<id>`; the normal login page is unchanged.
 - The service worker's `navigateFallbackDenylist` gains `/oauth/`, `/.well-known/` and `/mcp`, so an installed PWA never answers those navigations with `index.html`.
-- `/consent` follows the component contract ([init.md §6.4](init.md)): loading, 404 ("This request expired, start again from your app"), and the view with Approve/Deny. `/apps` lists grants with client name, verified badge, granted scopes ("Read" / "Read + refresh"), connected date, last used, and a **Revoke** confirm dialog.
-- The MCP endpoint URL (`PUBLIC_URL/mcp`) is shown on `/apps` with a copy button, plus one-line setup hints (Claude: add a custom connector with that URL; Claude Code: `claude mcp add --transport http fin <url>`).
+- `/consent` follows the component contract ([init.md §6.4](init.md)): loading, 404 ("This request expired, start again from your app"), and the view with Approve/Deny. `/settings/apps` lists grants with client name, verified badge, granted scopes ("Read" / "Read + refresh"), connected date, last used, and a **Revoke** confirm dialog.
+- The MCP endpoint URL (`PUBLIC_URL/mcp`) is shown on `/settings/apps` with a copy button, plus one-line setup hints (Claude: add a custom connector with that URL; Claude Code: `claude mcp add --transport http fin <url>`).
 
 ## 12. Tests
 
@@ -410,7 +410,7 @@ Manual verification:
 1. `npx @modelcontextprotocol/inspector` against `http://localhost:5173/mcp`: discovery, DCR, consent, token, `tools/list`, every tool returns structured content.
 2. Claude (custom connector) and Claude Code (`claude mcp add --transport http fin https://<host>/mcp`) against staging: CIMD client shows **verified**, consent → tools usable; ask "what did I spend on dining per month this year?" and compare with the transactions page.
 3. A non-allow-listed Google account at consent → `/login?error=not_allowed`, no code issued.
-4. Revoke from `/apps` → the next tool call returns 401 and the client restarts authorization.
+4. Revoke from `/settings/apps` → the next tool call returns 401 and the client restarts authorization.
 5. Replay a used refresh token with `curl` → `invalid_grant`, grant revoked, `fin_oauth_token_requests_total{outcome="reuse_detected"}` increments.
 6. Consent page opens in Safari on iOS (not the installed PWA) without the install gate.
 7. `curl -X POST /mcp -H 'Origin: https://evil.example'` with a valid token → 403.

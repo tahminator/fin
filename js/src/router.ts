@@ -81,8 +81,27 @@ export const router = createMemoryRouter(
 
                 return { Component: SettingsPage };
               },
+              children: [
+                {
+                  path: "keys",
+                  lazy: async () => {
+                    const { KeysPage } = await import("@/app/settings/keys/keys.Page");
+
+                    return { Component: KeysPage };
+                  },
+                },
+                {
+                  path: "apps",
+                  lazy: async () => {
+                    const { AppsPage } = await import("@/app/settings/apps/apps.Page");
+
+                    return { Component: AppsPage };
+                  },
+                },
+              ],
             },
-            { path: "/keys", loader: () => redirect("/settings") },
+            { path: "/keys", loader: () => redirect("/settings/keys") },
+            { path: "/apps", loader: () => redirect("/settings/apps") },
             {
               path: "/terms",
               lazy: async () => {
@@ -97,14 +116,6 @@ export const router = createMemoryRouter(
                 const { AdminPage } = await import("@/app/admin/admin.Page");
 
                 return { Component: AdminPage };
-              },
-            },
-            {
-              path: "/apps",
-              lazy: async () => {
-                const { AppsPage } = await import("@/app/apps/apps.Page");
-
-                return { Component: AppsPage };
               },
             },
           ],

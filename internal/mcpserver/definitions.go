@@ -66,7 +66,7 @@ var Definitions = sync.OnceValue(func() map[metrics.MCPTool]ToolDefinition {
 		metrics.ToolFindRecurring: define[FindRecurringInput, FindRecurringOutput](
 			metrics.ToolFindRecurring,
 			"Find recurring payments",
-			"Detects subscriptions, bills and paychecks: merchants paid at a regular cadence with similar amounts, with the next expected date.",
+			"Lists recurring payments the bank detected and subscriptions the person added: subscriptions, bills and paychecks with cadence, amounts and the next expected date.",
 			read, nil,
 		),
 		metrics.ToolListInvestmentHoldings: define[ListInvestmentHoldingsInput, ListInvestmentHoldingsOutput](

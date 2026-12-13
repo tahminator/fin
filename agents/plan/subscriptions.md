@@ -85,7 +85,7 @@ The **monthly amount** converts `last_amount` by frequency: weekly × 52 / 12, b
 
 ## MCP
 
-`find_recurring` returns the stored streams of both directions for the user, soonest next payment first, each with `merchant`, `direction`, `currency`, `typical_amount` (average), `last_amount`, `cadence`, `first_seen`, `last_seen`, `next_expected`, `active` and `is_subscription`. Its `from`, `to` and `min_occurrences` inputs are removed. `internal/mcpserver/recurring.go`, its tests and `TransactionQueryRepository.RecurringCandidates` are deleted.
+`find_recurring` returns the stored streams of both directions for the user, soonest next payment first, each with `merchant`, `direction`, `currency`, `typical_amount` (average), `last_amount`, `cadence`, `first_seen`, `last_seen`, `next_expected` (omitted when unknown), `active` and `is_subscription`. `cadence` is the frequency in lowercase. Its `from`, `to` and `min_occurrences` inputs are removed. `internal/mcpserver/recurring.go`, its tests and `TransactionQueryRepository.RecurringCandidates` are deleted.
 
 ## Verification
 

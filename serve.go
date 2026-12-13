@@ -192,6 +192,7 @@ func serve() error {
 			Balances:     summary,
 			Transactions: postgres.NewTransactionQueryRepository(pool),
 			Investments:  investments,
+			Recurring:    recurringStreams,
 			Portfolio:    portfolioService,
 			Syncer:       connectionService,
 			Limiter:      rateLimiter,

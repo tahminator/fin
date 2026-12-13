@@ -2,51 +2,60 @@ package mcpserver
 
 import (
 	"context"
-	"time"
+	"strings"
 )
 
-const (
-	recurringLookback      = 395 * 24 * time.Hour
-	defaultMinOccurrences  = 3
-	maxRecurringCandidates = 20000
-)
+type FindRecurringInput struct{}
 
-type FindRecurringInput struct {
-	From           string `json:"from,omitempty" jsonschema:"Start date (YYYY-MM-DD). Defaults to 13 months before to."`
-	To             string `json:"to,omitempty" jsonschema:"End date (YYYY-MM-DD). Defaults to today."`
-	MinOccurrences int    `json:"min_occurrences,omitempty" jsonschema:"Minimum payments needed to call something recurring. Default 3."`
+type RecurringSeries struct {
+	Merchant       string  `json:"merchant"`
+	Direction      string  `json:"direction" jsonschema:"inflow (such as a paycheck) or outflow (such as a subscription or bill)"`
+	Currency       string  `json:"currency"`
+	TypicalAmount  string  `json:"typical_amount" jsonschema:"Average amount, signed"`
+	LastAmount     string  `json:"last_amount" jsonschema:"Most recent amount, signed"`
+	Cadence        string  `json:"cadence" jsonschema:"weekly, biweekly, semi_monthly, monthly, annually or unknown"`
+	FirstSeen      string  `json:"first_seen"`
+	LastSeen       string  `json:"last_seen"`
+	NextExpected   *string `json:"next_expected,omitempty" jsonschema:"Predicted next payment, when the bank can predict it"`
+	Active         bool    `json:"active" jsonschema:"False once the payments have stopped"`
+	IsSubscription bool    `json:"is_subscription" jsonschema:"True when fin counts it as a subscription"`
 }
 
 type FindRecurringOutput struct {
-	Series []RecurringSeries `json:"series" jsonschema:"Likely subscriptions, bills and paychecks, soonest next payment first"`
+	Series []RecurringSeries `json:"series" jsonschema:"Subscriptions, bills and paychecks, soonest next payment first"`
 }
 
-func (t *toolset) findRecurring(ctx context.Context, input FindRecurringInput) (FindRecurringOutput, error) {
-	from, to, err := dateRange(input.From, input.To, t.deps.Now(), recurringLookback)
-	if err != nil {
-		return FindRecurringOutput{}, err
-	}
-
-	minOccurrences := input.MinOccurrences
-	if minOccurrences == 0 {
-		minOccurrences = defaultMinOccurrences
-	}
-
-	if minOccurrences < 2 || minOccurrences > 52 {
-		return FindRecurringOutput{}, invalidParams("min_occurrences must be between 2 and 52")
-	}
-
+func (t *toolset) findRecurring(ctx context.Context, _ FindRecurringInput) (FindRecurringOutput, error) {
 	ctx, cancel := context.WithTimeout(ctx, queryTimeout)
 	defer cancel()
 
-	candidates, err := t.deps.Transactions.RecurringCandidates(ctx, t.userID(), from, to, maxRecurringCandidates)
+	streams, err := t.deps.Recurring.ListByUser(ctx, t.userID())
 	if err != nil {
 		return FindRecurringOutput{}, err
 	}
 
-	series := detectRecurring(candidates, minOccurrences)
-	if series == nil {
-		series = []RecurringSeries{}
+	series := make([]RecurringSeries, 0, len(streams))
+
+	for _, stream := range streams {
+		mapped := RecurringSeries{
+			Merchant:       stream.Name,
+			Direction:      string(stream.Direction),
+			Currency:       stream.Currency,
+			TypicalAmount:  stream.AverageAmount,
+			LastAmount:     stream.LastAmount,
+			Cadence:        strings.ToLower(string(stream.Frequency)),
+			FirstSeen:      stream.FirstOn.Format(dateLayout),
+			LastSeen:       stream.LastOn.Format(dateLayout),
+			Active:         stream.Active,
+			IsSubscription: stream.Subscription,
+		}
+
+		if stream.NextOn != nil {
+			nextExpected := stream.NextOn.Format(dateLayout)
+			mapped.NextExpected = &nextExpected
+		}
+
+		series = append(series, mapped)
 	}
 
 	return FindRecurringOutput{Series: series}, nil

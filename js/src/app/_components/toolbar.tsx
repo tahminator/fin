@@ -1,14 +1,16 @@
 import { SettingsIcon } from "lucide-react";
-import { Link } from "react-router";
+import { Link, useLocation } from "react-router";
 
 import { RefreshButton } from "@/app/_components/refresh-button";
 import { Button } from "@/components/ui/button";
 import { Separator } from "@/components/ui/separator";
+import { tabTitle } from "@/lib/back-label";
 import { useIsScrolled } from "@/lib/hooks/use-is-scrolled";
 import { cn } from "@/lib/utils";
 
 export function Toolbar() {
   const scrolled = useIsScrolled();
+  const location = useLocation();
 
   return (
     <header
@@ -22,7 +24,11 @@ export function Toolbar() {
           <RefreshButton />
           <Separator orientation="vertical" className="my-2.5 bg-foreground/15" />
           <Button variant="ghost" size="icon-lg" className="text-foreground" asChild>
-            <Link to="/settings" aria-label="Settings">
+            <Link
+              to="/settings"
+              state={{ backLabel: tabTitle(location.pathname) }}
+              aria-label="Settings"
+            >
               <SettingsIcon />
             </Link>
           </Button>

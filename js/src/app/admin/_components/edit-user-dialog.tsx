@@ -42,7 +42,11 @@ export function EditUserDialog({ user, isSelf }: EditUserDialogProps) {
           <DialogDescription>{user.name ?? user.email}</DialogDescription>
         </DialogHeader>
         <AllowedUserForm
-          defaults={{ email: user.email, isAdmin: user.isAdmin }}
+          defaults={{
+            email: user.email,
+            isAdmin: user.isAdmin,
+            connectionsLinked: user.connectionsLinked,
+          }}
           emailLocked={user.signedIn}
           adminLocked={isSelf}
           pending={update.isPending}

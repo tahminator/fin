@@ -9,6 +9,7 @@ import (
 
 	"github.com/jackc/pgx/v5/pgxpool"
 
+	"github.com/tahminator/fin/internal/domain"
 	"github.com/tahminator/fin/internal/repository/postgres"
 )
 
@@ -53,7 +54,7 @@ func run() error {
 		return nil
 	}
 
-	if _, err := users.Update(ctx, user.ID, user.Email, true); err != nil {
+	if _, err := users.Update(ctx, user.ID, domain.UserUpdate{Email: user.Email, IsAdmin: true}); err != nil {
 		return fmt.Errorf("grant admin: %w", err)
 	}
 

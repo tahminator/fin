@@ -26,28 +26,30 @@ func newUser(user domain.User) User {
 }
 
 type AllowedUser struct {
-	ID               uuid.UUID `json:"id"`
-	Email            string    `json:"email" format:"email"`
-	Name             *string   `json:"name" doc:"Google profile name, null until the user signs in"`
-	IsAdmin          bool      `json:"isAdmin"`
-	SignedIn         bool      `json:"signedIn" doc:"Whether the user has signed in with Google; the email can only change before then"`
-	PlaidConfigured  bool      `json:"plaidConfigured"`
-	AlpacaConfigured bool      `json:"alpacaConfigured"`
-	TermsAccepted    bool      `json:"termsAccepted"`
-	CreatedAt        time.Time `json:"createdAt"`
+	ID                uuid.UUID `json:"id"`
+	Email             string    `json:"email" format:"email"`
+	Name              *string   `json:"name" doc:"Google profile name, null until the user signs in"`
+	IsAdmin           bool      `json:"isAdmin"`
+	SignedIn          bool      `json:"signedIn" doc:"Whether the user has signed in with Google; the email can only change before then"`
+	PlaidConfigured   bool      `json:"plaidConfigured"`
+	AlpacaConfigured  bool      `json:"alpacaConfigured"`
+	TermsAccepted     bool      `json:"termsAccepted"`
+	ConnectionsLinked int       `json:"connectionsLinked" doc:"Banks this user has ever linked, including removed ones; Plaid's Trial plan counts the same way"`
+	CreatedAt         time.Time `json:"createdAt"`
 }
 
 func newAllowedUser(user domain.UserOverview) AllowedUser {
 	return AllowedUser{
-		ID:               user.ID,
-		Email:            user.Email,
-		Name:             user.Name,
-		IsAdmin:          user.IsAdmin,
-		SignedIn:         user.GoogleSub != nil,
-		PlaidConfigured:  user.PlaidConfigured,
-		AlpacaConfigured: user.AlpacaConfigured,
-		TermsAccepted:    user.AcceptedTerms(),
-		CreatedAt:        user.CreatedAt,
+		ID:                user.ID,
+		Email:             user.Email,
+		Name:              user.Name,
+		IsAdmin:           user.IsAdmin,
+		SignedIn:          user.GoogleSub != nil,
+		PlaidConfigured:   user.PlaidConfigured,
+		AlpacaConfigured:  user.AlpacaConfigured,
+		TermsAccepted:     user.AcceptedTerms(),
+		ConnectionsLinked: user.ConnectionsLinked,
+		CreatedAt:         user.CreatedAt,
 	}
 }
 
@@ -68,9 +70,15 @@ type AllowedUserPathInput struct {
 	UserID string `path:"userId" format:"uuid"`
 }
 
+type UpdateAllowedUserBody struct {
+	AllowedUserBody
+
+	ConnectionsLinked *int `json:"connectionsLinked,omitempty" minimum:"0" maximum:"10000" doc:"Overrides the user's lifetime linked-bank count; omit to leave it unchanged"`
+}
+
 type UpdateAllowedUserInput struct {
 	AllowedUserPathInput
-	Body AllowedUserBody
+	Body UpdateAllowedUserBody
 }
 
 type AllowedUserOutput struct {

@@ -56,9 +56,19 @@ func (r *SummaryRepository) Balances(ctx context.Context, userID uuid.UUID, excl
 }
 
 const summaryCounts = `
+WITH connection_count AS (
+    SELECT COUNT(*)::int AS total
+    FROM connections AS c
+    WHERE c.user_id = $1
+)
 SELECT
-    (SELECT COUNT(*) FROM connections AS c WHERE c.user_id = $1) AS connections,
-    (SELECT COUNT(*) FROM accounts AS a WHERE a.user_id = $1)    AS accounts;
+    cc.total AS connections,
+    GREATEST(
+        cc.total,
+        (SELECT u.connections_linked FROM users AS u WHERE u.id = $1)
+    ) AS connections_linked,
+    (SELECT COUNT(*) FROM accounts AS a WHERE a.user_id = $1) AS accounts
+FROM connection_count AS cc;
 `
 
 func (r *SummaryRepository) Counts(ctx context.Context, userID uuid.UUID) (domain.SummaryCounts, error) {

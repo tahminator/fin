@@ -21,33 +21,42 @@ func NewConnectionRepository(pool *pgxpool.Pool) *ConnectionRepository {
 }
 
 const createConnection = `
-INSERT INTO connections AS c (
-    user_id,
-    provider,
-    external_id,
-    access_token_ciphertext,
-    institution_id,
-    institution_name,
-    institution_url,
-    status
+WITH created AS (
+    INSERT INTO connections AS c (
+        user_id,
+        provider,
+        external_id,
+        access_token_ciphertext,
+        institution_id,
+        institution_name,
+        institution_url,
+        status
+    )
+    VALUES ($1, $2, $3, $4, $5, $6, $7, $8)
+    RETURNING
+        c.id,
+        c.user_id,
+        c.provider,
+        c.external_id,
+        c.access_token_ciphertext,
+        c.institution_id,
+        c.institution_name,
+        c.institution_url,
+        c.status,
+        c.status_changed_at,
+        c.sync_cursor,
+        c.last_synced_at,
+        c.last_error,
+        c.created_at,
+        c.updated_at
+),
+counted AS (
+    UPDATE users AS u
+    SET connections_linked = u.connections_linked + 1
+    WHERE u.id = $1
 )
-VALUES ($1, $2, $3, $4, $5, $6, $7, $8)
-RETURNING
-    c.id,
-    c.user_id,
-    c.provider,
-    c.external_id,
-    c.access_token_ciphertext,
-    c.institution_id,
-    c.institution_name,
-    c.institution_url,
-    c.status,
-    c.status_changed_at,
-    c.sync_cursor,
-    c.last_synced_at,
-    c.last_error,
-    c.created_at,
-    c.updated_at;
+SELECT *
+FROM created;
 `
 
 func (r *ConnectionRepository) Create(ctx context.Context, connection domain.Connection) (domain.Connection, error) {

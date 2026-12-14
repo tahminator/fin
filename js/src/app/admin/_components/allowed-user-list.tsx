@@ -6,6 +6,7 @@ import { ListRow, ListRowLabel, ListSection } from "@/components/list-section";
 import { LoadMoreButton } from "@/components/load-more-button";
 import { Badge } from "@/components/ui/badge";
 import { Skeleton } from "@/components/ui/skeleton";
+import { connectionLimit } from "@/lib/connection-limit";
 import type { AllowedUser } from "@/lib/types/api";
 
 function UserBadges({ user, isSelf }: { user: AllowedUser; isSelf: boolean }) {
@@ -32,6 +33,9 @@ function UserBadges({ user, isSelf }: { user: AllowedUser; isSelf: boolean }) {
           Alpaca
         </Badge>
       ) : null}
+      <Badge variant={user.connectionsLinked >= connectionLimit ? "destructive" : "outline"}>
+        {user.connectionsLinked} of {connectionLimit} banks
+      </Badge>
     </div>
   );
 }

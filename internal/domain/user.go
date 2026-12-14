@@ -22,6 +22,13 @@ func (u User) AcceptedTerms() bool {
 type UserOverview struct {
 	User
 
-	PlaidConfigured  bool `db:"plaid_configured"`
-	AlpacaConfigured bool `db:"alpaca_configured"`
+	ConnectionsLinked int  `db:"connections_linked"`
+	PlaidConfigured   bool `db:"plaid_configured"`
+	AlpacaConfigured  bool `db:"alpaca_configured"`
+}
+
+type UserUpdate struct {
+	Email             string
+	IsAdmin           bool
+	ConnectionsLinked *int
 }

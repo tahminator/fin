@@ -138,40 +138,96 @@ const summaryNetWorth = `
 WITH included AS (
     SELECT
         a.id,
-        COALESCE(a.currency, 'XXX')                            AS currency,
+        a.type,
+        COALESCE(a.currency, 'XXX')                               AS currency,
         CASE WHEN a.type IN ('credit', 'loan') THEN -1 ELSE 1 END AS sign
     FROM accounts AS a
     WHERE a.user_id = $1
       AND a.id <> ALL(COALESCE($3::uuid[], '{}'))
       AND a.type <> ALL($4::text[])
 ),
-days AS (
-    SELECT generate_series(
-        COALESCE(
-            current_date - $2::int,
-            (SELECT MIN(s.day) FROM account_balance_snapshots AS s WHERE s.user_id = $1),
-            current_date
+anchors AS (
+    SELECT DISTINCT ON (s.account_id)
+        s.account_id,
+        s.day,
+        i.sign * s.current_balance AS value,
+        i.type <> 'investment'     AS rebuildable
+    FROM account_balance_snapshots AS s
+    JOIN included AS i ON i.id = s.account_id
+    ORDER BY s.account_id, s.day
+),
+bounds AS (
+    SELECT COALESCE(
+        current_date - $2::int,
+        LEAST(
+            (SELECT MIN(an.day) FROM anchors AS an),
+            (
+                SELECT MIN(t.posted_on)
+                FROM transactions AS t
+                JOIN anchors AS an ON an.account_id = t.account_id AND an.rebuildable
+                WHERE t.user_id = $1
+                  AND NOT t.pending
+            )
         ),
-        current_date,
-        interval '1 day'
-    )::date AS day
+        current_date
+    ) AS start_day
+),
+days AS (
+    SELECT generate_series((SELECT b.start_day FROM bounds AS b), current_date, interval '1 day')::date AS day
+),
+flows AS (
+    SELECT t.account_id, t.posted_on AS day, SUM(t.amount) AS amount
+    FROM transactions AS t
+    JOIN anchors AS an ON an.account_id = t.account_id AND an.rebuildable
+    WHERE t.user_id = $1
+      AND NOT t.pending
+      AND t.posted_on > (SELECT b.start_day FROM bounds AS b)
+      AND t.posted_on <= an.day
+    GROUP BY t.account_id, t.posted_on
+),
+rebuilt AS (
+    SELECT
+        an.account_id,
+        d.day,
+        an.value - COALESCE(SUM(f.amount) OVER (
+            PARTITION BY an.account_id
+            ORDER BY d.day DESC
+            ROWS BETWEEN UNBOUNDED PRECEDING AND 1 PRECEDING
+        ), 0) AS value
+    FROM anchors AS an
+    JOIN days AS d ON d.day <= an.day
+    LEFT JOIN flows AS f ON f.account_id = an.account_id AND f.day = d.day
+    WHERE an.rebuildable
+),
+recorded AS (
+    SELECT i.id AS account_id, d.day, i.sign * latest.current_balance AS value
+    FROM days AS d
+    CROSS JOIN included AS i
+    CROSS JOIN LATERAL (
+        SELECT s.current_balance
+        FROM account_balance_snapshots AS s
+        WHERE s.account_id = i.id
+          AND s.day <= d.day
+        ORDER BY s.day DESC
+        LIMIT 1
+    ) AS latest
+),
+balances AS (
+    SELECT r.account_id, r.day, r.value FROM recorded AS r
+    UNION ALL
+    SELECT b.account_id, b.day, b.value
+    FROM rebuilt AS b
+    JOIN anchors AS an ON an.account_id = b.account_id
+    WHERE b.day < an.day
 )
 SELECT
     i.currency,
-    d.day,
-    SUM(i.sign * latest.current_balance)::text AS net
-FROM days AS d
-CROSS JOIN included AS i
-CROSS JOIN LATERAL (
-    SELECT s.current_balance
-    FROM account_balance_snapshots AS s
-    WHERE s.account_id = i.id
-      AND s.day <= d.day
-    ORDER BY s.day DESC
-    LIMIT 1
-) AS latest
-GROUP BY i.currency, d.day
-ORDER BY i.currency, d.day;
+    b.day,
+    SUM(b.value)::text AS net
+FROM balances AS b
+JOIN included AS i ON i.id = b.account_id
+GROUP BY i.currency, b.day
+ORDER BY i.currency, b.day;
 `
 
 func (r *SummaryRepository) NetWorth(ctx context.Context, userID uuid.UUID, days *int, excludeAccountIDs []uuid.UUID, excludeAccountTypes []domain.AccountType) ([]domain.DailyNetWorth, error) {

@@ -1,20 +1,21 @@
 import { Outlet, useParams } from "react-router";
 
-import { BudgetSummary, BudgetSummarySkeleton } from "@/app/budgets/_components/budget-summary";
-import { BudgetTransactions } from "@/app/budgets/_components/budget-transactions";
+import { BudgetPeriods } from "@/app/budgets/_components/budget-periods";
+import { BudgetSummarySkeleton } from "@/app/budgets/_components/budget-summary";
 import { EditBudgetButton } from "@/app/budgets/_components/edit-budget-button";
 import { DetailPanel } from "@/components/detail-panel";
 import { EmptyState } from "@/components/empty-state";
 import { ErrorState } from "@/components/error-state";
 import { formatCategory } from "@/lib/format";
 import { useDetailTitle } from "@/lib/hooks/use-detail-title";
-import { useBudget } from "@/lib/queries/budgets";
+import { useBudget, useBudgetHistory } from "@/lib/queries/budgets";
 
 function BudgetView({ budgetId }: { budgetId: string }) {
   const budget = useBudget(budgetId);
+  const history = useBudgetHistory(budgetId);
   const fallbackTitle = useDetailTitle("Budget");
 
-  if (budget.isPending) {
+  if (budget.isPending || (budget.data !== null && history.isPending)) {
     return (
       <DetailPanel title={fallbackTitle} backLabel="Budgets" backTo="/budgets">
         <BudgetSummarySkeleton />
@@ -26,6 +27,14 @@ function BudgetView({ budgetId }: { budgetId: string }) {
     return (
       <DetailPanel title={fallbackTitle} backLabel="Budgets" backTo="/budgets">
         <ErrorState error={budget.error} onRetry={budget.refetch} />
+      </DetailPanel>
+    );
+  }
+
+  if (history.isError && budget.data !== null) {
+    return (
+      <DetailPanel title={fallbackTitle} backLabel="Budgets" backTo="/budgets">
+        <ErrorState error={history.error} onRetry={history.refetch} />
       </DetailPanel>
     );
   }
@@ -45,8 +54,7 @@ function BudgetView({ budgetId }: { budgetId: string }) {
       backTo="/budgets"
       trailing={<EditBudgetButton budget={budget.data} />}
     >
-      <BudgetSummary budget={budget.data} />
-      <BudgetTransactions budget={budget.data} />
+      <BudgetPeriods budget={budget.data} history={history.data ?? []} />
     </DetailPanel>
   );
 }

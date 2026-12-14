@@ -10,6 +10,7 @@ async function invalidateBudgets(queryClient: QueryClient): Promise<void> {
   await Promise.all([
     queryClient.invalidateQueries({ queryKey: ["get", "/api/budgets"] }),
     queryClient.invalidateQueries({ queryKey: ["get", "/api/budgets/{budgetId}/transactions"] }),
+    queryClient.invalidateQueries({ queryKey: ["get", "/api/budgets/{budgetId}/history"] }),
     queryClient.invalidateQueries({ queryKey: ["get", "/api/notifications"] }),
   ]);
 }
@@ -35,11 +36,20 @@ export function useBudget(budgetId: string) {
   );
 }
 
-export function useBudgetTransactions(budgetId: string) {
+export function useBudgetHistory(budgetId: string) {
+  return $api.useQuery(
+    "get",
+    "/api/budgets/{budgetId}/history",
+    { params: { path: { budgetId } } },
+    { select: (history) => history.periods },
+  );
+}
+
+export function useBudgetTransactions(budgetId: string, period: string) {
   return $api.useInfiniteQuery(
     "get",
     "/api/budgets/{budgetId}/transactions",
-    { params: { path: { budgetId }, query: { pageSize } } },
+    { params: { path: { budgetId }, query: { pageSize, period } } },
     {
       pageParamName: "page",
       initialPageParam: 1,

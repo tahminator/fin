@@ -1,5 +1,5 @@
 import { formatMoney, formatShortDate } from "@/lib/format";
-import type { Budget } from "@/lib/types/api";
+import type { Budget, BudgetPeriodSpending } from "@/lib/types/api";
 
 export function percentSpent(budget: Budget): number {
   const amount = Number(budget.amount);
@@ -21,8 +21,40 @@ function lastDay(periodEnd: string): string {
   return new Date(Date.UTC(year, month - 1, day - 1)).toISOString().slice(0, 10);
 }
 
-export function periodLabel(budget: Budget): string {
-  const current = budget.period === "weekly" ? "This week" : "This month";
+export function dateRange(period: Pick<Budget, "periodStart" | "periodEnd">): string {
+  return `${formatShortDate(period.periodStart)} – ${formatShortDate(lastDay(period.periodEnd))}`;
+}
 
-  return `${current} · ${formatShortDate(budget.periodStart)} – ${formatShortDate(lastDay(budget.periodEnd))}`;
+const monthFormatter = new Intl.DateTimeFormat(undefined, { month: "long", year: "numeric" });
+
+export function monthName(periodStart: string): string {
+  return monthFormatter.format(new Date(`${periodStart}T00:00:00`));
+}
+
+export function periodLabel(budget: Budget, periodsAgo = 0): string {
+  const unit = budget.period === "weekly" ? "week" : "month";
+
+  if (periodsAgo === 0) {
+    return `This ${unit} · ${dateRange(budget)}`;
+  }
+
+  if (periodsAgo === 1) {
+    return `Last ${unit} · ${dateRange(budget)}`;
+  }
+
+  if (budget.period === "monthly") {
+    return monthName(budget.periodStart);
+  }
+
+  const year = budget.periodStart.slice(0, 4);
+
+  return year === String(new Date().getFullYear())
+    ? dateRange(budget)
+    : `${dateRange(budget)}, ${year}`;
+}
+
+export function shortPeriodLabel(budget: Budget, period: BudgetPeriodSpending): string {
+  return budget.period === "weekly"
+    ? `Week of ${formatShortDate(period.periodStart)}`
+    : monthName(period.periodStart);
 }

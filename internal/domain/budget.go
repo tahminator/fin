@@ -86,6 +86,14 @@ type BudgetStatus struct {
 	Over        bool      `db:"over_budget"`
 }
 
+type BudgetPeriodSpending struct {
+	PeriodStart time.Time `db:"period_start"`
+	PeriodEnd   time.Time `db:"period_end"`
+	Spent       string    `db:"spent"`
+	Remaining   string    `db:"remaining"`
+	Over        bool      `db:"over_budget"`
+}
+
 type BudgetAlert struct {
 	BudgetID    uuid.UUID `db:"budget_id"`
 	PeriodStart time.Time `db:"period_start"`

@@ -3,6 +3,7 @@ package handler
 import (
 	"context"
 	"net/http"
+	"time"
 
 	"github.com/danielgtaylor/huma/v2"
 
@@ -37,6 +38,15 @@ func (h *BudgetHandler) Register(api huma.API) {
 		Tags:        tags,
 		Security:    cookieAuth,
 	}, h.transactions)
+
+	huma.Register(api, huma.Operation{
+		OperationID: "get-budget-history",
+		Method:      http.MethodGet,
+		Path:        "/budgets/{budgetId}/history",
+		Summary:     "Spending per period, up to 52 weeks or 36 months back, measured against the budget's current amount",
+		Tags:        tags,
+		Security:    cookieAuth,
+	}, h.history)
 
 	huma.Register(api, huma.Operation{
 		OperationID:   "create-budget",
@@ -83,12 +93,37 @@ func (h *BudgetHandler) transactions(ctx context.Context, input *ListBudgetTrans
 		return nil, err
 	}
 
-	transactions, total, err := h.budgets.Transactions(ctx, UserFrom(ctx).ID, id, input.Limit(), input.Offset())
+	var day *time.Time
+
+	if input.Period != "" {
+		parsed, err := time.Parse(dateLayout, input.Period)
+		if err != nil {
+			return nil, huma.Error422UnprocessableEntity("period must be a date")
+		}
+
+		day = &parsed
+	}
+
+	transactions, total, err := h.budgets.Transactions(ctx, UserFrom(ctx).ID, id, day, input.Limit(), input.Offset())
 	if err != nil {
 		return nil, problem(ctx, err)
 	}
 
 	return &PageOutput[Transaction]{Body: NewPage(mapItems(transactions, newTransaction), input.PageParams, total)}, nil
+}
+
+func (h *BudgetHandler) history(ctx context.Context, input *BudgetPathInput) (*BudgetHistoryOutput, error) {
+	id, err := parseID(input.BudgetID)
+	if err != nil {
+		return nil, err
+	}
+
+	history, err := h.budgets.History(ctx, UserFrom(ctx).ID, id)
+	if err != nil {
+		return nil, problem(ctx, err)
+	}
+
+	return &BudgetHistoryOutput{Body: BudgetHistory{Periods: mapItems(history, newBudgetPeriodSpending)}}, nil
 }
 
 func (h *BudgetHandler) create(ctx context.Context, input *CreateBudgetInput) (*BudgetOutput, error) {

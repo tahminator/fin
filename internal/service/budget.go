@@ -20,6 +20,9 @@ const (
 	maxBudgets        = 50
 	overallBudgetName = "All spending"
 	budgetsURL        = "/budgets"
+
+	budgetHistoryWeeks  = 52
+	budgetHistoryMonths = 36
 )
 
 var budgetAmountPattern = regexp.MustCompile(`^\d{1,15}(\.\d{1,4})?$`)
@@ -53,17 +56,36 @@ func (s *BudgetService) List(ctx context.Context, userID uuid.UUID, limit, offse
 	return pageOf(statuses, limit, offset), len(statuses), nil
 }
 
-func (s *BudgetService) Transactions(ctx context.Context, userID, id uuid.UUID, limit, offset int) ([]domain.Transaction, int, error) {
+func (s *BudgetService) Transactions(ctx context.Context, userID, id uuid.UUID, day *time.Time, limit, offset int) ([]domain.Transaction, int, error) {
 	if _, err := s.budgets.Get(ctx, userID, id); err != nil {
 		return nil, 0, err
 	}
 
-	transactions, total, err := s.budgets.ListTransactions(ctx, userID, id, limit, offset)
+	transactions, total, err := s.budgets.ListTransactions(ctx, userID, id, day, limit, offset)
 	if err != nil {
 		return nil, 0, fmt.Errorf("list budget transactions: %w", err)
 	}
 
 	return transactions, total, nil
+}
+
+func (s *BudgetService) History(ctx context.Context, userID, id uuid.UUID) ([]domain.BudgetPeriodSpending, error) {
+	budget, err := s.budgets.Get(ctx, userID, id)
+	if err != nil {
+		return nil, err
+	}
+
+	periods := budgetHistoryMonths
+	if budget.Period == domain.BudgetPeriodWeekly {
+		periods = budgetHistoryWeeks
+	}
+
+	history, err := s.budgets.History(ctx, userID, id, periods)
+	if err != nil {
+		return nil, fmt.Errorf("budget history: %w", err)
+	}
+
+	return history, nil
 }
 
 func (s *BudgetService) Create(ctx context.Context, userID uuid.UUID, input domain.BudgetInput) (domain.BudgetStatus, error) {

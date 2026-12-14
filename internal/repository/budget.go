@@ -10,7 +10,8 @@ import (
 
 type BudgetRepository interface {
 	ListWithSpending(ctx context.Context, userID uuid.UUID) ([]domain.BudgetStatus, error)
-	ListTransactions(ctx context.Context, userID, id uuid.UUID, limit, offset int) ([]domain.Transaction, int, error)
+	ListTransactions(ctx context.Context, userID, id uuid.UUID, day *time.Time, limit, offset int) ([]domain.Transaction, int, error)
+	History(ctx context.Context, userID, id uuid.UUID, periods int) ([]domain.BudgetPeriodSpending, error)
 	Get(ctx context.Context, userID, id uuid.UUID) (domain.Budget, error)
 	Create(ctx context.Context, userID uuid.UUID, input domain.BudgetInput) (domain.Budget, error)
 	Update(ctx context.Context, userID, id uuid.UUID, input domain.BudgetInput) (domain.Budget, error)

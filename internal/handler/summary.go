@@ -107,6 +107,39 @@ type CashFlowOutput struct {
 	Body CashFlow
 }
 
+type NetWorthDay struct {
+	Date string `json:"date" format:"date"`
+	Net  string `json:"net" doc:"Decimal string; assets minus liabilities at the end of the day"`
+}
+
+type CurrencyNetWorth struct {
+	Currency string        `json:"currency"`
+	Days     []NetWorthDay `json:"days" nullable:"false" doc:"Oldest first, from the first recorded balance in the window through today"`
+}
+
+type NetWorthHistory struct {
+	Currencies []CurrencyNetWorth `json:"currencies" nullable:"false"`
+}
+
+func newNetWorthHistory(points []domain.DailyNetWorth) NetWorthHistory {
+	currencies := []CurrencyNetWorth{}
+
+	for _, point := range points {
+		if len(currencies) == 0 || currencies[len(currencies)-1].Currency != point.Currency {
+			currencies = append(currencies, CurrencyNetWorth{Currency: point.Currency, Days: []NetWorthDay{}})
+		}
+
+		current := &currencies[len(currencies)-1]
+		current.Days = append(current.Days, NetWorthDay{Date: point.Day.Format(dateLayout), Net: point.Net})
+	}
+
+	return NetWorthHistory{Currencies: currencies}
+}
+
+type NetWorthOutput struct {
+	Body NetWorthHistory
+}
+
 type CategoryTotal struct {
 	Category *string `json:"category" doc:"Plaid primary category, or null for uncategorized transactions"`
 	Spent    string  `json:"spent" doc:"Decimal string; net money spent, as a positive amount"`
@@ -168,6 +201,15 @@ func (h *SummaryHandler) Register(api huma.API) {
 	}, h.cashFlow)
 
 	huma.Register(api, huma.Operation{
+		OperationID: "get-net-worth-history",
+		Method:      http.MethodGet,
+		Path:        "/summary/net-worth",
+		Summary:     "Per-currency daily net worth from recorded account balances, from days ago through today",
+		Tags:        []string{"summary"},
+		Security:    cookieAuth,
+	}, h.netWorth)
+
+	huma.Register(api, huma.Operation{
 		OperationID: "get-category-spending",
 		Method:      http.MethodGet,
 		Path:        "/summary/categories",
@@ -215,6 +257,20 @@ func (h *SummaryHandler) cashFlow(ctx context.Context, input *SummaryWindowInput
 	}
 
 	return &CashFlowOutput{Body: newCashFlow(flows)}, nil
+}
+
+func (h *SummaryHandler) netWorth(ctx context.Context, input *SummaryWindowInput) (*NetWorthOutput, error) {
+	excludeAccountIDs, err := parseExcludeAccountIDs(input.ExcludeAccountID)
+	if err != nil {
+		return nil, err
+	}
+
+	points, err := h.summary.NetWorth(ctx, UserFrom(ctx).ID, input.window(), excludeAccountIDs, input.ExcludeAccountType)
+	if err != nil {
+		return nil, problem(ctx, err)
+	}
+
+	return &NetWorthOutput{Body: newNetWorthHistory(points)}, nil
 }
 
 func (h *SummaryHandler) categories(ctx context.Context, input *SummaryWindowInput) (*CategorySpendingOutput, error) {

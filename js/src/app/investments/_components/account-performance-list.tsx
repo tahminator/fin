@@ -1,7 +1,7 @@
 import { Link } from "react-router";
 
-import { toneClasses } from "@/app/investments/_components/change-label";
 import { accountLink } from "@/app/investments/_components/investments-search";
+import { toneClasses } from "@/components/change-label";
 import { ListRow, ListRowLabel, ListSection } from "@/components/list-section";
 import { changeTone, formatMoney, formatPercent, formatSignedMoney } from "@/lib/format";
 import type { AccountPerformance, PortfolioRange } from "@/lib/types/api";

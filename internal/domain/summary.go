@@ -22,6 +22,12 @@ type DailyCashFlow struct {
 	Out      string    `db:"money_out"`
 }
 
+type DailyNetWorth struct {
+	Currency string    `db:"currency"`
+	Day      time.Time `db:"day"`
+	Net      string    `db:"net"`
+}
+
 const UncategorizedSpending = "UNCATEGORIZED"
 
 type CategorySpending struct {

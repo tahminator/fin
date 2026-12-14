@@ -126,6 +126,26 @@ func (r *AccountRepository) Upsert(ctx context.Context, userID, connectionID uui
 	return ids, nil
 }
 
+const recordAccountBalances = `
+INSERT INTO account_balance_snapshots AS s (account_id, user_id, day, current_balance)
+SELECT a.id, a.user_id, current_date, a.current_balance
+FROM accounts AS a
+WHERE a.user_id = $1
+  AND a.connection_id = $2
+  AND a.current_balance IS NOT NULL
+ON CONFLICT (account_id, day) DO UPDATE
+SET current_balance = EXCLUDED.current_balance,
+    updated_at      = now();
+`
+
+func (r *AccountRepository) RecordBalances(ctx context.Context, userID, connectionID uuid.UUID) error {
+	if _, err := r.pool.Exec(ctx, recordAccountBalances, userID, connectionID); err != nil {
+		return fmt.Errorf("record account balances: %w", err)
+	}
+
+	return nil
+}
+
 const deleteAccountsExcept = `
 DELETE FROM accounts
 WHERE user_id = $1

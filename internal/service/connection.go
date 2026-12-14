@@ -395,6 +395,10 @@ func (s *ConnectionService) pull(ctx context.Context, connection domain.Connecti
 		}
 	}
 
+	if err := s.accounts.RecordBalances(ctx, connection.UserID, connection.ID); err != nil {
+		return fmt.Errorf("record balances: %w", err)
+	}
+
 	s.cardArt.MatchConnection(ctx, connection.UserID, connection.ID)
 
 	result, err := s.provider.SyncTransactions(ctx, credential, accessToken, connection.SyncCursor)

@@ -28,9 +28,9 @@ export function AccountsOverview({
 
   return (
     <>
-      {summary.isPending ? <SummaryCardSkeleton stats /> : null}
+      {summary.isPending ? <SummaryCardSkeleton stats change chart="area" rangePicker /> : null}
       {summary.isError ? <ErrorState error={summary.error} onRetry={summary.refetch} /> : null}
-      {summary.isSuccess ? <BalanceSummary summary={summary.data} /> : null}
+      {summary.isSuccess ? <BalanceSummary summary={summary.data} hide={hiddenAccountIds} /> : null}
       <ActivityCard excludeAccountId={hiddenAccountIds} />
       <SubscriptionsRow hide={hiddenAccountIds} />
       <AccountList

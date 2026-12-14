@@ -2,6 +2,7 @@ package repository
 
 import (
 	"context"
+	"time"
 	"uuid"
 
 	"github.com/tahminator/fin/internal/domain"
@@ -14,6 +15,12 @@ type TransactionFilter struct {
 	Category            *string
 	Uncategorized       bool
 	SubscriptionID      *uuid.UUID
+	Search              *string
+	SearchAmount        *string
+	From                *time.Time
+	To                  *time.Time
+	MinAmount           *string
+	MaxAmount           *string
 }
 
 type LocatedTransactionFilter struct {

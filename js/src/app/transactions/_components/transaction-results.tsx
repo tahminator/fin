@@ -4,15 +4,19 @@ import { TransactionListSkeleton } from "@/components/skeletons";
 import { TransactionList } from "@/components/transaction-list";
 import { useAllCashAccounts } from "@/lib/queries/accounts";
 import { useTransactions } from "@/lib/queries/transactions";
+import { isSearching } from "@/lib/transaction-search";
+import type { TransactionSearch } from "@/lib/transaction-search";
 
 export function TransactionResults({
   accountId,
   excludeAccountId,
+  search,
 }: {
   accountId: string | undefined;
   excludeAccountId: string[];
+  search: TransactionSearch;
 }) {
-  const transactions = useTransactions(accountId, excludeAccountId);
+  const transactions = useTransactions(accountId, excludeAccountId, search);
   const accounts = useAllCashAccounts();
   const accountsById = new Map(accounts.data?.map((account) => [account.id, account] as const));
 
@@ -25,7 +29,14 @@ export function TransactionResults({
   }
 
   if (transactions.data.length === 0) {
-    return <EmptyState title="No transactions yet" />;
+    return isSearching(search) ? (
+      <EmptyState
+        title="No matching transactions"
+        description="Try fewer words, a wider date range or a different amount."
+      />
+    ) : (
+      <EmptyState title="No transactions yet" />
+    );
   }
 
   return (

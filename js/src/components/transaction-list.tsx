@@ -1,3 +1,5 @@
+import { ChevronUpIcon } from "lucide-react";
+import { useState } from "react";
 import { Link } from "react-router";
 
 import { AccountLogo } from "@/components/account-logo";
@@ -72,6 +74,80 @@ function TransactionRow({ transaction, accountsById, basePath }: TransactionRowP
   );
 }
 
+function dayTotal(transactions: Transaction[]): string | null {
+  const currencies = new Set(transactions.map((transaction) => transaction.currency));
+  const [currency] = currencies;
+
+  if (currencies.size !== 1 || currency === undefined) {
+    return null;
+  }
+
+  const total = transactions.reduce((sum, transaction) => sum + Number(transaction.amount), 0);
+
+  return formatMoney(total.toFixed(2), currency);
+}
+
+function daySummary(transactions: Transaction[]): string {
+  const count = transactions.length === 1 ? "1 transaction" : `${transactions.length} transactions`;
+  const total = dayTotal(transactions);
+
+  return total === null ? count : `${count} · ${total}`;
+}
+
+interface DaySectionProps {
+  group: DayGroup;
+  accountsById: ReadonlyMap<string, Account>;
+  basePath: string;
+}
+
+function DaySection({ group, accountsById, basePath }: DaySectionProps) {
+  const [collapsed, setCollapsed] = useState(false);
+  const listId = `day-${group.date}`;
+
+  return (
+    <section className="flex flex-col gap-1.5">
+      <h2>
+        <button
+          type="button"
+          aria-expanded={!collapsed}
+          aria-controls={listId}
+          onClick={() => {
+            setCollapsed(!collapsed);
+          }}
+          className="flex w-full items-center gap-2 rounded-lg px-4 text-left type-footnote text-muted-foreground uppercase active:opacity-60"
+        >
+          <span className="min-w-0 flex-1 truncate">
+            {formatDate(group.date)}
+            {collapsed ? (
+              <span className="normal-case tabular-nums"> · {daySummary(group.transactions)}</span>
+            ) : null}
+          </span>
+          <ChevronUpIcon
+            aria-hidden
+            className={cn(
+              "size-4 shrink-0 transition-transform motion-reduce:transition-none",
+              collapsed ? "rotate-180" : null,
+            )}
+          />
+          <span className="sr-only">{collapsed ? "Show" : "Hide"} transactions</span>
+        </button>
+      </h2>
+      {collapsed ? null : (
+        <ul id={listId} className="overflow-hidden rounded-[26px] bg-card">
+          {group.transactions.map((transaction) => (
+            <TransactionRow
+              key={transaction.id}
+              transaction={transaction}
+              accountsById={accountsById}
+              basePath={basePath}
+            />
+          ))}
+        </ul>
+      )}
+    </section>
+  );
+}
+
 interface TransactionListProps {
   transactions: Transaction[];
   accountsById: ReadonlyMap<string, Account>;
@@ -92,16 +168,12 @@ export function TransactionList({
   return (
     <div className="flex flex-col gap-6">
       {groupByDay(transactions).map((group) => (
-        <ListSection key={group.date} header={formatDate(group.date)}>
-          {group.transactions.map((transaction) => (
-            <TransactionRow
-              key={transaction.id}
-              transaction={transaction}
-              accountsById={accountsById}
-              basePath={basePath}
-            />
-          ))}
-        </ListSection>
+        <DaySection
+          key={group.date}
+          group={group}
+          accountsById={accountsById}
+          basePath={basePath}
+        />
       ))}
       {hasMore ? (
         <ListSection>

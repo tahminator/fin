@@ -19,6 +19,7 @@ import (
 	"github.com/tahminator/fin/internal/geocode"
 	"github.com/tahminator/fin/internal/handler"
 	"github.com/tahminator/fin/internal/identity"
+	"github.com/tahminator/fin/internal/importer"
 	"github.com/tahminator/fin/internal/marketdata"
 	"github.com/tahminator/fin/internal/mcpserver"
 	"github.com/tahminator/fin/internal/metrics"
@@ -165,6 +166,13 @@ func serve() error {
 	cookies := handler.CookieConfig{Domain: cfg.CookieDomain, Secure: cfg.CookieSecure}
 
 	transactionService := service.NewTransactionService(transactions, budgetService)
+	importService := service.NewTransactionImportService(
+		accounts,
+		connections,
+		transactions,
+		postgres.NewTransactionImportRepository(pool),
+		importer.Default(),
+	)
 	mux := http.NewServeMux()
 	api := server.NewAPI(mux)
 
@@ -173,6 +181,7 @@ func serve() error {
 		Summary:        handler.NewSummaryHandler(summary),
 		Connections:    handler.NewConnectionHandler(connections, connectionService),
 		Accounts:       handler.NewAccountHandler(accounts),
+		Imports:        handler.NewTransactionImportHandler(importService),
 		CardArt:        handler.NewCardArtHandler(cardArtService),
 		Transactions:   handler.NewTransactionHandler(transactions, transactionService, subscriptionService),
 		Subscriptions:  handler.NewSubscriptionHandler(recurringStreams, subscriptionService),

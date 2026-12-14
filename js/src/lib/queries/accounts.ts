@@ -56,3 +56,25 @@ export function useSetAccountNickname() {
     onSuccess: () => invalidateFinanceData(queryClient),
   });
 }
+
+export function useAccountImport(accountId: string) {
+  return $api.useQuery("get", "/api/accounts/{accountId}/import", {
+    params: { path: { accountId } },
+  });
+}
+
+export function useImportAccountTransactions() {
+  const queryClient = useQueryClient();
+
+  return $api.useMutation("post", "/api/accounts/{accountId}/import", {
+    onSuccess: () => invalidateFinanceData(queryClient),
+  });
+}
+
+export function useClearAccountImport() {
+  const queryClient = useQueryClient();
+
+  return $api.useMutation("delete", "/api/accounts/{accountId}/import", {
+    onSuccess: () => invalidateFinanceData(queryClient),
+  });
+}

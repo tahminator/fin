@@ -27,6 +27,7 @@ fin is a personal finance tracker: a Go backend (`./`), a Vite + React PWA (`./j
   - [transaction-search.md](agents/plan/transaction-search.md): searching transactions by text, amount and date, and collapsing a day of transactions.
   - [mcp-write.md](agents/plan/mcp-write.md): MCP write tools behind the `fin:write` scope: set a transaction's category, create and edit budgets, mark subscriptions.
   - [net-worth-history.md](agents/plan/net-worth-history.md): daily account balance snapshots and the net worth chart on Home.
+  - [transaction-import.md](agents/plan/transaction-import.md): importing older transactions from a bank's CSV export (TD Bank first), never replacing synced data.
 
 ## Working with the plans
 

@@ -28,6 +28,10 @@ func problem(ctx context.Context, err error) error {
 		return huma.Error422UnprocessableEntity(detailOf(err, domain.ErrInvalidKeys))
 	case errors.Is(err, domain.ErrInvalidBudget):
 		return huma.Error422UnprocessableEntity(detailOf(err, domain.ErrInvalidBudget))
+	case errors.Is(err, domain.ErrInvalidImport):
+		return huma.Error422UnprocessableEntity(detailOf(err, domain.ErrInvalidImport))
+	case errors.Is(err, domain.ErrUnsupported):
+		return huma.Error422UnprocessableEntity(detailOf(err, domain.ErrUnsupported))
 	case errors.Is(err, domain.ErrNotConfirmed):
 		return huma.Error422UnprocessableEntity(detailOf(err, domain.ErrNotConfirmed))
 	case errors.Is(err, domain.ErrThrottled):

@@ -20,13 +20,17 @@ type fakeBudgets struct {
 	repository.BudgetRepository
 	statuses     []domain.BudgetStatus
 	transactions map[uuid.UUID][]domain.Transaction
+	history      []domain.BudgetPeriodSpending
+	listedDay    *time.Time
+	periods      int
 }
 
-func (f *fakeBudgets) ListTransactions(_ context.Context, userID, id uuid.UUID, limit, offset int) ([]domain.Transaction, int, error) {
+func (f *fakeBudgets) ListTransactions(_ context.Context, userID, id uuid.UUID, day *time.Time, limit, offset int) ([]domain.Transaction, int, error) {
 	if f.find(userID, id) < 0 {
 		return nil, 0, nil
 	}
 
+	f.listedDay = day
 	all := f.transactions[id]
 	start := min(offset, len(all))
 	end := min(start+limit, len(all))
@@ -44,6 +48,16 @@ func (f *fakeBudgets) ListWithSpending(_ context.Context, userID uuid.UUID) ([]d
 	}
 
 	return owned, nil
+}
+
+func (f *fakeBudgets) History(_ context.Context, userID, id uuid.UUID, periods int) ([]domain.BudgetPeriodSpending, error) {
+	if f.find(userID, id) < 0 {
+		return nil, nil
+	}
+
+	f.periods = periods
+
+	return f.history, nil
 }
 
 func (f *fakeBudgets) Get(_ context.Context, userID, id uuid.UUID) (domain.Budget, error) {

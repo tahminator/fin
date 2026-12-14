@@ -3,6 +3,8 @@ package postgres
 import (
 	"context"
 	"fmt"
+	"strings"
+	"time"
 	"uuid"
 
 	"github.com/jackc/pgx/v5"
@@ -21,18 +23,20 @@ func NewBudgetRepository(pool *pgxpool.Pool) *BudgetRepository {
 	return &BudgetRepository{pool: pool}
 }
 
-const budgetPeriodWindow = `
+func budgetPeriodWindow(day string) string {
+	return strings.NewReplacer("{day}", day).Replace(`
     CROSS JOIN LATERAL (
         SELECT
             CASE b.period
-                WHEN 'weekly' THEN date_trunc('week', current_date)::date
-                ELSE date_trunc('month', current_date)::date
+                WHEN 'weekly' THEN date_trunc('week', {day})::date
+                ELSE date_trunc('month', {day})::date
             END AS period_start,
             CASE b.period
-                WHEN 'weekly' THEN (date_trunc('week', current_date) + interval '7 days')::date
-                ELSE (date_trunc('month', current_date) + interval '1 month')::date
+                WHEN 'weekly' THEN (date_trunc('week', {day}) + interval '7 days')::date
+                ELSE (date_trunc('month', {day}) + interval '1 month')::date
             END AS period_end
-    ) AS w`
+    ) AS w`)
+}
 
 const budgetCountsTransaction = `
         ON t.user_id = b.user_id
@@ -42,7 +46,7 @@ const budgetCountsTransaction = `
        AND (b.category IS NULL OR t.category = b.category)
        AND (t.category IS NULL OR t.category NOT IN ('INCOME', 'TRANSFER_IN', 'TRANSFER_OUT', 'LOAN_PAYMENTS', 'LOAN_DISBURSEMENTS'))`
 
-const listBudgetsWithSpending = `
+var listBudgetsWithSpending = `
 WITH spending AS (
     SELECT
         b.id,
@@ -56,7 +60,7 @@ WITH spending AS (
         w.period_start,
         w.period_end,
         GREATEST(-SUM(t.amount), 0::numeric(19, 4)) AS spent
-    FROM budgets AS b` + budgetPeriodWindow + `
+    FROM budgets AS b` + budgetPeriodWindow("current_date") + `
     LEFT JOIN transactions AS t` + budgetCountsTransaction + `
     WHERE b.user_id = $1
     GROUP BY b.id, w.period_start, w.period_end
@@ -93,7 +97,7 @@ func (r *BudgetRepository) ListWithSpending(ctx context.Context, userID uuid.UUI
 	return statuses, nil
 }
 
-const listBudgetTransactions = `
+var listBudgetTransactions = `
 SELECT
     t.id,
     t.account_id,
@@ -108,7 +112,7 @@ SELECT
     t.category,
     t.pending,
     t.category_override IS NOT NULL AS category_edited
-FROM budgets AS b` + budgetPeriodWindow + `
+FROM budgets AS b` + budgetPeriodWindow("COALESCE($5::date, current_date)") + `
 JOIN transactions AS t` + budgetCountsTransaction + `
 JOIN accounts AS a ON a.id = t.account_id
 WHERE b.user_id = $1
@@ -118,16 +122,16 @@ LIMIT $3
 OFFSET $4;
 `
 
-const countBudgetTransactions = `
+var countBudgetTransactions = `
 SELECT COUNT(*) AS count
-FROM budgets AS b` + budgetPeriodWindow + `
+FROM budgets AS b` + budgetPeriodWindow("COALESCE($3::date, current_date)") + `
 JOIN transactions AS t` + budgetCountsTransaction + `
 WHERE b.user_id = $1
   AND b.id = $2;
 `
 
-func (r *BudgetRepository) ListTransactions(ctx context.Context, userID, id uuid.UUID, limit, offset int) ([]domain.Transaction, int, error) {
-	rows, err := r.pool.Query(ctx, listBudgetTransactions, userID, id, limit, offset)
+func (r *BudgetRepository) ListTransactions(ctx context.Context, userID, id uuid.UUID, day *time.Time, limit, offset int) ([]domain.Transaction, int, error) {
+	rows, err := r.pool.Query(ctx, listBudgetTransactions, userID, id, limit, offset, day)
 	if err != nil {
 		return nil, 0, fmt.Errorf("query budget transactions: %w", err)
 	}
@@ -137,12 +141,63 @@ func (r *BudgetRepository) ListTransactions(ctx context.Context, userID, id uuid
 		return nil, 0, fmt.Errorf("collect budget transactions: %w", err)
 	}
 
-	total, err := count(ctx, r.pool, countBudgetTransactions, userID, id)
+	total, err := count(ctx, r.pool, countBudgetTransactions, userID, id, day)
 	if err != nil {
 		return nil, 0, err
 	}
 
 	return transactions, total, nil
+}
+
+const budgetHistory = `
+SELECT
+    w.period_start,
+    w.period_end,
+    GREATEST(-COALESCE(SUM(t.amount), 0), 0)::numeric(19, 4)::text             AS spent,
+    (b.amount - GREATEST(-COALESCE(SUM(t.amount), 0), 0))::numeric(19, 4)::text AS remaining,
+    GREATEST(-COALESCE(SUM(t.amount), 0), 0) > b.amount                         AS over_budget
+FROM budgets AS b
+CROSS JOIN LATERAL (
+    SELECT
+        CASE b.period WHEN 'weekly' THEN 'week' ELSE 'month' END                         AS unit,
+        CASE b.period WHEN 'weekly' THEN interval '7 days' ELSE interval '1 month' END AS step
+) AS s
+CROSS JOIN LATERAL (
+    SELECT
+        GREATEST(
+            date_trunc(s.unit, current_date) - s.step * ($3 - 1),
+            date_trunc(s.unit, COALESCE((
+                SELECT MIN(f.posted_on)
+                FROM transactions AS f
+                WHERE f.user_id = b.user_id
+            ), current_date))
+        ) AS first_start
+) AS f
+CROSS JOIN LATERAL (
+    SELECT
+        g::date            AS period_start,
+        (g + s.step)::date AS period_end
+    FROM generate_series(f.first_start, date_trunc(s.unit, current_date), s.step) AS g
+) AS w
+LEFT JOIN transactions AS t` + budgetCountsTransaction + `
+WHERE b.user_id = $1
+  AND b.id = $2
+GROUP BY w.period_start, w.period_end, b.amount
+ORDER BY w.period_start;
+`
+
+func (r *BudgetRepository) History(ctx context.Context, userID, id uuid.UUID, periods int) ([]domain.BudgetPeriodSpending, error) {
+	rows, err := r.pool.Query(ctx, budgetHistory, userID, id, periods)
+	if err != nil {
+		return nil, fmt.Errorf("query budget history: %w", err)
+	}
+
+	history, err := pgx.CollectRows(rows, pgx.RowToStructByName[domain.BudgetPeriodSpending])
+	if err != nil {
+		return nil, fmt.Errorf("collect budget history: %w", err)
+	}
+
+	return history, nil
 }
 
 const getBudget = `

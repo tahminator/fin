@@ -145,6 +145,26 @@ func TestBudgetTransactions(t *testing.T) {
 		}
 	})
 
+	t.Run("period", func(t *testing.T) {
+		rec := newAPI(t, owner, newBudgetHandler(budgets)).Get(path + "?period=2026-02-10")
+		if rec.Code != http.StatusOK {
+			t.Fatalf("status = %d; body %s", rec.Code, rec.Body.String())
+		}
+
+		if want := time.Date(2026, time.February, 10, 0, 0, 0, 0, time.UTC); budgets.listedDay == nil || !budgets.listedDay.Equal(want) {
+			t.Errorf("listed day = %v, want %v", budgets.listedDay, want)
+		}
+
+		rec = newAPI(t, owner, newBudgetHandler(budgets)).Get(path)
+		if rec.Code != http.StatusOK || budgets.listedDay != nil {
+			t.Errorf("without period: status %d, day %v; want the current period", rec.Code, budgets.listedDay)
+		}
+
+		if rec := newAPI(t, owner, newBudgetHandler(budgets)).Get(path + "?period=last-week"); rec.Code != http.StatusUnprocessableEntity {
+			t.Errorf("bad period status = %d, want 422", rec.Code)
+		}
+	})
+
 	t.Run("another user", func(t *testing.T) {
 		rec := newAPI(t, newUser(), newBudgetHandler(budgets)).Get(path)
 		if rec.Code != http.StatusNotFound {
@@ -287,4 +307,56 @@ func TestBudgetWrites(t *testing.T) {
 			}
 		})
 	}
+}
+
+func TestBudgetHistory(t *testing.T) {
+	owner := newUser()
+	monthly := foodBudget(owner)
+	weekly := spendingStatus(owner.ID, domain.BudgetInput{Period: domain.BudgetPeriodWeekly, Amount: "100.0000", Currency: "USD"}, "0")
+	january := domain.BudgetPeriodSpending{
+		PeriodStart: time.Date(2026, time.January, 1, 0, 0, 0, 0, time.UTC),
+		PeriodEnd:   time.Date(2026, time.February, 1, 0, 0, 0, 0, time.UTC),
+		Spent:       "520.0000",
+		Remaining:   "-20.0000",
+		Over:        true,
+	}
+
+	tests := []struct {
+		name    string
+		budget  domain.BudgetStatus
+		periods int
+	}{
+		{name: "monthly goes back 36 months", budget: monthly, periods: 36},
+		{name: "weekly goes back 52 weeks", budget: weekly, periods: 52},
+	}
+
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			budgets := &fakeBudgets{statuses: []domain.BudgetStatus{monthly, weekly}, history: []domain.BudgetPeriodSpending{january}}
+
+			rec := newAPI(t, owner, newBudgetHandler(budgets)).Get("/api/budgets/" + tt.budget.ID.String() + "/history")
+			if rec.Code != http.StatusOK {
+				t.Fatalf("status = %d; body %s", rec.Code, rec.Body.String())
+			}
+
+			got := decode[handler.BudgetHistory](t, rec)
+			want := []handler.BudgetPeriodSpending{{PeriodStart: "2026-01-01", PeriodEnd: "2026-02-01", Spent: "520.0000", Remaining: "-20.0000", Over: true}}
+
+			if !reflect.DeepEqual(got.Periods, want) {
+				t.Errorf("periods = %+v, want %+v", got.Periods, want)
+			}
+
+			if budgets.periods != tt.periods {
+				t.Errorf("periods asked = %d, want %d", budgets.periods, tt.periods)
+			}
+		})
+	}
+
+	t.Run("another user", func(t *testing.T) {
+		budgets := &fakeBudgets{statuses: []domain.BudgetStatus{monthly}}
+
+		if rec := newAPI(t, newUser(), newBudgetHandler(budgets)).Get("/api/budgets/" + monthly.ID.String() + "/history"); rec.Code != http.StatusNotFound {
+			t.Errorf("status = %d, want 404", rec.Code)
+		}
+	})
 }

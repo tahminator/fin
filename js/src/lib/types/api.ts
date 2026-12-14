@@ -70,6 +70,8 @@ export type Budget = Schemas["Budget"];
 
 export type BudgetBody = Schemas["BudgetBody"];
 
+export type BudgetPeriodSpending = Schemas["BudgetPeriodSpending"];
+
 export type BudgetCategory = NonNullable<Budget["category"]>;
 
 export type BudgetPeriod = Budget["period"];

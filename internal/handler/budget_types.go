@@ -61,6 +61,33 @@ type BudgetPathInput struct {
 type ListBudgetTransactionsInput struct {
 	BudgetPathInput
 	PageParams
+	Period string `query:"period" format:"date" doc:"Any day of the period to list; defaults to the current period"`
+}
+
+type BudgetPeriodSpending struct {
+	PeriodStart string `json:"periodStart" format:"date"`
+	PeriodEnd   string `json:"periodEnd" format:"date" doc:"First day after the period"`
+	Spent       string `json:"spent" doc:"Net spending in the period, never negative"`
+	Remaining   string `json:"remaining" doc:"The budget's current amount minus spent; negative when over"`
+	Over        bool   `json:"over"`
+}
+
+func newBudgetPeriodSpending(period domain.BudgetPeriodSpending) BudgetPeriodSpending {
+	return BudgetPeriodSpending{
+		PeriodStart: period.PeriodStart.Format(dateLayout),
+		PeriodEnd:   period.PeriodEnd.Format(dateLayout),
+		Spent:       period.Spent,
+		Remaining:   period.Remaining,
+		Over:        period.Over,
+	}
+}
+
+type BudgetHistory struct {
+	Periods []BudgetPeriodSpending `json:"periods" doc:"Oldest first, ending with the current period; starts no earlier than the user's first transaction"`
+}
+
+type BudgetHistoryOutput struct {
+	Body BudgetHistory
 }
 
 type CreateBudgetInput struct {

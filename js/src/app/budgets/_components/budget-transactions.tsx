@@ -6,8 +6,14 @@ import { useAllCashAccounts } from "@/lib/queries/accounts";
 import { useBudgetTransactions } from "@/lib/queries/budgets";
 import type { Budget } from "@/lib/types/api";
 
-export function BudgetTransactions({ budget }: { budget: Budget }) {
-  const transactions = useBudgetTransactions(budget.id);
+function emptyTitle(budget: Budget, periodsAgo: number): string {
+  const unit = budget.period === "weekly" ? "week" : "month";
+
+  return periodsAgo === 0 ? `Nothing spent this ${unit}` : `Nothing spent that ${unit}`;
+}
+
+export function BudgetTransactions({ budget, periodsAgo }: { budget: Budget; periodsAgo: number }) {
+  const transactions = useBudgetTransactions(budget.id, budget.periodStart);
   const accounts = useAllCashAccounts();
   const accountsById = new Map(accounts.data?.map((account) => [account.id, account] as const));
 
@@ -22,7 +28,7 @@ export function BudgetTransactions({ budget }: { budget: Budget }) {
   if (transactions.data.length === 0) {
     return (
       <EmptyState
-        title={budget.period === "weekly" ? "Nothing spent this week" : "Nothing spent this month"}
+        title={emptyTitle(budget, periodsAgo)}
         description="Purchases that count toward this budget will show up here."
       />
     );

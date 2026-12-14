@@ -11,6 +11,7 @@ const financeQueryPaths = [
   "/api/transactions/{transactionId}",
   "/api/budgets",
   "/api/budgets/{budgetId}/transactions",
+  "/api/budgets/{budgetId}/history",
   "/api/subscriptions",
   "/api/subscriptions/{subscriptionId}",
   "/api/notifications",

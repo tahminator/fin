@@ -51,7 +51,7 @@ function DialogContent({
       <DialogPrimitive.Content
         data-slot="dialog-content"
         className={cn(
-          "fixed top-[calc(env(safe-area-inset-top)+3.5rem)] left-1/2 z-50 grid max-h-[calc(100dvh-env(safe-area-inset-top)-5rem)] w-full max-w-[calc(100%-2rem)] -translate-x-1/2 gap-4 overflow-y-auto rounded-[34px] bg-popover p-5 type-subheadline text-popover-foreground shadow-[0_8px_48px_rgba(0,0,0,0.25)] duration-150 outline-none sm:top-1/2 sm:max-w-sm sm:-translate-y-1/2 data-open:animate-in data-open:fade-in-0 data-open:zoom-in-95 data-closed:animate-out data-closed:fade-out-0 data-closed:zoom-out-95",
+          "fixed top-1/2 left-1/2 z-50 grid max-h-[calc(100dvh-env(safe-area-inset-top)-env(safe-area-inset-bottom)-2rem)] w-full max-w-[calc(100%-2rem)] -translate-x-1/2 -translate-y-1/2 gap-4 overflow-y-auto rounded-[34px] bg-popover p-5 type-subheadline text-popover-foreground shadow-[0_8px_48px_rgba(0,0,0,0.25)] duration-150 outline-none sm:max-w-sm data-open:animate-in data-open:fade-in-0 data-open:zoom-in-95 data-closed:animate-out data-closed:fade-out-0 data-closed:zoom-out-95",
           className,
         )}
         {...props}

@@ -11,8 +11,9 @@
 <!--
 Required for agent-authored PRs that add or change UI. Show every new or changed
 screen, dialog, and state at a 390x844 viewport, in light and dark mode.
-Drag images into this description, or see "Pull requests" in AGENTS.md
-for uploading them from a script. Never commit PR screenshots to the repo.
+Drag images into this description, or push them to tahminator/temp-screenshots
+and embed blob links ending in ?raw=true (see "Pull requests" in AGENTS.md).
+Never commit PR screenshots to this repo.
 Write "No UI changes" if the PR changes nothing visible.
 -->
 

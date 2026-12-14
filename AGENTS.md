@@ -41,13 +41,10 @@ fin is a personal finance tracker: a Go backend (`./`), a Vite + React PWA (`./j
 - Fill in [.github/pull_request_template.md](.github/pull_request_template.md): summary, testing, and mobile screenshots.
 - A PR that adds or changes UI must embed mobile screenshots of every new or changed screen, dialog, and state (loading, empty, and error included when they changed). A PR without them is not ready for review. Write "No UI changes" when nothing visible changed.
 - Capture them in a real browser (such as Playwright) at a 390x844 viewport with `deviceScaleFactor: 2`, once with `colorScheme: "light"` and once with `colorScheme: "dark"`. Mock the API when there is no backend with data.
-- Never commit PR screenshots, not even temporarily: they stay in git history. The only committed screenshots are the README's, in `screenshots/`, taken with demo data. Upload each PNG the way the web editor does and embed the returned `https://github.com/user-attachments/assets/...` URL:
+- Never commit PR screenshots to this repo, not even temporarily: they stay in git history. The only committed screenshots are the README's, in `screenshots/`, taken with demo data. Push PR screenshots to the separate [tahminator/temp-screenshots](https://github.com/tahminator/temp-screenshots) repo instead, under `fin/pr-<number>/` (use the branch name before the PR exists), and embed them with blob links ending in `?raw=true`:
 
-  ```sh
-  curl -sS -X POST \
-    "https://uploads.github.com/user-attachments/assets?name=home-light.png&content_type=image/png&repository_id=$(gh api repos/tahminator/fin --jq .id)" \
-    -H "Authorization: Bearer $(gh auth token)" -H "Accept: application/json" \
-    --data-binary @home-light.png
+  ```md
+  | Home | ![](https://github.com/tahminator/temp-screenshots/blob/main/fin/pr-96/home-light.png?raw=true) | ![](https://github.com/tahminator/temp-screenshots/blob/main/fin/pr-96/home-dark.png?raw=true) |
   ```
 
-  The endpoint is undocumented and may change. If it fails, or your environment can't reach it, share the screenshots where the requester can see them, such as the chat or thread that asked for the PR, and say in the PR's Mobile screenshots section where they are.
+  Commit straight to its `main`; it has no review or CI. If you can't push there, share the screenshots where the requester can see them, such as the chat or thread that asked for the PR, and say in the PR's Mobile screenshots section where they are.

@@ -1,9 +1,9 @@
 import { ChevronLeftIcon, ChevronRightIcon } from "lucide-react";
+import type { ReactNode } from "react";
 
 import {
   overIndicator,
   percentSpent,
-  periodLabel,
   remainingLabel,
 } from "@/app/budgets/_components/budget-progress";
 import { ListSkeleton, LoadingRegion, SummaryCardSkeleton } from "@/components/skeletons";
@@ -16,16 +16,16 @@ import { cn } from "@/lib/utils";
 
 interface BudgetSummaryProps {
   budget: Budget;
-  periodsAgo: number;
+  picker: ReactNode;
   onPrevious: (() => void) | undefined;
   onNext: (() => void) | undefined;
 }
 
-export function BudgetSummary({ budget, periodsAgo, onPrevious, onNext }: BudgetSummaryProps) {
+export function BudgetSummary({ budget, picker, onPrevious, onNext }: BudgetSummaryProps) {
   const unit = budget.period === "weekly" ? "week" : "month";
 
   return (
-    <Card>
+    <Card className="animate-in duration-200 fade-in motion-reduce:animate-none">
       <CardContent className="flex flex-col gap-3">
         <div className="flex items-center gap-1">
           <Button
@@ -38,9 +38,7 @@ export function BudgetSummary({ budget, periodsAgo, onPrevious, onNext }: Budget
           >
             <ChevronLeftIcon />
           </Button>
-          <p className="min-w-0 flex-1 truncate text-center type-subheadline text-muted-foreground">
-            {periodLabel(budget, periodsAgo)}
-          </p>
+          <div className="flex min-w-0 flex-1 justify-center">{picker}</div>
           <Button
             variant="ghost"
             size="icon-sm"

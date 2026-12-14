@@ -54,7 +54,12 @@ export function periodLabel(budget: Budget, periodsAgo = 0): string {
 }
 
 export function shortPeriodLabel(budget: Budget, period: BudgetPeriodSpending): string {
-  return budget.period === "weekly"
-    ? `Week of ${formatShortDate(period.periodStart)}`
-    : monthName(period.periodStart);
+  if (budget.period === "monthly") {
+    return monthName(period.periodStart);
+  }
+
+  const year = period.periodStart.slice(0, 4);
+  const week = `Week of ${formatShortDate(period.periodStart)}`;
+
+  return year === String(new Date().getFullYear()) ? week : `${week}, ${year}`;
 }

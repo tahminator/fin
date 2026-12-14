@@ -3,6 +3,8 @@ package handler
 import (
 	"context"
 	"net/http"
+	"regexp"
+	"strings"
 	"time"
 	"uuid"
 
@@ -85,6 +87,61 @@ type ListTransactionsInput struct {
 	ExcludeAccountType []domain.AccountType `query:"excludeAccountType,explode" enum:"depository,credit,loan,investment,other" doc:"Exclude transactions of accounts of these types"`
 	Category           string               `query:"category" pattern:"^[A-Z_]+$" doc:"Only transactions with this Plaid primary category; UNCATEGORIZED for those without one"`
 	SubscriptionID     string               `query:"subscriptionId" format:"uuid" doc:"Only the charges of this subscription"`
+	Search             string               `query:"search" maxLength:"100" doc:"Only transactions whose name or merchant contains this text, or whose amount equals it when it is a number such as 64 or $12.50"`
+	From               string               `query:"from" format:"date" doc:"Only transactions posted on or after this day"`
+	To                 string               `query:"to" format:"date" doc:"Only transactions posted on or before this day"`
+	MinAmount          string               `query:"minAmount" pattern:"^[0-9]+(\\.[0-9]{1,2})?$" doc:"Only transactions of at least this much, in or out"`
+	MaxAmount          string               `query:"maxAmount" pattern:"^[0-9]+(\\.[0-9]{1,2})?$" doc:"Only transactions of at most this much, in or out"`
+}
+
+var searchAmountPattern = regexp.MustCompile(`^[0-9]+(\.[0-9]{1,2})?$`)
+
+func optionalString(value string) *string {
+	if value == "" {
+		return nil
+	}
+
+	return &value
+}
+
+func optionalDate(value, name string) (*time.Time, error) {
+	if value == "" {
+		return nil, nil
+	}
+
+	day, err := time.Parse(dateLayout, value)
+	if err != nil {
+		return nil, huma.Error422UnprocessableEntity(name + " must be a date")
+	}
+
+	return &day, nil
+}
+
+func applySearch(filter *repository.TransactionFilter, input *ListTransactionsInput) error {
+	search := strings.TrimSpace(input.Search)
+	filter.Search = optionalString(search)
+
+	amount := strings.NewReplacer("$", "", ",", "").Replace(search)
+	if searchAmountPattern.MatchString(amount) {
+		filter.SearchAmount = &amount
+	}
+
+	from, err := optionalDate(input.From, "from")
+	if err != nil {
+		return err
+	}
+
+	to, err := optionalDate(input.To, "to")
+	if err != nil {
+		return err
+	}
+
+	filter.From = from
+	filter.To = to
+	filter.MinAmount = optionalString(input.MinAmount)
+	filter.MaxAmount = optionalString(input.MaxAmount)
+
+	return nil
 }
 
 type TransactionHandler struct {
@@ -209,6 +266,10 @@ func (h *TransactionHandler) setSubscription(ctx context.Context, input *SetTran
 
 func (h *TransactionHandler) list(ctx context.Context, input *ListTransactionsInput) (*PageOutput[Transaction], error) {
 	filter := repository.TransactionFilter{ExcludeAccountTypes: input.ExcludeAccountType}
+
+	if err := applySearch(&filter, input); err != nil {
+		return nil, err
+	}
 
 	switch input.Category {
 	case "":

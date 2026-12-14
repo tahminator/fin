@@ -5,13 +5,18 @@ import { invalidateFinanceData } from "@/lib/queries/invalidate";
 import { flattenPages, nextPage, pageSize } from "@/lib/queries/pagination";
 import { summaryWindow } from "@/lib/summary-range";
 import type { SummaryRange } from "@/lib/summary-range";
+import type { TransactionSearch } from "@/lib/transaction-search";
 
-export function useTransactions(accountId: string | undefined, excludeAccountId: string[] = []) {
+export function useTransactions(
+  accountId: string | undefined,
+  excludeAccountId: string[] = [],
+  search: TransactionSearch = {},
+) {
   const excludeAccountType: "investment"[] = ["investment"];
   const query =
     accountId === undefined
-      ? { pageSize, excludeAccountId, excludeAccountType }
-      : { pageSize, accountId, excludeAccountId, excludeAccountType };
+      ? { pageSize, excludeAccountId, excludeAccountType, ...search }
+      : { pageSize, accountId, excludeAccountId, excludeAccountType, ...search };
 
   return $api.useInfiniteQuery(
     "get",

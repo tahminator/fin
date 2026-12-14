@@ -88,6 +88,14 @@ WHERE t.user_id = $1
         AND s.id = $9
         AND ` + streamCharge + `
   ))
+  AND ($10::text IS NULL
+       OR t.name ILIKE $10 ESCAPE '\'
+       OR t.merchant_name ILIKE $10 ESCAPE '\'
+       OR abs(t.amount) = $11::numeric)
+  AND ($12::date IS NULL OR t.posted_on >= $12)
+  AND ($13::date IS NULL OR t.posted_on <= $13)
+  AND ($14::numeric IS NULL OR abs(t.amount) >= $14)
+  AND ($15::numeric IS NULL OR abs(t.amount) <= $15)
 ORDER BY t.posted_on DESC, t.id DESC
 LIMIT $3
 OFFSET $4;
@@ -109,7 +117,15 @@ WHERE t.user_id = $1
       WHERE s.user_id = $1
         AND s.id = $7
         AND ` + streamCharge + `
-  ));
+  ))
+  AND ($8::text IS NULL
+       OR t.name ILIKE $8 ESCAPE '\'
+       OR t.merchant_name ILIKE $8 ESCAPE '\'
+       OR abs(t.amount) = $9::numeric)
+  AND ($10::date IS NULL OR t.posted_on >= $10)
+  AND ($11::date IS NULL OR t.posted_on <= $11)
+  AND ($12::numeric IS NULL OR abs(t.amount) >= $12)
+  AND ($13::numeric IS NULL OR abs(t.amount) <= $13);
 `
 
 func (r *TransactionRepository) ListByUser(
@@ -119,8 +135,9 @@ func (r *TransactionRepository) ListByUser(
 	limit, offset int,
 ) ([]domain.Transaction, int, error) {
 	excludeAccountTypes := accountTypeStrings(filter.ExcludeAccountTypes)
+	search := searchPattern(filter.Search)
 
-	rows, err := r.pool.Query(ctx, listTransactionsByUser, userID, filter.AccountID, limit, offset, filter.ExcludeAccountID, excludeAccountTypes, filter.Category, filter.Uncategorized, filter.SubscriptionID)
+	rows, err := r.pool.Query(ctx, listTransactionsByUser, userID, filter.AccountID, limit, offset, filter.ExcludeAccountID, excludeAccountTypes, filter.Category, filter.Uncategorized, filter.SubscriptionID, search, filter.SearchAmount, filter.From, filter.To, filter.MinAmount, filter.MaxAmount)
 	if err != nil {
 		return nil, 0, fmt.Errorf("query transactions: %w", err)
 	}
@@ -130,12 +147,22 @@ func (r *TransactionRepository) ListByUser(
 		return nil, 0, fmt.Errorf("collect transactions: %w", err)
 	}
 
-	total, err := count(ctx, r.pool, countTransactionsByUser, userID, filter.AccountID, filter.ExcludeAccountID, excludeAccountTypes, filter.Category, filter.Uncategorized, filter.SubscriptionID)
+	total, err := count(ctx, r.pool, countTransactionsByUser, userID, filter.AccountID, filter.ExcludeAccountID, excludeAccountTypes, filter.Category, filter.Uncategorized, filter.SubscriptionID, search, filter.SearchAmount, filter.From, filter.To, filter.MinAmount, filter.MaxAmount)
 	if err != nil {
 		return nil, 0, err
 	}
 
 	return transactions, total, nil
+}
+
+func searchPattern(search *string) *string {
+	if search == nil {
+		return nil
+	}
+
+	pattern := "%" + escapeLike(*search) + "%"
+
+	return &pattern
 }
 
 const listLocatedTransactionsByUser = `

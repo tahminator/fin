@@ -1,31 +1,74 @@
-import { allSpending, categories, periods } from "@/app/budgets/_components/budget-fields";
-import { SelectField } from "@/components/select-field";
-import { SelectItem, SelectSeparator } from "@/components/ui/select";
-import { formatCategory, formatPeriod } from "@/lib/format";
-import type { BudgetCategory, BudgetPeriod } from "@/lib/types/api";
+import { PlusIcon } from "lucide-react";
+import { useId, useState } from "react";
 
-export function CategoryField({ defaultValue }: { defaultValue: BudgetCategory | null }) {
-  return (
-    <SelectField label="Category" name="category" defaultValue={defaultValue ?? allSpending}>
-      <SelectItem value={allSpending}>{formatCategory(null)}</SelectItem>
-      <SelectSeparator />
-      {categories.map((category) => (
-        <SelectItem key={category} value={category}>
-          {formatCategory(category)}
-        </SelectItem>
-      ))}
-    </SelectField>
-  );
-}
+import { allSpending, categories, customPrefix } from "@/app/budgets/_components/budget-fields";
+import { NewCustomCategoryDialog } from "@/app/budgets/_components/new-custom-category-dialog";
+import { Button } from "@/components/ui/button";
+import { Label } from "@/components/ui/label";
+import {
+  Select,
+  SelectContent,
+  SelectGroup,
+  SelectItem,
+  SelectLabel,
+  SelectSeparator,
+  SelectTrigger,
+  SelectValue,
+} from "@/components/ui/select";
+import { formatCategory } from "@/lib/format";
+import { useCustomCategories } from "@/lib/queries/custom-categories";
 
-export function PeriodField({ defaultValue }: { defaultValue: BudgetPeriod }) {
+export function CategoryField({ defaultValue }: { defaultValue: string }) {
+  const id = useId();
+  const [value, setValue] = useState(defaultValue);
+  const custom = useCustomCategories();
+  const customCategories = custom.data ?? [];
+
   return (
-    <SelectField label="Period" name="period" defaultValue={defaultValue}>
-      {periods.map((period) => (
-        <SelectItem key={period} value={period}>
-          {formatPeriod(period)}
-        </SelectItem>
-      ))}
-    </SelectField>
+    <div className="flex flex-col gap-2">
+      <div className="flex items-center justify-between gap-2">
+        <Label htmlFor={id}>Category</Label>
+        <NewCustomCategoryDialog
+          onCreated={(category) => {
+            setValue(`${customPrefix}${category.id}`);
+          }}
+        >
+          <Button type="button" variant="link" size="xs" className="h-auto px-0">
+            <PlusIcon />
+            New category
+          </Button>
+        </NewCustomCategoryDialog>
+      </div>
+      <Select name="category" value={value} onValueChange={setValue}>
+        <SelectTrigger id={id}>
+          <SelectValue />
+        </SelectTrigger>
+        <SelectContent>
+          <SelectItem value={allSpending}>{formatCategory(null)}</SelectItem>
+          {customCategories.length === 0 ? null : (
+            <>
+              <SelectSeparator />
+              <SelectGroup>
+                <SelectLabel>Your categories</SelectLabel>
+                {customCategories.map((category) => (
+                  <SelectItem key={category.id} value={`${customPrefix}${category.id}`}>
+                    {category.name}
+                  </SelectItem>
+                ))}
+              </SelectGroup>
+            </>
+          )}
+          <SelectSeparator />
+          <SelectGroup>
+            <SelectLabel>Bank categories</SelectLabel>
+            {categories.map((category) => (
+              <SelectItem key={category} value={category}>
+                {formatCategory(category)}
+              </SelectItem>
+            ))}
+          </SelectGroup>
+        </SelectContent>
+      </Select>
+    </div>
   );
 }

@@ -78,6 +78,10 @@ export type Budget = Schemas["Budget"];
 
 export type BudgetBody = Schemas["BudgetBody"];
 
+export type CustomCategory = Schemas["CustomCategory"];
+
+export type CustomCategoryBody = Schemas["CustomCategoryBody"];
+
 export type BudgetPeriodSpending = Schemas["BudgetPeriodSpending"];
 
 export type BudgetCategory = NonNullable<Budget["category"]>;

@@ -23,12 +23,14 @@ type budgetFixture struct {
 	count    int
 	alerted  map[uuid.UUID]string
 	calls    []string
+	created  domain.BudgetInput
 
-	budgets  *fakeBudgets
-	alerts   *fakeBudgetAlerts
-	pusher   *fakeBudgetPusher
-	recorder *budgetAlertRecorder
-	service  *BudgetService
+	budgets    *fakeBudgets
+	alerts     *fakeBudgetAlerts
+	categories fakeCustomCategories
+	pusher     *fakeBudgetPusher
+	recorder   *budgetAlertRecorder
+	service    *BudgetService
 }
 
 func budgetStatus(category *domain.SpendingCategory, over bool) domain.BudgetStatus {
@@ -87,6 +89,7 @@ func newBudgetFixture(t *testing.T) *budgetFixture {
 		},
 		create: func(_ context.Context, userID uuid.UUID, input domain.BudgetInput) (domain.Budget, error) {
 			f.record("budgets.create")
+			f.created = input
 
 			return budgetFrom(f.current.ID, userID, input), nil
 		},
@@ -128,7 +131,7 @@ func newBudgetFixture(t *testing.T) *budgetFixture {
 		},
 	}
 
-	f.service = NewBudgetService(f.budgets, f.alerts, f.pusher, f.recorder)
+	f.service = NewBudgetService(f.budgets, f.alerts, f.categories, f.pusher, f.recorder)
 
 	return f
 }
@@ -357,6 +360,7 @@ func TestBudgetAlertMessage(t *testing.T) {
 	tests := []struct {
 		name     string
 		category *domain.SpendingCategory
+		custom   *string
 		period   domain.BudgetPeriod
 		currency string
 		amount   string
@@ -389,11 +393,22 @@ func TestBudgetAlertMessage(t *testing.T) {
 			spent:    "1000.0050",
 			wantBody: "Government and non profit: CAD 1000.01 of CAD 1000.00 this month",
 		},
+		{
+			name:     "custom category uses its own name",
+			category: new(domain.SpendingCategoryFoodAndDrink),
+			custom:   new("Coffee"),
+			period:   domain.BudgetPeriodWeekly,
+			currency: "USD",
+			amount:   "20.0000",
+			spent:    "24",
+			wantBody: "Coffee: $24.00 of $20.00 this week",
+		},
 	}
 
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
 			status := budgetStatus(tt.category, true)
+			status.CustomCategoryName = tt.custom
 			status.Period = tt.period
 			status.Currency = tt.currency
 			status.Amount = tt.amount
@@ -539,5 +554,42 @@ func TestBudgetRecordErrorFailsCheckButNotCreate(t *testing.T) {
 
 	if len(f.pusher.messages) != 0 {
 		t.Errorf("pushed %d messages without a recorded alert", len(f.pusher.messages))
+	}
+}
+
+type fakeCustomCategories map[uuid.UUID]domain.CustomCategory
+
+func (f fakeCustomCategories) Get(_ context.Context, userID, id uuid.UUID) (domain.CustomCategory, error) {
+	category, ok := f[id]
+	if !ok || category.UserID != userID {
+		return domain.CustomCategory{}, domain.ErrNotFound
+	}
+
+	return category, nil
+}
+
+func TestBudgetCreateWithCustomCategoryUsesItsParent(t *testing.T) {
+	f := newBudgetFixture(t)
+	coffee := domain.CustomCategory{ID: uuid.New(), UserID: f.userID, Name: "Coffee", Parent: domain.SpendingCategoryFoodAndDrink}
+	someoneElses := domain.CustomCategory{ID: uuid.New(), UserID: uuid.New(), Name: "Kids", Parent: domain.SpendingCategoryGeneralMerchandise}
+	f.categories = fakeCustomCategories{coffee.ID: coffee, someoneElses.ID: someoneElses}
+	f.service = NewBudgetService(f.budgets, f.alerts, f.categories, f.pusher, f.recorder)
+
+	input := domain.BudgetInput{CustomCategoryID: &coffee.ID, Period: domain.BudgetPeriodWeekly, Amount: "20", Currency: "USD"}
+
+	if _, err := f.service.Create(t.Context(), f.userID, input); err != nil {
+		t.Fatalf("Create: %v", err)
+	}
+
+	if f.created.Category == nil || *f.created.Category != domain.SpendingCategoryFoodAndDrink || *f.created.CustomCategoryID != coffee.ID {
+		t.Errorf("created = %+v, want Food and drink with the Coffee custom category", f.created)
+	}
+
+	for _, id := range []uuid.UUID{someoneElses.ID, uuid.New()} {
+		input.CustomCategoryID = &id
+
+		if _, err := f.service.Create(t.Context(), f.userID, input); !errors.Is(err, domain.ErrInvalidBudget) {
+			t.Errorf("Create with custom category %s: err = %v, want ErrInvalidBudget", id, err)
+		}
 	}
 }

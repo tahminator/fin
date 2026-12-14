@@ -34,7 +34,9 @@ SELECT
     t.merchant_name,
     t.category,
     t.pending,
-    t.category_override IS NOT NULL AS category_edited
+    t.category_override IS NOT NULL AS category_edited,
+    t.custom_category_id,
+    t.custom_category_manual
 FROM transactions AS t
 JOIN accounts AS a ON a.id = t.account_id
 WHERE t.user_id = $1
@@ -72,7 +74,9 @@ SELECT
     t.merchant_name,
     t.category,
     t.pending,
-    t.category_override IS NOT NULL AS category_edited
+    t.category_override IS NOT NULL AS category_edited,
+    t.custom_category_id,
+    t.custom_category_manual
 FROM transactions AS t
 JOIN accounts AS a ON a.id = t.account_id
 WHERE t.user_id = $1
@@ -180,6 +184,8 @@ SELECT
     t.category,
     t.pending,
     t.category_override IS NOT NULL AS category_edited,
+    t.custom_category_id,
+    t.custom_category_manual,
     COALESCE(t.latitude, g.latitude)   AS latitude,
     COALESCE(t.longitude, g.longitude) AS longitude,
     t.address,
@@ -231,7 +237,11 @@ func (r *TransactionRepository) ListLocated(
 const setTransactionCategory = `
 UPDATE transactions AS t
 SET category_override = $3,
-    category          = COALESCE($3, t.provider_category),
+    category          = COALESCE($3, (
+        SELECT c.parent
+        FROM custom_categories AS c
+        WHERE c.id = t.custom_category_id
+    ), t.provider_category),
     updated_at        = now()
 WHERE t.user_id = $1
   AND t.id = $2;
@@ -264,6 +274,8 @@ INSERT INTO transactions (
     category,
     provider_category,
     category_override,
+    custom_category_id,
+    custom_category_manual,
     pending,
     latitude,
     longitude,
@@ -283,9 +295,11 @@ SELECT
     input.authorized_on,
     input.name,
     input.merchant_name,
-    COALESCE(p.category_override, input.category),
+    COALESCE(p.category_override, pc.parent, input.category),
     input.category,
     p.category_override,
+    p.custom_category_id,
+    COALESCE(p.custom_category_manual, false),
     input.pending,
     input.latitude,
     input.longitude,
@@ -337,6 +351,7 @@ JOIN accounts AS a ON a.id = input.account_id
 LEFT JOIN transactions AS p
     ON p.account_id = a.id
    AND p.external_id = input.pending_external_id
+LEFT JOIN custom_categories AS pc ON pc.id = p.custom_category_id
 WHERE a.user_id = $1
 ON CONFLICT (account_id, external_id) DO UPDATE
 SET amount            = EXCLUDED.amount,
@@ -345,7 +360,11 @@ SET amount            = EXCLUDED.amount,
     authorized_on     = EXCLUDED.authorized_on,
     name              = EXCLUDED.name,
     merchant_name     = EXCLUDED.merchant_name,
-    category          = COALESCE(transactions.category_override, EXCLUDED.provider_category),
+    category          = COALESCE(transactions.category_override, (
+        SELECT c.parent
+        FROM custom_categories AS c
+        WHERE c.id = transactions.custom_category_id
+    ), EXCLUDED.provider_category),
     provider_category = EXCLUDED.provider_category,
     pending           = EXCLUDED.pending,
     latitude          = EXCLUDED.latitude,
@@ -392,7 +411,7 @@ func (r *TransactionRepository) Upsert(ctx context.Context, userID uuid.UUID, tr
 		return fmt.Errorf("upsert transactions: %w", err)
 	}
 
-	return nil
+	return applyCustomCategoryRules(ctx, r.pool, userID)
 }
 
 const deleteTransactionsByExternalIDs = `

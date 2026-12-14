@@ -19,9 +19,11 @@ type Transaction struct {
 	Category     *string    `db:"category"`
 	Pending      bool       `db:"pending"`
 
-	CategoryEdited    bool                 `db:"category_edited"`
-	PendingExternalID *string              `db:"-"`
-	Location          *TransactionLocation `db:"-"`
+	CategoryEdited       bool                 `db:"category_edited"`
+	CustomCategoryID     *uuid.UUID           `db:"custom_category_id"`
+	CustomCategoryManual bool                 `db:"custom_category_manual"`
+	PendingExternalID    *string              `db:"-"`
+	Location             *TransactionLocation `db:"-"`
 }
 
 type TransactionLocation struct {

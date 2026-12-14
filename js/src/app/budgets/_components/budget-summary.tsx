@@ -10,7 +10,7 @@ import { ListSkeleton, LoadingRegion, SummaryCardSkeleton } from "@/components/s
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
 import { Progress } from "@/components/ui/progress";
-import { formatCategory, formatMoney } from "@/lib/format";
+import { formatBudgetName, formatMoney } from "@/lib/format";
 import type { Budget } from "@/lib/types/api";
 import { cn } from "@/lib/utils";
 
@@ -62,7 +62,7 @@ export function BudgetSummary({ budget, picker, onPrevious, onNext }: BudgetSumm
         </div>
         <Progress
           value={percentSpent(budget)}
-          aria-label={`${formatCategory(budget.category)} spending`}
+          aria-label={`${formatBudgetName(budget)} spending`}
           className={budget.over ? overIndicator : undefined}
         />
         <p

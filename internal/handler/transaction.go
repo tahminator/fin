@@ -30,7 +30,9 @@ type Transaction struct {
 	Category     *string   `json:"category"`
 	Pending      bool      `json:"pending"`
 
-	CategoryEdited bool `json:"categoryEdited" doc:"True when the category was changed in fin instead of coming from the bank"`
+	CategoryEdited       bool       `json:"categoryEdited" doc:"True when the category was changed in fin instead of coming from the bank"`
+	CustomCategoryID     *uuid.UUID `json:"customCategoryId" doc:"Your custom category for this transaction, or null"`
+	CustomCategoryManual bool       `json:"customCategoryManual" doc:"True when the custom category was chosen by hand rather than by a keyword rule"`
 }
 
 func newTransaction(transaction domain.Transaction) Transaction {
@@ -46,7 +48,9 @@ func newTransaction(transaction domain.Transaction) Transaction {
 		Category:     transaction.Category,
 		Pending:      transaction.Pending,
 
-		CategoryEdited: transaction.CategoryEdited,
+		CategoryEdited:       transaction.CategoryEdited,
+		CustomCategoryID:     transaction.CustomCategoryID,
+		CustomCategoryManual: transaction.CustomCategoryManual,
 	}
 
 	if transaction.AuthorizedOn != nil {

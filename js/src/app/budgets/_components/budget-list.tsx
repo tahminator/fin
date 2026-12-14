@@ -9,12 +9,12 @@ import {
 import { ListRow, ListSection } from "@/components/list-section";
 import { Progress } from "@/components/ui/progress";
 import { Skeleton } from "@/components/ui/skeleton";
-import { formatCategory, formatMoney, formatPeriod } from "@/lib/format";
+import { formatBudgetName, formatMoney, formatPeriod } from "@/lib/format";
 import type { Budget } from "@/lib/types/api";
 import { cn } from "@/lib/utils";
 
 function BudgetRow({ budget }: { budget: Budget }) {
-  const name = formatCategory(budget.category);
+  const name = formatBudgetName(budget);
 
   return (
     <ListRow className="p-0 not-first:before:left-4">

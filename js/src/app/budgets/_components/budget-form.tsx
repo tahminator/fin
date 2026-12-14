@@ -1,8 +1,9 @@
 import { useState } from "react";
 import type { ReactNode } from "react";
 
-import { parseBudget } from "@/app/budgets/_components/budget-fields";
-import { CategoryField, PeriodField } from "@/app/budgets/_components/budget-selects";
+import { categoryValue, parseBudget } from "@/app/budgets/_components/budget-fields";
+import { CategoryField } from "@/app/budgets/_components/budget-selects";
+import { PeriodField } from "@/app/budgets/_components/period-field";
 import { FormError } from "@/components/form-error";
 import { TextField } from "@/components/text-field";
 import { Button } from "@/components/ui/button";
@@ -49,7 +50,7 @@ export function BudgetForm({
         onSubmit(parsed);
       }}
     >
-      <CategoryField defaultValue={defaults.category} />
+      <CategoryField defaultValue={categoryValue(defaults)} />
       <PeriodField defaultValue={defaults.period} />
       <div className="grid grid-cols-[1fr_6rem] gap-3">
         <TextField

@@ -59,21 +59,24 @@ func (c SpendingCategory) Valid() bool {
 }
 
 type BudgetInput struct {
-	Category *SpendingCategory
-	Period   BudgetPeriod
-	Amount   string
-	Currency string
+	Category         *SpendingCategory
+	CustomCategoryID *uuid.UUID
+	Period           BudgetPeriod
+	Amount           string
+	Currency         string
 }
 
 type Budget struct {
-	ID        uuid.UUID         `db:"id"`
-	UserID    uuid.UUID         `db:"user_id"`
-	Category  *SpendingCategory `db:"category"`
-	Period    BudgetPeriod      `db:"period"`
-	Amount    string            `db:"amount"`
-	Currency  string            `db:"currency"`
-	CreatedAt time.Time         `db:"created_at"`
-	UpdatedAt time.Time         `db:"updated_at"`
+	ID                 uuid.UUID         `db:"id"`
+	UserID             uuid.UUID         `db:"user_id"`
+	Category           *SpendingCategory `db:"category"`
+	CustomCategoryID   *uuid.UUID        `db:"custom_category_id"`
+	CustomCategoryName *string           `db:"custom_category_name"`
+	Period             BudgetPeriod      `db:"period"`
+	Amount             string            `db:"amount"`
+	Currency           string            `db:"currency"`
+	CreatedAt          time.Time         `db:"created_at"`
+	UpdatedAt          time.Time         `db:"updated_at"`
 }
 
 type BudgetStatus struct {

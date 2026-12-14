@@ -327,7 +327,7 @@ func TestBudgetHistory(t *testing.T) {
 		periods int
 	}{
 		{name: "monthly goes back 36 months", budget: monthly, periods: 36},
-		{name: "weekly goes back 52 weeks", budget: weekly, periods: 52},
+		{name: "weekly goes back 156 weeks", budget: weekly, periods: 156},
 	}
 
 	for _, tt := range tests {

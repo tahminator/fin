@@ -21,7 +21,7 @@ const (
 	overallBudgetName = "All spending"
 	budgetsURL        = "/budgets"
 
-	budgetHistoryWeeks  = 52
+	budgetHistoryWeeks  = 156
 	budgetHistoryMonths = 36
 )
 

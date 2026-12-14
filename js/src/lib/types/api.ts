@@ -38,6 +38,10 @@ export type SyncSummary = Schemas["SyncSummary"];
 
 export type Account = Schemas["Account"];
 
+export type AccountImport = Schemas["AccountImport"];
+
+export type ImportResult = Schemas["ImportResult"];
+
 export type Transaction = Schemas["Transaction"];
 
 export type TransactionDetail = Schemas["TransactionDetail"];

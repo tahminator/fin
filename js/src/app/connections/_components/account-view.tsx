@@ -1,13 +1,13 @@
 import { AccountBalances } from "@/app/connections/_components/account-balances";
 import { AccountDetails } from "@/app/connections/_components/account-details";
 import { AccountHero } from "@/app/connections/_components/account-hero";
+import { AccountImportSection } from "@/app/connections/_components/account-import";
 import { AccountReauthNotice } from "@/app/connections/_components/account-reauth-notice";
 import { AccountRecentTransactions } from "@/app/connections/_components/account-recent-transactions";
 import { ErrorState } from "@/components/error-state";
 import { Skeleton } from "@/components/ui/skeleton";
 import { useAccount } from "@/lib/queries/accounts";
 import { useConnections } from "@/lib/queries/connections";
-import type { Connection } from "@/lib/types/api";
 
 function AccountViewSkeleton() {
   return (
@@ -17,13 +17,6 @@ function AccountViewSkeleton() {
       <Skeleton className="h-4 w-36" />
     </div>
   );
-}
-
-function findConnection(
-  connections: Connection[] | undefined,
-  connectionId: string,
-): Connection | undefined {
-  return connections?.find((connection) => connection.id === connectionId);
 }
 
 export function AccountView({ accountId }: { accountId: string }) {
@@ -39,7 +32,7 @@ export function AccountView({ accountId }: { accountId: string }) {
   }
 
   const { data } = account;
-  const connection = findConnection(connections.data, data.connectionId);
+  const connection = connections.data?.find((item) => item.id === data.connectionId);
 
   return (
     <>
@@ -49,6 +42,7 @@ export function AccountView({ accountId }: { accountId: string }) {
       ) : null}
       <AccountBalances account={data} />
       <AccountRecentTransactions accountId={data.id} />
+      <AccountImportSection accountId={data.id} />
       <AccountDetails account={data} connection={connection} />
     </>
   );

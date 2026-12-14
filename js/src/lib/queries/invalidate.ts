@@ -8,6 +8,7 @@ const financeQueryPaths = [
   "/api/connections",
   "/api/accounts",
   "/api/accounts/{accountId}",
+  "/api/accounts/{accountId}/import",
   "/api/transactions",
   "/api/transactions/{transactionId}",
   "/api/budgets",

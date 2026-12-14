@@ -11,7 +11,7 @@ This plan changes these sections of earlier plans:
 - init.md §5.4 (Provider abstraction): `provider.Provider` gains `VerifyKeys`.
 - init.md §5.5 (Services): `CredentialService` and `UserService`.
 - init.md §5.6 (HTTP surface): `/api/provider-keys` and `/api/admin/users`; `/api/me` returns `isAdmin`.
-- init.md §6.2 (Routes): the onboarding gate, `/settings`, and an admin-only `/admin` page linked from the bottom of Home.
+- init.md §6.2 (Routes): the onboarding gate, `/settings`, and an admin-only `/settings/admin` page linked from Settings ([settings.md](settings.md)).
 - init.md §8 (Justfile): `seed email` and `seed-admin email` replace the credential recipes.
 - investments.md §1 and §8: Alpaca keys are entered during onboarding; `seed-alpaca` is removed.
 
@@ -60,7 +60,7 @@ This plan changes these sections of earlier plans:
 
 The Plaid instructions cover creating a dashboard account, copying the client ID and Sandbox or Production secret from Developers → Keys, adding the exact `plaidRedirectUri` under Developers → API → Allowed redirect URIs (HTTPS, or `http://localhost` in Sandbox only), applying for the free Trial plan or Pay-as-you-go with Transactions and Investments for real banks, and completing the compliance profile for OAuth banks. The Alpaca instructions cover a free Paper account and generating a key pair from the dashboard's API Keys panel; the free Basic market data plan is enough.
 
-`/settings/keys` (titled **Provider Keys**) reuses the same forms to rotate keys later and opens from the **Provider Keys** row on **Settings** ([settings.md](settings.md)). The old `/keys` path redirects there. Admins get an **Admin** link at the bottom of Home (kept out of the tab bar) that opens `/admin`, listing allowed users with add, edit and remove dialogs; the UI disables the email of users who have signed in and the admin toggle and removal for the current user.
+`/settings/keys` (titled **Provider keys**) reuses the same forms to rotate keys later and opens from the **Provider keys** row on **Settings** ([settings.md](settings.md)). The old `/keys` path redirects there. Admins get an **Admin** row on Settings (kept out of the tab bar) that opens `/settings/admin` (the old `/admin` redirects there), listing allowed users with add, edit and remove dialogs; the UI disables the email of users who have signed in and the admin toggle and removal for the current user.
 
 ## 5. Operations
 

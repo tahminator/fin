@@ -13,7 +13,7 @@ import {
 } from "@/components/ui/dialog";
 import { useCreateBudget } from "@/lib/queries/budgets";
 
-export function AddBudgetDialog({ size = "icon-sm" }: { size?: "icon-sm" | "default" }) {
+export function AddBudgetDialog({ size = "icon" }: { size?: "icon" | "default" }) {
   const [open, setOpen] = useState(false);
   const create = useCreateBudget();
 

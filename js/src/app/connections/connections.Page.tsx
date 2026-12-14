@@ -1,6 +1,5 @@
 import { Outlet } from "react-router";
 
-import { AppVersion } from "@/app/connections/_components/app-version";
 import { ConnectBankButton } from "@/app/connections/_components/connect-bank-button";
 import {
   ConnectionList,
@@ -27,7 +26,8 @@ function ConnectionResults() {
     return (
       <EmptyState
         title="No banks connected"
-        description="Use Connect bank to link your first institution."
+        description="Link your first bank or brokerage to start tracking."
+        action={<ConnectBankButton labeled />}
       />
     );
   }
@@ -48,7 +48,6 @@ export function ConnectionsPage() {
       <PageHeader title="Connections" actions={<ConnectBankButton />} />
       <ConnectionUsage />
       <ConnectionResults />
-      <AppVersion />
       <Outlet />
     </>
   );

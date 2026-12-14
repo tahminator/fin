@@ -63,7 +63,7 @@ function AccountRow({ account, hidden, otherAccountIds, onToggle }: AccountRowPr
       <Button
         variant="ghost"
         size="icon"
-        className="ml-1 shrink-0"
+        className="ml-1 shrink-0 text-muted-foreground aria-pressed:text-primary"
         aria-label={hidden ? `Show ${account.displayName}` : `Hide ${account.displayName}`}
         aria-pressed={hidden}
         onClick={() => {

@@ -12,15 +12,15 @@ import type { Account } from "@/lib/types/api";
 
 function CurrentCardArt({ url }: { url: string | null }) {
   return (
-    <div className="flex items-center gap-3 rounded-lg border p-2">
+    <div className="flex items-center gap-3 rounded-[26px] bg-card p-3">
       {url === null ? (
-        <span className="flex aspect-[1.586] w-20 items-center justify-center rounded-md bg-muted text-muted-foreground">
+        <span className="flex aspect-[1.586] w-20 items-center justify-center rounded-lg bg-muted text-muted-foreground">
           <CreditCardIcon className="size-5" aria-hidden="true" />
         </span>
       ) : (
-        <img src={url} alt="" className="aspect-[1.586] w-20 rounded-md object-contain" />
+        <img src={url} alt="" className="aspect-[1.586] w-20 rounded-lg object-contain" />
       )}
-      <p className="text-sm text-muted-foreground">
+      <p className="type-subheadline text-muted-foreground">
         {url === null ? "Showing the default icon" : "Current card"}
       </p>
     </div>

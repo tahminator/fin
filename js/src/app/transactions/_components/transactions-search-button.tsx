@@ -19,7 +19,7 @@ export function TransactionsSearchButton({ open }: { open: boolean }) {
   }
 
   return (
-    <Button variant="outline" size="icon-sm" asChild>
+    <Button variant="outline" size="icon" asChild>
       <Link
         to={{ search: params.toString() }}
         replace

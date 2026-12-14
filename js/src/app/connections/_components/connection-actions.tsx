@@ -18,7 +18,7 @@ export function ReconnectButton({ connectionId }: { connectionId: string }) {
   });
 
   return (
-    <Button size="sm" disabled={!launcher.ready || launcher.busy} onClick={launcher.launch}>
+    <Button disabled={!launcher.ready || launcher.busy} onClick={launcher.launch}>
       {launcher.busy ? <Spinner /> : null}
       Reconnect
     </Button>
@@ -30,8 +30,9 @@ export function SyncButton({ connectionId }: { connectionId: string }) {
 
   return (
     <Button
-      size="sm"
+      size="icon"
       variant="outline"
+      aria-label="Sync now"
       disabled={sync.isPending}
       onClick={() => {
         sync.mutate(
@@ -71,8 +72,9 @@ function AccountSelectionLauncher({
 
   return (
     <Button
-      size="sm"
+      size="icon"
       variant="outline"
+      aria-label="Choose shared accounts"
       disabled={!launcher.ready || launcher.busy}
       onClick={launcher.launch}
     >
@@ -109,8 +111,9 @@ export function EditAccountsButton({ connectionId }: { connectionId: string }) {
 
   return (
     <Button
-      size="sm"
+      size="icon"
       variant="outline"
+      aria-label="Choose shared accounts"
       disabled={createLinkToken.isPending}
       onClick={() => {
         void requestLinkToken();

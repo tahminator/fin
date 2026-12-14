@@ -25,9 +25,8 @@ export function DeleteUserButton({ user }: { user: AllowedUser }) {
     <AlertDialog>
       <AlertDialogTrigger asChild>
         <Button
-          size="icon-sm"
-          variant="ghost"
-          className="text-destructive"
+          size="icon"
+          variant="destructive"
           disabled={remove.isPending}
           aria-label={`Remove ${user.email}`}
         >

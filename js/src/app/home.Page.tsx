@@ -2,7 +2,6 @@ import { Link, Outlet } from "react-router";
 
 import { AccountsOverview } from "@/app/_components/home/accounts-overview";
 import { ActivityCardSkeleton } from "@/app/_components/home/activity-skeleton";
-import { AdminLink } from "@/app/_components/home/admin-link";
 import { EmptyState } from "@/components/empty-state";
 import { ErrorState } from "@/components/error-state";
 import { PageHeader } from "@/components/page-header";
@@ -56,7 +55,6 @@ export function HomePage() {
     <>
       <PageHeader title="Home" />
       <HomeContent />
-      <AdminLink />
       <Outlet />
     </>
   );

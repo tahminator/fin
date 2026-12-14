@@ -11,7 +11,7 @@ import { cn } from "@/lib/utils";
 const chartConfig = {
   in: {
     label: "In",
-    color: "var(--chart-1)",
+    color: "var(--success)",
   },
   out: {
     label: "Out",
@@ -75,7 +75,7 @@ export function CashFlowChart({ flow, currency, className }: CashFlowChartProps)
             label="In"
             amount={total(days.map((day) => day.in))}
             currency={currency}
-            className="text-chart-1"
+            className="text-success"
           />
           <FlowTotal
             icon={ArrowDownIcon}

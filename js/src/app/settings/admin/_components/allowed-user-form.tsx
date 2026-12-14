@@ -1,5 +1,5 @@
-import { AdminAccessField } from "@/app/admin/_components/admin-access-field";
-import { ConnectionsLinkedField } from "@/app/admin/_components/connections-linked-field";
+import { AdminAccessField } from "@/app/settings/admin/_components/admin-access-field";
+import { ConnectionsLinkedField } from "@/app/settings/admin/_components/connections-linked-field";
 import { FormError } from "@/components/form-error";
 import { TextField } from "@/components/text-field";
 import { Button } from "@/components/ui/button";

@@ -36,7 +36,7 @@ export function TransactionsActions({
       {accountId === undefined ? (
         <TransactionsFilter />
       ) : (
-        <Button variant="outline" size="sm" asChild>
+        <Button variant="outline" className="rounded-full" asChild>
           <Link to={{ pathname: "/transactions", search: allAccountsSearch(hide, view) }}>
             All accounts
           </Link>

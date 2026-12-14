@@ -13,15 +13,17 @@ export function CardArtResults({ query, selectedCardId, onChoose }: CardArtResul
   const search = useCardArtSearch(query);
 
   if (query === "") {
-    return <p className="text-sm text-muted-foreground">Search for your card by name.</p>;
+    return (
+      <p className="px-1 type-subheadline text-muted-foreground">Search for your card by name.</p>
+    );
   }
 
   if (search.isPending) {
     return (
       <div className="grid grid-cols-2 gap-2" aria-label="Loading card results">
         {["one", "two", "three", "four"].map((key) => (
-          <div key={key} className="flex flex-col gap-1.5 rounded-lg border p-2">
-            <Skeleton className="aspect-[1.586] w-full rounded-md" />
+          <div key={key} className="flex flex-col gap-1.5 rounded-2xl bg-card p-2">
+            <Skeleton className="aspect-[1.586] w-full rounded-lg" />
             <Skeleton className="h-3 w-3/4" />
             <Skeleton className="h-3 w-1/2" />
           </div>
@@ -35,7 +37,11 @@ export function CardArtResults({ query, selectedCardId, onChoose }: CardArtResul
   }
 
   if (search.data.length === 0) {
-    return <p className="text-sm text-muted-foreground">No cards with artwork match “{query}”.</p>;
+    return (
+      <p className="px-1 type-subheadline text-muted-foreground">
+        No cards with artwork match “{query}”.
+      </p>
+    );
   }
 
   return (
@@ -46,8 +52,8 @@ export function CardArtResults({ query, selectedCardId, onChoose }: CardArtResul
             type="button"
             aria-pressed={card.id === selectedCardId}
             className={cn(
-              "flex w-full flex-col gap-1.5 rounded-lg border p-2 text-left hover:bg-muted",
-              card.id === selectedCardId ? "border-primary ring-2 ring-primary/30" : null,
+              "flex w-full flex-col gap-1.5 rounded-2xl bg-card p-2 text-left transition-colors outline-none focus-visible:ring-4 focus-visible:ring-ring/35 active:bg-fill",
+              card.id === selectedCardId ? "ring-2 ring-primary" : null,
             )}
             onClick={() => {
               onChoose(card.id);
@@ -57,11 +63,11 @@ export function CardArtResults({ query, selectedCardId, onChoose }: CardArtResul
               src={card.imageUrl}
               alt=""
               loading="lazy"
-              className="aspect-[1.586] w-full rounded-md object-contain"
+              className="aspect-[1.586] w-full rounded-lg object-contain"
             />
-            <span className="line-clamp-2 text-xs font-medium">{card.name}</span>
+            <span className="line-clamp-2 type-footnote font-semibold">{card.name}</span>
             {card.issuer === null ? null : (
-              <span className="text-xs text-muted-foreground">{card.issuer}</span>
+              <span className="type-caption1 text-muted-foreground">{card.issuer}</span>
             )}
           </button>
         </li>

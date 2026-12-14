@@ -25,7 +25,7 @@ const environments: PlaidEnvironment[] = ["sandbox", "production"];
 function EnvironmentChoice({ defaultValue }: { defaultValue: PlaidEnvironment }) {
   return (
     <fieldset className="flex flex-col gap-2">
-      <legend className="mb-2 text-sm font-medium">Environment</legend>
+      <legend className="mb-2 type-subheadline font-medium">Environment</legend>
       <RadioGroup name="environment" defaultValue={defaultValue} className="grid-cols-2">
         {environments.map((environment) => (
           <Label

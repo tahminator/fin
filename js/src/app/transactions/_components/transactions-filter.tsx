@@ -49,8 +49,8 @@ function ConnectionGroupFields({
   const groupIndeterminate = hiddenInGroup > 0 && hiddenInGroup < group.accounts.length;
 
   return (
-    <div className="flex flex-col gap-1.5">
-      <label className="flex items-center gap-2 text-sm font-medium">
+    <div className="flex flex-col">
+      <label className="flex min-h-9 items-center gap-3 type-subheadline font-semibold">
         <Checkbox
           checked={groupIndeterminate ? "indeterminate" : groupChecked}
           onCheckedChange={(checked) => {
@@ -59,9 +59,9 @@ function ConnectionGroupFields({
         />
         {group.institutionName}
       </label>
-      <div className="flex flex-col gap-1 pl-6">
+      <div className="flex flex-col pl-8">
         {group.accounts.map((account) => (
-          <label key={account.id} className="flex items-center gap-2 text-sm">
+          <label key={account.id} className="flex min-h-9 items-center gap-3 type-subheadline">
             <Checkbox
               checked={!hidden.has(account.id)}
               onCheckedChange={(checked) => {
@@ -74,6 +74,19 @@ function ConnectionGroupFields({
         ))}
       </div>
     </div>
+  );
+}
+
+function FilterButton({ hiddenCount, ...props }: { hiddenCount: number }) {
+  return (
+    <Button
+      variant={hiddenCount === 0 ? "outline" : "default"}
+      size="icon"
+      aria-label={hiddenCount === 0 ? "Filter accounts" : `Filter accounts, ${hiddenCount} hidden`}
+      {...props}
+    >
+      <ListFilterIcon />
+    </Button>
   );
 }
 
@@ -123,7 +136,7 @@ export function TransactionsFilter() {
 
   if (accounts.data === undefined) {
     return (
-      <Button variant="outline" size="icon-sm" aria-label="Filter accounts" disabled>
+      <Button variant="outline" size="icon" aria-label="Filter accounts" disabled>
         <ListFilterIcon />
       </Button>
     );
@@ -135,13 +148,11 @@ export function TransactionsFilter() {
   return (
     <Popover>
       <PopoverTrigger asChild>
-        <Button variant="outline" size="icon-sm" aria-label="Filter accounts">
-          <ListFilterIcon />
-        </Button>
+        <FilterButton hiddenCount={hiddenCount} />
       </PopoverTrigger>
       <PopoverContent align="end" className="w-80">
         <div className="flex items-center justify-between">
-          <p className="font-medium">Accounts</p>
+          <p className="type-headline">Accounts</p>
           <Button
             variant="ghost"
             size="xs"

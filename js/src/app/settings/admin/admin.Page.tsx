@@ -1,10 +1,10 @@
 import { Navigate } from "react-router";
 
-import { AddUserDialog } from "@/app/admin/_components/add-user-dialog";
+import { AddUserDialog } from "@/app/settings/admin/_components/add-user-dialog";
 import {
   AllowedUserList,
   AllowedUserListSkeleton,
-} from "@/app/admin/_components/allowed-user-list";
+} from "@/app/settings/admin/_components/allowed-user-list";
 import { DetailPanel } from "@/components/detail-panel";
 import { EmptyState } from "@/components/empty-state";
 import { ErrorState } from "@/components/error-state";
@@ -24,7 +24,11 @@ function AllowedUserResults({ currentUserId }: { currentUserId: string }) {
 
   if (users.data.length === 0) {
     return (
-      <EmptyState title="No users" description="Use Add user to let someone sign in to fin." />
+      <EmptyState
+        title="No users"
+        description="Add someone to let them sign in to fin."
+        action={<AddUserDialog size="default" />}
+      />
     );
   }
 
@@ -47,7 +51,7 @@ export function AdminPage() {
   }
 
   return (
-    <DetailPanel title="Admin" backLabel="Home" backTo="/" actions={<AddUserDialog />}>
+    <DetailPanel title="Admin" backLabel="Settings" backTo="/settings" actions={<AddUserDialog />}>
       <AllowedUserResults currentUserId={me.data.id} />
     </DetailPanel>
   );

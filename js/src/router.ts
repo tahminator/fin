@@ -26,6 +26,7 @@ const { pathname, search, hash } = globalThis.location;
 const movedPaths: Partial<Record<string, string>> = {
   "/keys": "/settings/keys",
   "/apps": "/settings/apps",
+  "/admin": "/settings/admin",
 };
 
 export const router = createMemoryRouter(
@@ -103,6 +104,14 @@ export const router = createMemoryRouter(
                     return { Component: AppsPage };
                   },
                 },
+                {
+                  path: "admin",
+                  lazy: async () => {
+                    const { AdminPage } = await import("@/app/settings/admin/admin.Page");
+
+                    return { Component: AdminPage };
+                  },
+                },
               ],
             },
             {
@@ -111,14 +120,6 @@ export const router = createMemoryRouter(
                 const { TermsPage } = await import("@/app/terms/terms.Page");
 
                 return { Component: TermsPage };
-              },
-            },
-            {
-              path: "/admin",
-              lazy: async () => {
-                const { AdminPage } = await import("@/app/admin/admin.Page");
-
-                return { Component: AdminPage };
               },
             },
           ],

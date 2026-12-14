@@ -29,9 +29,9 @@ export function RemoveConnectionButton({ connectionId, name }: RemoveConnectionB
     <AlertDialog>
       <AlertDialogTrigger asChild>
         <Button
-          size="icon-sm"
-          variant="ghost"
-          className="ml-auto text-destructive"
+          size="icon"
+          variant="destructive"
+          className="ml-auto"
           disabled={remove.isPending}
           aria-label={`Remove ${name}`}
         >

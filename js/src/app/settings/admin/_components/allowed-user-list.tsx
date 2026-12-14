@@ -1,7 +1,7 @@
 import { CheckIcon, UserRoundIcon } from "lucide-react";
 
-import { DeleteUserButton } from "@/app/admin/_components/delete-user-button";
-import { EditUserDialog } from "@/app/admin/_components/edit-user-dialog";
+import { DeleteUserButton } from "@/app/settings/admin/_components/delete-user-button";
+import { EditUserDialog } from "@/app/settings/admin/_components/edit-user-dialog";
 import { ListRow, ListRowLabel, ListSection } from "@/components/list-section";
 import { LoadMoreButton } from "@/components/load-more-button";
 import { Badge } from "@/components/ui/badge";

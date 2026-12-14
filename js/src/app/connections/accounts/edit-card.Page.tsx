@@ -32,8 +32,8 @@ export function AccountEditCardPage() {
               <Skeleton className="h-4 w-full" />
               <Skeleton className="h-4 w-2/3" />
             </div>
-            <div className="flex items-center gap-3 rounded-lg border p-2">
-              <Skeleton className="aspect-[1.586] w-20 rounded-md" />
+            <div className="flex items-center gap-3 rounded-[26px] bg-card p-3">
+              <Skeleton className="aspect-[1.586] w-20 rounded-lg" />
               <Skeleton className="h-4 w-28" />
             </div>
             <div className="flex gap-2">

@@ -1,7 +1,7 @@
 import { PlusIcon } from "lucide-react";
 import { useState } from "react";
 
-import { AllowedUserForm } from "@/app/admin/_components/allowed-user-form";
+import { AllowedUserForm } from "@/app/settings/admin/_components/allowed-user-form";
 import { Button } from "@/components/ui/button";
 import {
   Dialog,
@@ -13,7 +13,7 @@ import {
 } from "@/components/ui/dialog";
 import { useCreateAllowedUser } from "@/lib/queries/admin-users";
 
-export function AddUserDialog() {
+export function AddUserDialog({ size = "icon" }: { size?: "icon" | "default" }) {
   const [open, setOpen] = useState(false);
   const create = useCreateAllowedUser();
 
@@ -26,9 +26,9 @@ export function AddUserDialog() {
       }}
     >
       <DialogTrigger asChild>
-        <Button size="sm">
+        <Button size={size} aria-label="Add user">
           <PlusIcon />
-          Add user
+          {size === "default" && "Add user"}
         </Button>
       </DialogTrigger>
       <DialogContent>

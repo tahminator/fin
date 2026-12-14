@@ -1,7 +1,10 @@
+import { Link } from "react-router";
+
 import { EmptyState } from "@/components/empty-state";
 import { ErrorState } from "@/components/error-state";
 import { TransactionListSkeleton } from "@/components/skeletons";
 import { TransactionList } from "@/components/transaction-list";
+import { Button } from "@/components/ui/button";
 import { useAllCashAccounts } from "@/lib/queries/accounts";
 import { useTransactions } from "@/lib/queries/transactions";
 import { isSearching } from "@/lib/transaction-search";
@@ -29,10 +32,24 @@ export function TransactionResults({
   }
 
   if (transactions.data.length === 0) {
-    return isSearching(search) ? (
+    if (isSearching(search)) {
+      return (
+        <EmptyState
+          title="No matching transactions"
+          description="Try fewer words, a wider date range or a different amount."
+        />
+      );
+    }
+
+    return excludeAccountId.length > 0 ? (
       <EmptyState
-        title="No matching transactions"
-        description="Try fewer words, a wider date range or a different amount."
+        title="No transactions in the shown accounts"
+        description="Some accounts are hidden by the filter."
+        action={
+          <Button variant="outline" asChild>
+            <Link to="/transactions">Show all accounts</Link>
+          </Button>
+        }
       />
     ) : (
       <EmptyState title="No transactions yet" />

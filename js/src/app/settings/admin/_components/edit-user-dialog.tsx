@@ -1,7 +1,7 @@
 import { PencilIcon } from "lucide-react";
 import { useState } from "react";
 
-import { AllowedUserForm } from "@/app/admin/_components/allowed-user-form";
+import { AllowedUserForm } from "@/app/settings/admin/_components/allowed-user-form";
 import { Button } from "@/components/ui/button";
 import {
   Dialog,
@@ -32,7 +32,7 @@ export function EditUserDialog({ user, isSelf }: EditUserDialogProps) {
       }}
     >
       <DialogTrigger asChild>
-        <Button size="icon-sm" variant="ghost" aria-label={`Edit ${user.email}`}>
+        <Button size="icon" variant="outline" aria-label={`Edit ${user.email}`}>
           <PencilIcon />
         </Button>
       </DialogTrigger>

@@ -31,7 +31,7 @@ function ProviderKeyCards() {
 
 export function KeysPage() {
   return (
-    <DetailPanel title="Provider Keys" backLabel="Settings" backTo="/settings">
+    <DetailPanel title="Provider keys" backLabel="Settings" backTo="/settings">
       <ProviderKeyCards />
     </DetailPanel>
   );

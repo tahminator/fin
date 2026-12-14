@@ -6,46 +6,66 @@ import { Skeleton } from "@/components/ui/skeleton";
 import { formatMoney } from "@/lib/format";
 import { useSummaryRange } from "@/lib/hooks/use-summary-range";
 import { useCategorySpending } from "@/lib/queries/summary";
-import { summaryRanges } from "@/lib/summary-range";
+import { summaryRangeDescription, summaryRanges } from "@/lib/summary-range";
+import type { SummaryRange } from "@/lib/summary-range";
+
+function SpendingOverviewContent({ hide, range }: { hide: string[]; range: SummaryRange }) {
+  const spending = useCategorySpending(hide, range);
+
+  if (spending.isPending) {
+    return (
+      <LoadingRegion label="Loading spending">
+        <div className="flex flex-col gap-3">
+          <div className="flex flex-col gap-1.5">
+            <Skeleton className="h-4 w-28" />
+            <Skeleton className="h-9 w-40" />
+          </div>
+          <Skeleton className="size-48 self-center rounded-full" />
+        </div>
+      </LoadingRegion>
+    );
+  }
+
+  if (spending.isError || spending.data.currencies.length === 0) {
+    return null;
+  }
+
+  return spending.data.currencies.map((currency) => {
+    const data = slices(currency);
+    const spent = data.reduce((sum, slice) => sum + slice.value, 0).toFixed(2);
+
+    return (
+      <section
+        key={currency.currency}
+        aria-label={currency.currency}
+        className="flex flex-col gap-3"
+      >
+        <div>
+          <p className="type-subheadline text-muted-foreground">
+            Spent · {summaryRangeDescription(range)}
+          </p>
+          <p className="truncate type-large-title font-bold tabular-nums">
+            {formatMoney(spent, currency.currency)}
+          </p>
+        </div>
+        <SpendingDonut
+          data={data}
+          currency={currency.currency}
+          className="h-48"
+          keepTooltipInside
+        />
+      </section>
+    );
+  });
+}
 
 export function SpendingOverview({ hide }: { hide: string[] }) {
   const { range, setRange } = useSummaryRange();
-  const spending = useCategorySpending(hide, range);
-  const currencies = spending.data?.currencies ?? [];
 
   return (
     <Card>
       <CardContent className="flex flex-col gap-4">
-        {spending.isPending ? (
-          <LoadingRegion label="Loading spending">
-            <div className="flex flex-col items-center gap-3">
-              <Skeleton className="h-8 w-36" />
-              <Skeleton className="size-48 rounded-full" />
-            </div>
-          </LoadingRegion>
-        ) : null}
-        {currencies.map((currency) => {
-          const data = slices(currency);
-          const spent = data.reduce((sum, slice) => sum + slice.value, 0).toFixed(2);
-
-          return (
-            <section
-              key={currency.currency}
-              aria-label={currency.currency}
-              className="flex flex-col items-center gap-3"
-            >
-              <p className="type-title2 font-bold tabular-nums">
-                {formatMoney(spent, currency.currency)}
-              </p>
-              <SpendingDonut
-                data={data}
-                currency={currency.currency}
-                className="h-48"
-                keepTooltipInside
-              />
-            </section>
-          );
-        })}
+        <SpendingOverviewContent hide={hide} range={range} />
         <RangePicker options={summaryRanges} range={range} onSelect={setRange} />
       </CardContent>
     </Card>

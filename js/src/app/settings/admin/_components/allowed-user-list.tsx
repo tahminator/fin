@@ -34,7 +34,7 @@ function UserBadges({ user, isSelf }: { user: AllowedUser; isSelf: boolean }) {
         </Badge>
       ) : null}
       <Badge variant={user.connectionsLinked >= connectionLimit ? "destructive" : "outline"}>
-        {user.connectionsLinked} of {connectionLimit} banks
+        {user.connectionsLinked} of {connectionLimit} connections
       </Badge>
     </div>
   );

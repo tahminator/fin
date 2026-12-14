@@ -25,5 +25,5 @@ Home's net worth card shows how net worth moved over the selected range, not onl
 
 ## Frontend
 
-- The net worth card keeps today's live total as its headline. Below it: the change over the range with percent (from the first to the last point), an area chart coloured by direction, then the range picker, then Assets and Liabilities.
+- The net worth card keeps today's live total as its headline, then Assets and Liabilities, then a very dim divider. Below it: the change over the range with percent (from the first to the last point), an area chart coloured by direction with a three-tick compact y-axis and the first and last dates under it (like cash flow), then the range picker.
 - With fewer than two points the chart area says the chart fills in as fin records balances each day. Hidden accounts and the cash-only filter (investments excluded) apply as they do to the headline.

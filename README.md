@@ -33,7 +33,7 @@ fin is a self-hosted personal finance tracker. It pulls your bank, card and brok
 - Monthly category budgets with in-app and Web Push alerts when you go over
 - Account nicknames and card art
 - Background sync every 15 minutes, plus manual refresh and in-app reauth prompts
-- An [MCP](https://modelcontextprotocol.io/) server at `/mcp` (OAuth protected) so AI assistants can read your finances
+- An [MCP](https://modelcontextprotocol.io/) server at `/mcp` (OAuth protected) so AI assistants can read your finances and, with your permission, recategorize transactions, manage budgets and mark subscriptions
 - Admin-managed allow-list, operator terms, and self-service account deletion
 
 ## Structure

@@ -164,6 +164,7 @@ func serve() error {
 	userService := service.NewUserService(users, connectionService)
 	cookies := handler.CookieConfig{Domain: cfg.CookieDomain, Secure: cfg.CookieSecure}
 
+	transactionService := service.NewTransactionService(transactions, budgetService)
 	mux := http.NewServeMux()
 	api := server.NewAPI(mux)
 
@@ -173,7 +174,7 @@ func serve() error {
 		Connections:    handler.NewConnectionHandler(connections, connectionService),
 		Accounts:       handler.NewAccountHandler(accounts),
 		CardArt:        handler.NewCardArtHandler(cardArtService),
-		Transactions:   handler.NewTransactionHandler(transactions, service.NewTransactionService(transactions, budgetService), subscriptionService),
+		Transactions:   handler.NewTransactionHandler(transactions, transactionService, subscriptionService),
 		Subscriptions:  handler.NewSubscriptionHandler(recurringStreams, subscriptionService),
 		Investments:    handler.NewInvestmentHandler(investments, portfolioService),
 		Notifications:  handler.NewNotificationHandler(notificationService),
@@ -191,17 +192,20 @@ func serve() error {
 	if cfg.MCP.Enabled {
 		handlers.OAuth = handler.NewOAuthHandler(oauthService, rateLimiter, handler.DefaultOAuthLimits())
 		handlers.MCP = mcpserver.NewHandler(mcpserver.Deps{
-			Verifier:     oauthService,
-			Connections:  connections,
-			Accounts:     accounts,
-			Balances:     summary,
-			Transactions: postgres.NewTransactionQueryRepository(pool),
-			Investments:  investments,
-			Recurring:    recurringStreams,
-			Portfolio:    portfolioService,
-			Syncer:       connectionService,
-			Limiter:      rateLimiter,
-			Recorder:     recorder,
+			Verifier:      oauthService,
+			Connections:   connections,
+			Accounts:      accounts,
+			Balances:      summary,
+			Transactions:  postgres.NewTransactionQueryRepository(pool),
+			Investments:   investments,
+			Recurring:     recurringStreams,
+			Portfolio:     portfolioService,
+			Categories:    transactionService,
+			Budgets:       budgetService,
+			Subscriptions: subscriptionService,
+			Syncer:        connectionService,
+			Limiter:       rateLimiter,
+			Recorder:      recorder,
 			Config: mcpserver.Config{
 				ResourceMetadataURL: cfg.PublicURL + handler.ResourceMetadataPath,
 				AllowedOrigins:      cfg.MCP.AllowedOrigins,

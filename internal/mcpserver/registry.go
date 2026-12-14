@@ -72,6 +72,15 @@ func defineOpenWorld[In, Out any](name metrics.MCPTool, title, description strin
 	return definition
 }
 
+func defineWrite[In, Out any](name metrics.MCPTool, title, description string, idempotent bool, enums map[string][]any) ToolDefinition {
+	definition := define[In, Out](name, title, description, domain.ScopeWrite, enums)
+	openWorld := false
+	definition.Tool.Annotations.IdempotentHint = idempotent
+	definition.Tool.Annotations.OpenWorldHint = &openWorld
+
+	return definition
+}
+
 func setEnum(schema *jsonschema.Schema, field string, values []any) {
 	property, ok := schema.Properties[field]
 	if !ok {
@@ -125,6 +134,8 @@ func toolOutcomeOf(err error) metrics.ToolOutcome {
 		return metrics.ToolOutcomeInvalidParams
 	case errors.Is(err, domain.ErrNotFound):
 		return metrics.ToolOutcomeNotFound
+	case rejected(err) != nil:
+		return metrics.ToolOutcomeInvalidParams
 	}
 
 	return metrics.ToolOutcomeError
@@ -136,6 +147,8 @@ func publicError(ctx context.Context, name metrics.MCPTool, grant domain.AccessG
 		return errors.New(strings.TrimPrefix(err.Error(), errInvalidParams.Error()+": "))
 	case errors.Is(err, domain.ErrNotFound):
 		return errors.New("not found")
+	case rejected(err) != nil:
+		return errors.New(strings.TrimPrefix(err.Error(), rejected(err).Error()+": "))
 	case errors.Is(err, context.DeadlineExceeded):
 		return errors.New("the query took too long; narrow the date range or filters")
 	}
@@ -143,4 +156,14 @@ func publicError(ctx context.Context, name metrics.MCPTool, grant domain.AccessG
 	slog.ErrorContext(ctx, "mcp tool failed", "tool", name.String(), "user_id", grant.User.ID, "grant_id", grant.GrantID, "err", err)
 
 	return errors.New("internal error")
+}
+
+func rejected(err error) error {
+	for _, sentinel := range []error{domain.ErrNotAllowed, domain.ErrConflict, domain.ErrInvalidBudget} {
+		if errors.Is(err, sentinel) {
+			return sentinel
+		}
+	}
+
+	return nil
 }

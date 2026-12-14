@@ -28,9 +28,10 @@ func newCurrencyBalance(balance domain.CurrencyBalance) CurrencyBalance {
 }
 
 type Summary struct {
-	Balances        []CurrencyBalance `json:"balances" nullable:"false"`
-	ConnectionCount int               `json:"connectionCount"`
-	AccountCount    int               `json:"accountCount"`
+	Balances          []CurrencyBalance `json:"balances" nullable:"false"`
+	ConnectionCount   int               `json:"connectionCount"`
+	ConnectionsLinked int               `json:"connectionsLinked" doc:"Banks ever linked, including removed ones; counts toward the 10 on Plaid's Trial plan"`
+	AccountCount      int               `json:"accountCount"`
 }
 
 type SummaryInput struct {
@@ -195,9 +196,10 @@ func (h *SummaryHandler) get(ctx context.Context, input *SummaryInput) (*Summary
 	}
 
 	return &SummaryOutput{Body: Summary{
-		Balances:        mapItems(balances, newCurrencyBalance),
-		ConnectionCount: counts.Connections,
-		AccountCount:    counts.Accounts,
+		Balances:          mapItems(balances, newCurrencyBalance),
+		ConnectionCount:   counts.Connections,
+		ConnectionsLinked: counts.ConnectionsLinked,
+		AccountCount:      counts.Accounts,
 	}}, nil
 }
 

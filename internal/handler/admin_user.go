@@ -6,6 +6,7 @@ import (
 
 	"github.com/danielgtaylor/huma/v2"
 
+	"github.com/tahminator/fin/internal/domain"
 	"github.com/tahminator/fin/internal/repository"
 	"github.com/tahminator/fin/internal/service"
 )
@@ -85,7 +86,11 @@ func (h *AdminUserHandler) update(ctx context.Context, input *UpdateAllowedUserI
 		return nil, err
 	}
 
-	user, err := h.service.Update(ctx, UserFrom(ctx), id, input.Body.Email, input.Body.IsAdmin)
+	user, err := h.service.Update(ctx, UserFrom(ctx), id, domain.UserUpdate{
+		Email:             input.Body.Email,
+		IsAdmin:           input.Body.IsAdmin,
+		ConnectionsLinked: input.Body.ConnectionsLinked,
+	})
 	if err != nil {
 		return nil, problem(ctx, err)
 	}

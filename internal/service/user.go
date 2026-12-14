@@ -30,10 +30,10 @@ func (s *UserService) Create(ctx context.Context, email string, isAdmin bool) (d
 	return s.users.Create(ctx, strings.TrimSpace(email), isAdmin)
 }
 
-func (s *UserService) Update(ctx context.Context, actor domain.User, id uuid.UUID, email string, isAdmin bool) (domain.UserOverview, error) {
-	email = strings.TrimSpace(email)
+func (s *UserService) Update(ctx context.Context, actor domain.User, id uuid.UUID, input domain.UserUpdate) (domain.UserOverview, error) {
+	input.Email = strings.TrimSpace(input.Email)
 
-	if actor.ID == id && !isAdmin {
+	if actor.ID == id && !input.IsAdmin {
 		return domain.UserOverview{}, fmt.Errorf("%w: you cannot remove your own admin access", domain.ErrConflict)
 	}
 
@@ -42,11 +42,11 @@ func (s *UserService) Update(ctx context.Context, actor domain.User, id uuid.UUI
 		return domain.UserOverview{}, err
 	}
 
-	if current.GoogleSub != nil && !strings.EqualFold(current.Email, email) {
+	if current.GoogleSub != nil && !strings.EqualFold(current.Email, input.Email) {
 		return domain.UserOverview{}, fmt.Errorf("%w: %s has already signed in, so their email cannot change; remove them and add the new email instead", domain.ErrConflict, current.Email)
 	}
 
-	return s.users.Update(ctx, id, email, isAdmin)
+	return s.users.Update(ctx, id, input)
 }
 
 func (s *UserService) Delete(ctx context.Context, actor domain.User, id uuid.UUID) error {

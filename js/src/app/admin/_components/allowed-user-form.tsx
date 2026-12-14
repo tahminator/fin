@@ -1,23 +1,21 @@
-import { useId } from "react";
-
+import { AdminAccessField } from "@/app/admin/_components/admin-access-field";
+import { ConnectionsLinkedField } from "@/app/admin/_components/connections-linked-field";
 import { FormError } from "@/components/form-error";
 import { TextField } from "@/components/text-field";
 import { Button } from "@/components/ui/button";
-import { Checkbox } from "@/components/ui/checkbox";
 import { DialogClose, DialogFooter } from "@/components/ui/dialog";
-import { Label } from "@/components/ui/label";
 import { Spinner } from "@/components/ui/spinner";
 import { formText } from "@/lib/form-data";
-import type { AllowedUserBody } from "@/lib/types/api";
+import type { UpdateAllowedUserBody } from "@/lib/types/api";
 
 interface AllowedUserFormProps {
-  defaults: AllowedUserBody;
+  defaults: UpdateAllowedUserBody;
   emailLocked: boolean;
   adminLocked: boolean;
   pending: boolean;
   error: unknown;
   submitLabel: string;
-  onSubmit: (body: AllowedUserBody) => void;
+  onSubmit: (body: UpdateAllowedUserBody) => void;
 }
 
 export function AllowedUserForm({
@@ -29,8 +27,6 @@ export function AllowedUserForm({
   submitLabel,
   onSubmit,
 }: AllowedUserFormProps) {
-  const adminId = useId();
-
   return (
     <form
       className="flex flex-col gap-4"
@@ -39,10 +35,16 @@ export function AllowedUserForm({
 
         const form = new FormData(event.currentTarget);
 
-        onSubmit({
+        const body: UpdateAllowedUserBody = {
           email: emailLocked ? defaults.email : formText(form, "email"),
           isAdmin: adminLocked ? defaults.isAdmin : form.get("isAdmin") === "on",
-        });
+        };
+
+        if (defaults.connectionsLinked !== undefined) {
+          body.connectionsLinked = Number(formText(form, "connectionsLinked"));
+        }
+
+        onSubmit(body);
       }}
     >
       <TextField
@@ -55,22 +57,10 @@ export function AllowedUserForm({
         autoComplete="off"
         hint={emailLocked ? "The email can’t change after this user has signed in." : undefined}
       />
-      <div className="flex flex-col gap-2">
-        <div className="flex items-center gap-3">
-          <Checkbox
-            id={adminId}
-            name="isAdmin"
-            defaultChecked={defaults.isAdmin}
-            disabled={adminLocked}
-          />
-          <Label htmlFor={adminId}>Admin</Label>
-        </div>
-        <p className="type-footnote text-muted-foreground">
-          {adminLocked
-            ? "You can’t remove your own admin access."
-            : "Admins can add, edit and remove users."}
-        </p>
-      </div>
+      <AdminAccessField defaultChecked={defaults.isAdmin} locked={adminLocked} />
+      {defaults.connectionsLinked === undefined ? null : (
+        <ConnectionsLinkedField defaultValue={defaults.connectionsLinked} />
+      )}
       {error === null ? null : <FormError title="Couldn’t save this user" error={error} />}
       <DialogFooter>
         <DialogClose asChild>

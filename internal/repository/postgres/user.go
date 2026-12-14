@@ -120,6 +120,7 @@ SELECT
     u.is_admin,
     u.terms_accepted_at,
     u.created_at,
+    u.connections_linked,
     EXISTS (
         SELECT 1
         FROM user_provider_credentials AS c
@@ -171,6 +172,7 @@ RETURNING
     is_admin,
     terms_accepted_at,
     created_at,
+    connections_linked,
     false AS plaid_configured,
     false AS alpaca_configured;
 `
@@ -182,8 +184,9 @@ func (r *UserRepository) Create(ctx context.Context, email string, isAdmin bool)
 const updateUser = `
 WITH updated AS (
     UPDATE users
-    SET email    = $2,
-        is_admin = $3
+    SET email              = $2,
+        is_admin           = $3,
+        connections_linked = COALESCE($4, connections_linked)
     WHERE id = $1
     RETURNING
         id,
@@ -192,7 +195,8 @@ WITH updated AS (
         name,
         is_admin,
         terms_accepted_at,
-        created_at
+        created_at,
+        connections_linked
 )
 SELECT
     u.id,
@@ -202,6 +206,7 @@ SELECT
     u.is_admin,
     u.terms_accepted_at,
     u.created_at,
+    u.connections_linked,
     EXISTS (
         SELECT 1
         FROM user_provider_credentials AS c
@@ -217,8 +222,8 @@ SELECT
 FROM updated AS u;
 `
 
-func (r *UserRepository) Update(ctx context.Context, id uuid.UUID, email string, isAdmin bool) (domain.UserOverview, error) {
-	return r.findOverview(ctx, updateUser, id, email, isAdmin)
+func (r *UserRepository) Update(ctx context.Context, id uuid.UUID, input domain.UserUpdate) (domain.UserOverview, error) {
+	return r.findOverview(ctx, updateUser, id, input.Email, input.IsAdmin, input.ConnectionsLinked)
 }
 
 const deleteUser = `

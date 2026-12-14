@@ -16,6 +16,8 @@ export type AllowedUser = Schemas["AllowedUser"];
 
 export type AllowedUserBody = Schemas["AllowedUserBody"];
 
+export type UpdateAllowedUserBody = Schemas["UpdateAllowedUserBody"];
+
 export type Summary = Schemas["Summary"];
 
 export type CurrencyBalance = Schemas["CurrencyBalance"];

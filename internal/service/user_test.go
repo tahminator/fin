@@ -15,8 +15,15 @@ type allowList struct {
 	repository.UserRepository
 	users   map[uuid.UUID]domain.User
 	admins  int
-	updated []domain.User
+	updated []updateCall
 	deleted []uuid.UUID
+}
+
+type updateCall struct {
+	id      uuid.UUID
+	email   string
+	isAdmin bool
+	linked  int
 }
 
 func (a *allowList) CountAdmins(context.Context) (int, error) {
@@ -48,11 +55,15 @@ func (a *allowList) FindByID(_ context.Context, id uuid.UUID) (domain.User, erro
 	return user, nil
 }
 
-func (a *allowList) Update(_ context.Context, id uuid.UUID, email string, isAdmin bool) (domain.UserOverview, error) {
-	user := domain.User{ID: id, Email: email, IsAdmin: isAdmin}
-	a.updated = append(a.updated, user)
+func (a *allowList) Update(_ context.Context, id uuid.UUID, input domain.UserUpdate) (domain.UserOverview, error) {
+	linked := -1
+	if input.ConnectionsLinked != nil {
+		linked = *input.ConnectionsLinked
+	}
 
-	return domain.UserOverview{User: user}, nil
+	a.updated = append(a.updated, updateCall{id: id, email: input.Email, isAdmin: input.IsAdmin, linked: linked})
+
+	return domain.UserOverview{User: domain.User{ID: id, Email: input.Email, IsAdmin: input.IsAdmin}}, nil
 }
 
 func (a *allowList) Delete(_ context.Context, id uuid.UUID) error {
@@ -71,19 +82,22 @@ func TestUpdateAllowedUser(t *testing.T) {
 	invited := domain.User{ID: uuid.New(), Email: "grace@exmaple.com"}
 
 	tests := []struct {
-		name      string
-		id        uuid.UUID
-		email     string
-		isAdmin   bool
-		wantEmail string
-		wantErr   error
+		name       string
+		id         uuid.UUID
+		email      string
+		isAdmin    bool
+		linked     *int
+		wantEmail  string
+		wantLinked int
+		wantErr    error
 	}{
-		{name: "invited user's typo can be fixed", id: invited.ID, email: " grace@example.com ", wantEmail: "grace@example.com"},
-		{name: "signed-in user can be promoted", id: signedIn.ID, email: "ada@example.com", isAdmin: true, wantEmail: "ada@example.com"},
-		{name: "signed-in user's email may change case only", id: signedIn.ID, email: "Ada@Example.com", wantEmail: "Ada@Example.com"},
+		{name: "invited user's typo can be fixed", id: invited.ID, email: " grace@example.com ", wantEmail: "grace@example.com", wantLinked: -1},
+		{name: "signed-in user can be promoted", id: signedIn.ID, email: "ada@example.com", isAdmin: true, wantEmail: "ada@example.com", wantLinked: -1},
+		{name: "signed-in user's email may change case only", id: signedIn.ID, email: "Ada@Example.com", wantEmail: "Ada@Example.com", wantLinked: -1},
+		{name: "linked connection count can be corrected", id: signedIn.ID, email: "ada@example.com", linked: new(3), wantEmail: "ada@example.com", wantLinked: 3},
 		{name: "signed-in user's email cannot change", id: signedIn.ID, email: "eve@example.com", wantErr: domain.ErrConflict},
 		{name: "admin cannot remove their own admin access", id: admin.ID, email: admin.Email, wantErr: domain.ErrConflict},
-		{name: "admin can rename themselves while staying admin", id: admin.ID, email: "ADMIN@example.com", isAdmin: true, wantEmail: "ADMIN@example.com"},
+		{name: "admin can rename themselves while staying admin", id: admin.ID, email: "ADMIN@example.com", isAdmin: true, wantEmail: "ADMIN@example.com", wantLinked: -1},
 		{name: "unknown user is not found", id: uuid.New(), email: "x@example.com", wantErr: domain.ErrNotFound},
 	}
 
@@ -91,7 +105,7 @@ func TestUpdateAllowedUser(t *testing.T) {
 		t.Run(tt.name, func(t *testing.T) {
 			users := &allowList{users: map[uuid.UUID]domain.User{admin.ID: admin, signedIn.ID: signedIn, invited.ID: invited}}
 
-			_, err := NewUserService(users, &fakeRevoker{}).Update(t.Context(), admin, tt.id, tt.email, tt.isAdmin)
+			_, err := NewUserService(users, &fakeRevoker{}).Update(t.Context(), admin, tt.id, domain.UserUpdate{Email: tt.email, IsAdmin: tt.isAdmin, ConnectionsLinked: tt.linked})
 
 			if !errors.Is(err, tt.wantErr) || (tt.wantErr == nil && err != nil) {
 				t.Fatalf("err = %v, want %v", err, tt.wantErr)
@@ -105,7 +119,7 @@ func TestUpdateAllowedUser(t *testing.T) {
 				return
 			}
 
-			want := domain.User{ID: tt.id, Email: tt.wantEmail, IsAdmin: tt.isAdmin}
+			want := updateCall{id: tt.id, email: tt.wantEmail, isAdmin: tt.isAdmin, linked: tt.wantLinked}
 
 			if len(users.updated) != 1 || users.updated[0] != want {
 				t.Fatalf("updated %+v, want %+v", users.updated, want)

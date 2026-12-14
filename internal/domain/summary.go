@@ -10,8 +10,9 @@ type CurrencyBalance struct {
 }
 
 type SummaryCounts struct {
-	Connections int `db:"connections"`
-	Accounts    int `db:"accounts"`
+	Connections       int `db:"connections"`
+	ConnectionsLinked int `db:"connections_linked"`
+	Accounts          int `db:"accounts"`
 }
 
 type DailyCashFlow struct {

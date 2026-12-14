@@ -4,7 +4,7 @@ import { connectionLimit } from "@/lib/connection-limit";
 export function ConnectionsLinkedField({ defaultValue }: { defaultValue: number }) {
   return (
     <TextField
-      label="Banks linked"
+      label="Connections"
       name="connectionsLinked"
       type="number"
       inputMode="numeric"
@@ -13,7 +13,7 @@ export function ConnectionsLinkedField({ defaultValue }: { defaultValue: number 
       step={1}
       defaultValue={defaultValue}
       required
-      hint={`Every bank this user has linked, including removed ones. Plaid’s Trial plan allows ${connectionLimit}. Linking a bank adds 1; removing one never subtracts.`}
+      hint={`Every connection this user has made, including removed ones. Plaid’s Trial plan allows ${connectionLimit}. Adding a connection adds 1; removing one never subtracts.`}
     />
   );
 }

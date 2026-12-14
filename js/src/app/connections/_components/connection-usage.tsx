@@ -1,3 +1,4 @@
+import { ConnectionLimitInfo } from "@/app/connections/_components/connection-limit-info";
 import { ListRow, ListRowLabel, ListSection } from "@/components/list-section";
 import { Skeleton } from "@/components/ui/skeleton";
 import { connectionLimit } from "@/lib/connection-limit";
@@ -7,10 +8,7 @@ export function ConnectionUsage() {
   const summary = useSummary();
 
   return (
-    <ListSection
-      header="Overview"
-      footer={`Plaid’s Trial plan allows ${connectionLimit} banks in total. Removing a bank doesn’t free up its slot.`}
-    >
+    <ListSection header="Overview">
       <ListRow>
         <ListRowLabel title="Accounts" />
         {summary.isSuccess ? (
@@ -20,15 +18,10 @@ export function ConnectionUsage() {
         )}
       </ListRow>
       <ListRow>
-        <ListRowLabel title="Connections" />
-        {summary.isSuccess ? (
-          <span className="type-headline tabular-nums">{summary.data.connectionCount}</span>
-        ) : (
-          <Skeleton className="h-6 w-8" />
-        )}
-      </ListRow>
-      <ListRow>
-        <ListRowLabel title="Banks linked" />
+        <div className="flex min-w-0 flex-1 items-center gap-1">
+          <span className="truncate type-body">Connections</span>
+          <ConnectionLimitInfo />
+        </div>
         {summary.isSuccess ? (
           <span className="type-headline tabular-nums">
             {summary.data.connectionsLinked}{" "}

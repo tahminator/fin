@@ -34,7 +34,7 @@ type AllowedUser struct {
 	PlaidConfigured   bool      `json:"plaidConfigured"`
 	AlpacaConfigured  bool      `json:"alpacaConfigured"`
 	TermsAccepted     bool      `json:"termsAccepted"`
-	ConnectionsLinked int       `json:"connectionsLinked" doc:"Banks this user has ever linked, including removed ones; Plaid's Trial plan counts the same way"`
+	ConnectionsLinked int       `json:"connectionsLinked" doc:"Connections this user has ever made, including removed ones; Plaid's Trial plan counts the same way"`
 	CreatedAt         time.Time `json:"createdAt"`
 }
 
@@ -73,7 +73,7 @@ type AllowedUserPathInput struct {
 type UpdateAllowedUserBody struct {
 	AllowedUserBody
 
-	ConnectionsLinked *int `json:"connectionsLinked,omitempty" minimum:"0" maximum:"10000" doc:"Overrides the user's lifetime linked-bank count; omit to leave it unchanged"`
+	ConnectionsLinked *int `json:"connectionsLinked,omitempty" minimum:"0" maximum:"10000" doc:"Overrides the user's lifetime connection count; omit to leave it unchanged"`
 }
 
 type UpdateAllowedUserInput struct {

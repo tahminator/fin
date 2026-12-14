@@ -62,12 +62,13 @@ func TestNotificationsCarryExactlyTheirKindsObject(t *testing.T) {
 	}
 
 	wantBudget := map[string]any{
-		"budgetId": overall.ID.String(),
-		"category": nil,
-		"period":   "weekly",
-		"amount":   "100.0000",
-		"spent":    "120.0000",
-		"currency": "USD",
+		"budgetId":           overall.ID.String(),
+		"category":           nil,
+		"customCategoryName": nil,
+		"period":             "weekly",
+		"amount":             "100.0000",
+		"spent":              "120.0000",
+		"currency":           "USD",
 	}
 
 	if got, ok := budget["budget"].(map[string]any); !ok || !maps.Equal(got, wantBudget) {

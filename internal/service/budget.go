@@ -31,20 +31,45 @@ type budgetPusher interface {
 	SendToUser(ctx context.Context, userID uuid.UUID, message domain.PushMessage) error
 }
 
+type customCategoryGetter interface {
+	Get(ctx context.Context, userID, id uuid.UUID) (domain.CustomCategory, error)
+}
+
 type BudgetService struct {
-	budgets  repository.BudgetRepository
-	alerts   repository.BudgetAlertRepository
-	pusher   budgetPusher
-	recorder metrics.Recorder
+	budgets    repository.BudgetRepository
+	alerts     repository.BudgetAlertRepository
+	categories customCategoryGetter
+	pusher     budgetPusher
+	recorder   metrics.Recorder
 }
 
 func NewBudgetService(
 	budgets repository.BudgetRepository,
 	alerts repository.BudgetAlertRepository,
+	categories customCategoryGetter,
 	pusher budgetPusher,
 	recorder metrics.Recorder,
 ) *BudgetService {
-	return &BudgetService{budgets: budgets, alerts: alerts, pusher: pusher, recorder: recorder}
+	return &BudgetService{budgets: budgets, alerts: alerts, categories: categories, pusher: pusher, recorder: recorder}
+}
+
+func (s *BudgetService) resolveCustomCategory(ctx context.Context, userID uuid.UUID, input domain.BudgetInput) (domain.BudgetInput, error) {
+	if input.CustomCategoryID == nil {
+		return input, nil
+	}
+
+	category, err := s.categories.Get(ctx, userID, *input.CustomCategoryID)
+	if errors.Is(err, domain.ErrNotFound) {
+		return input, fmt.Errorf("%w: unknown custom category", domain.ErrInvalidBudget)
+	}
+
+	if err != nil {
+		return input, fmt.Errorf("get custom category: %w", err)
+	}
+
+	input.Category = &category.Parent
+
+	return input, nil
 }
 
 func (s *BudgetService) List(ctx context.Context, userID uuid.UUID, limit, offset int) ([]domain.BudgetStatus, int, error) {
@@ -89,6 +114,11 @@ func (s *BudgetService) History(ctx context.Context, userID, id uuid.UUID) ([]do
 }
 
 func (s *BudgetService) Create(ctx context.Context, userID uuid.UUID, input domain.BudgetInput) (domain.BudgetStatus, error) {
+	input, err := s.resolveCustomCategory(ctx, userID, input)
+	if err != nil {
+		return domain.BudgetStatus{}, err
+	}
+
 	if err := validateBudget(input); err != nil {
 		return domain.BudgetStatus{}, err
 	}
@@ -111,6 +141,11 @@ func (s *BudgetService) Create(ctx context.Context, userID uuid.UUID, input doma
 }
 
 func (s *BudgetService) Update(ctx context.Context, userID, id uuid.UUID, input domain.BudgetInput) (domain.BudgetStatus, error) {
+	input, err := s.resolveCustomCategory(ctx, userID, input)
+	if err != nil {
+		return domain.BudgetStatus{}, err
+	}
+
 	if err := validateBudget(input); err != nil {
 		return domain.BudgetStatus{}, err
 	}
@@ -219,7 +254,7 @@ func limitChanged(current, updated domain.Budget) bool {
 func budgetMessage(status domain.BudgetStatus) domain.PushMessage {
 	body := fmt.Sprintf(
 		"%s: %s of %s %s",
-		budgetName(status.Category),
+		budgetName(status.Budget),
 		formatCurrency(status.Spent, status.Currency),
 		formatCurrency(status.Amount, status.Currency),
 		periodPhrase(status.Period),
@@ -233,7 +268,13 @@ func budgetMessage(status domain.BudgetStatus) domain.PushMessage {
 	}
 }
 
-func budgetName(category *domain.SpendingCategory) string {
+func budgetName(budget domain.Budget) string {
+	if budget.CustomCategoryName != nil {
+		return *budget.CustomCategoryName
+	}
+
+	category := budget.Category
+
 	if category == nil {
 		return overallBudgetName
 	}

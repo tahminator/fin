@@ -171,5 +171,5 @@ func (silentPusher) SendToUser(context.Context, uuid.UUID, domain.PushMessage) e
 }
 
 func newBudgetHandler(budgets *fakeBudgets) *handler.BudgetHandler {
-	return handler.NewBudgetHandler(service.NewBudgetService(budgets, &fakeBudgetAlerts{}, silentPusher{}, metrics.Noop{}))
+	return handler.NewBudgetHandler(service.NewBudgetService(budgets, &fakeBudgetAlerts{}, nil, silentPusher{}, metrics.Noop{}))
 }

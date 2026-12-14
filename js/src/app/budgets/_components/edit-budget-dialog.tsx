@@ -11,7 +11,7 @@ import {
   DialogTitle,
   DialogTrigger,
 } from "@/components/ui/dialog";
-import { formatAmountInput, formatCategory, formatPeriod } from "@/lib/format";
+import { formatAmountInput, formatBudgetName, formatPeriod } from "@/lib/format";
 import { useUpdateBudget } from "@/lib/queries/budgets";
 import type { Budget } from "@/lib/types/api";
 
@@ -24,7 +24,7 @@ interface EditBudgetDialogProps {
 export function EditBudgetDialog({ budget, children, onDeleted }: EditBudgetDialogProps) {
   const [open, setOpen] = useState(false);
   const update = useUpdateBudget();
-  const name = formatCategory(budget.category);
+  const name = formatBudgetName(budget);
 
   return (
     <Dialog
@@ -45,6 +45,7 @@ export function EditBudgetDialog({ budget, children, onDeleted }: EditBudgetDial
         <BudgetForm
           defaults={{
             category: budget.category,
+            customCategoryId: budget.customCategoryId,
             period: budget.period,
             amount: formatAmountInput(budget.amount),
             currency: budget.currency,

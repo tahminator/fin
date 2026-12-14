@@ -71,6 +71,13 @@ export function formatCategory(category: string | null): string {
   return `${words.charAt(0).toUpperCase()}${words.slice(1)}`;
 }
 
+export function formatBudgetName(budget: {
+  category: string | null;
+  customCategoryName: string | null;
+}): string {
+  return budget.customCategoryName ?? formatCategory(budget.category);
+}
+
 export const uncategorized = "UNCATEGORIZED";
 
 export function formatSpendingCategory(category: string | null): string {

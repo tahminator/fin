@@ -4,6 +4,16 @@ import type { BudgetBody, BudgetPeriod } from "@/lib/types/api";
 
 export const allSpending = "ALL";
 
+export const customPrefix = "custom:";
+
+export function categoryValue(body: Pick<BudgetBody, "category" | "customCategoryId">): string {
+  if (body.customCategoryId !== undefined && body.customCategoryId !== null) {
+    return `${customPrefix}${body.customCategoryId}`;
+  }
+
+  return body.category ?? allSpending;
+}
+
 export const categories = spendingCategories;
 
 export const periods = ["monthly", "weekly"] as const satisfies readonly BudgetPeriod[];
@@ -27,8 +37,19 @@ export function parseBudget(form: FormData): BudgetBody | Error {
   const category = formText(form, "category");
   const period = formText(form, "period");
 
+  if (category.startsWith(customPrefix)) {
+    return {
+      category: null,
+      customCategoryId: category.slice(customPrefix.length),
+      period: periods.find((value) => value === period) ?? "monthly",
+      amount,
+      currency,
+    };
+  }
+
   return {
     category: categories.find((value) => value === category) ?? null,
+    customCategoryId: null,
     period: periods.find((value) => value === period) ?? "monthly",
     amount,
     currency,

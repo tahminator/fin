@@ -19,7 +19,8 @@ var budgetCategories = []string{
 
 type BudgetOutput struct {
 	ID          string  `json:"id"`
-	Category    *string `json:"category" jsonschema:"Spending category, or null for a budget on all spending"`
+	Category    *string `json:"category" jsonschema:"Spending category, or null for a budget on all spending; for a custom category, its parent"`
+	Custom      *string `json:"custom_category,omitempty" jsonschema:"Name of the person's own category this budget limits, when it is one"`
 	Period      string  `json:"period" jsonschema:"monthly or weekly"`
 	Amount      string  `json:"amount" jsonschema:"Limit per period, positive"`
 	Currency    string  `json:"currency"`
@@ -41,6 +42,7 @@ func newBudgetOutput(status domain.BudgetStatus) BudgetOutput {
 		Spent:       status.Spent,
 		Remaining:   status.Remaining,
 		Over:        status.Over,
+		Custom:      status.CustomCategoryName,
 	}
 
 	if status.Category != nil {
@@ -136,6 +138,8 @@ func (t *toolset) updateBudget(ctx context.Context, input UpdateBudgetInput) (Bu
 	if err != nil {
 		return BudgetOutput{}, err
 	}
+
+	budget.CustomCategoryID = current.CustomCategoryID
 
 	status, err := t.deps.Budgets.Update(ctx, t.userID(), id, budget)
 	if err != nil {

@@ -1,5 +1,6 @@
 import { ListRow, ListRowLabel, ListSection } from "@/components/list-section";
 import { TransactionCategorySelect } from "@/components/transaction-category-select";
+import { TransactionCustomCategoryRow } from "@/components/transaction-custom-category-row";
 import { TransactionSubscriptionSwitch } from "@/components/transaction-subscription-switch";
 import { formatDate, formatMoney, isNegative } from "@/lib/format";
 import type { TransactionDetail } from "@/lib/types/api";
@@ -56,6 +57,7 @@ export function TransactionDetailView({ data }: { data: TransactionDetail }) {
           />
           <TransactionCategorySelect transaction={data} />
         </ListRow>
+        <TransactionCustomCategoryRow transaction={data} />
         {isNegative(data.amount) ? <TransactionSubscriptionSwitch transaction={data} /> : null}
         <ListRow>
           <ListRowLabel title="Status" />

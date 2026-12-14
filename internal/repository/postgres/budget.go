@@ -43,7 +43,10 @@ const budgetCountsTransaction = `
        AND t.currency = b.currency
        AND t.posted_on >= w.period_start
        AND t.posted_on < w.period_end
-       AND (b.category IS NULL OR t.category = b.category)
+       AND (
+           (b.custom_category_id IS NOT NULL AND t.custom_category_id = b.custom_category_id)
+           OR (b.custom_category_id IS NULL AND (b.category IS NULL OR t.category = b.category))
+       )
        AND (t.category IS NULL OR t.category NOT IN ('INCOME', 'TRANSFER_IN', 'TRANSFER_OUT', 'LOAN_PAYMENTS', 'LOAN_DISBURSEMENTS'))`
 
 var listBudgetsWithSpending = `
@@ -52,6 +55,7 @@ WITH spending AS (
         b.id,
         b.user_id,
         b.category,
+        b.custom_category_id,
         b.period,
         b.amount,
         b.currency,
@@ -69,6 +73,8 @@ SELECT
     s.id,
     s.user_id,
     s.category,
+    s.custom_category_id,
+    c.name                     AS custom_category_name,
     s.period,
     s.amount::text             AS amount,
     s.currency,
@@ -80,7 +86,8 @@ SELECT
     (s.amount - s.spent)::text AS remaining,
     s.spent > s.amount         AS over_budget
 FROM spending AS s
-ORDER BY s.category NULLS FIRST, s.period, s.currency, s.id;
+LEFT JOIN custom_categories AS c ON c.id = s.custom_category_id
+ORDER BY s.category NULLS FIRST, lower(c.name) NULLS FIRST, s.period, s.currency, s.id;
 `
 
 func (r *BudgetRepository) ListWithSpending(ctx context.Context, userID uuid.UUID) ([]domain.BudgetStatus, error) {
@@ -111,7 +118,9 @@ SELECT
     t.merchant_name,
     t.category,
     t.pending,
-    t.category_override IS NOT NULL AS category_edited
+    t.category_override IS NOT NULL AS category_edited,
+    t.custom_category_id,
+    t.custom_category_manual
 FROM budgets AS b` + budgetPeriodWindow("COALESCE($5::date, current_date)") + `
 JOIN transactions AS t` + budgetCountsTransaction + `
 JOIN accounts AS a ON a.id = t.account_id
@@ -205,6 +214,12 @@ SELECT
     b.id,
     b.user_id,
     b.category,
+    b.custom_category_id,
+    (
+        SELECT c.name
+        FROM custom_categories AS c
+        WHERE c.id = b.custom_category_id
+    ) AS custom_category_name,
     b.period,
     b.amount::text AS amount,
     b.currency,
@@ -225,13 +240,20 @@ INSERT INTO budgets AS b (
     category,
     period,
     amount,
-    currency
+    currency,
+    custom_category_id
 )
-VALUES ($1, $2, $3, $4, $5)
+VALUES ($1, $2, $3, $4, $5, $6)
 RETURNING
     b.id,
     b.user_id,
     b.category,
+    b.custom_category_id,
+    (
+        SELECT c.name
+        FROM custom_categories AS c
+        WHERE c.id = b.custom_category_id
+    ) AS custom_category_name,
     b.period,
     b.amount::text AS amount,
     b.currency,
@@ -240,22 +262,29 @@ RETURNING
 `
 
 func (r *BudgetRepository) Create(ctx context.Context, userID uuid.UUID, input domain.BudgetInput) (domain.Budget, error) {
-	return r.findOne(ctx, createBudget, userID, input.Category, input.Period, input.Amount, input.Currency)
+	return r.findOne(ctx, createBudget, userID, input.Category, input.Period, input.Amount, input.Currency, input.CustomCategoryID)
 }
 
 const updateBudget = `
 UPDATE budgets AS b
-SET category   = $3,
-    period     = $4,
-    amount     = $5,
-    currency   = $6,
-    updated_at = now()
+SET category           = $3,
+    period             = $4,
+    amount             = $5,
+    currency           = $6,
+    custom_category_id = $7,
+    updated_at         = now()
 WHERE b.user_id = $1
   AND b.id = $2
 RETURNING
     b.id,
     b.user_id,
     b.category,
+    b.custom_category_id,
+    (
+        SELECT c.name
+        FROM custom_categories AS c
+        WHERE c.id = b.custom_category_id
+    ) AS custom_category_name,
     b.period,
     b.amount::text AS amount,
     b.currency,
@@ -264,7 +293,7 @@ RETURNING
 `
 
 func (r *BudgetRepository) Update(ctx context.Context, userID, id uuid.UUID, input domain.BudgetInput) (domain.Budget, error) {
-	return r.findOne(ctx, updateBudget, userID, id, input.Category, input.Period, input.Amount, input.Currency)
+	return r.findOne(ctx, updateBudget, userID, id, input.Category, input.Period, input.Amount, input.Currency, input.CustomCategoryID)
 }
 
 const deleteBudget = `

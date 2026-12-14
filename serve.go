@@ -125,7 +125,9 @@ func serve() error {
 		recorder,
 	)
 	geocodeService := service.NewGeocodeService(geocodes, geocode.NewNominatim(&http.Client{Timeout: geocodeTimeout}), logger)
-	budgetService := service.NewBudgetService(budgets, budgetAlerts, pushService, recorder)
+	customCategories := postgres.NewCustomCategoryRepository(pool)
+	budgetService := service.NewBudgetService(budgets, budgetAlerts, customCategories, pushService, recorder)
+	customCategoryService := service.NewCustomCategoryService(customCategories, budgetService)
 	connectionService := service.NewConnectionService(
 		service.ConnectionRepositories{
 			Credentials:  credentials,
@@ -188,6 +190,7 @@ func serve() error {
 		Investments:    handler.NewInvestmentHandler(investments, portfolioService),
 		Notifications:  handler.NewNotificationHandler(notificationService),
 		Budgets:        handler.NewBudgetHandler(budgetService),
+		Categories:     handler.NewCustomCategoryHandler(customCategoryService),
 		Push:           handler.NewPushHandler(pushService),
 		Version:        handler.NewVersionHandler(cfg.Version),
 		OAuthConsent:   handler.NewOAuthConsentHandler(oauthService),

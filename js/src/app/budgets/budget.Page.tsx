@@ -6,7 +6,7 @@ import { EditBudgetButton } from "@/app/budgets/_components/edit-budget-button";
 import { DetailPanel } from "@/components/detail-panel";
 import { EmptyState } from "@/components/empty-state";
 import { ErrorState } from "@/components/error-state";
-import { formatCategory } from "@/lib/format";
+import { formatBudgetName } from "@/lib/format";
 import { useDetailTitle } from "@/lib/hooks/use-detail-title";
 import { useBudget, useBudgetHistory } from "@/lib/queries/budgets";
 
@@ -49,7 +49,7 @@ function BudgetView({ budgetId }: { budgetId: string }) {
 
   return (
     <DetailPanel
-      title={formatCategory(budget.data.category)}
+      title={formatBudgetName(budget.data)}
       backLabel="Budgets"
       backTo="/budgets"
       trailing={<EditBudgetButton budget={budget.data} />}

@@ -9,6 +9,7 @@ on:
     branches:
       - main
   pull_request:
+  merge_group:
 
 concurrency:
   group: ci-${{ github.ref }}
@@ -96,7 +97,7 @@ jobs:
         run: bun run .github/scripts/src/test/migrations
 
   buildImage:
-    name: Build ${{ github.event_name == 'pull_request' && 'staging' || 'production' }} image
+    name: Build ${{ github.event_name != 'push' && 'staging' || 'production' }} image
     runs-on: ubuntu-26.04
     needs: [backendTest, frontendTest, testMigrations]
 
@@ -115,7 +116,7 @@ jobs:
       - name: Build image
         uses: ./.github/composite/build-image
         with:
-          ENVIRONMENT: ${{ github.event_name == 'pull_request' && 'staging' || 'production' }}
+          ENVIRONMENT: ${{ github.event_name != 'push' && 'staging' || 'production' }}
           SHA: ${{ github.event.pull_request.head.sha || github.sha }}
           PR_ID: ${{ github.event.pull_request.number }}
 

@@ -15,6 +15,7 @@ type AccountFilter struct {
 type AccountRepository interface {
 	Upsert(ctx context.Context, userID, connectionID uuid.UUID, accounts []domain.Account) (map[string]uuid.UUID, error)
 	DeleteExcept(ctx context.Context, userID, connectionID uuid.UUID, keepIDs []uuid.UUID) error
+	RecordBalances(ctx context.Context, userID, connectionID uuid.UUID) error
 	ListByUser(ctx context.Context, userID uuid.UUID, filter AccountFilter, limit, offset int) ([]domain.Account, int, error)
 	Get(ctx context.Context, userID, id uuid.UUID) (domain.Account, error)
 	MatchCardArt(ctx context.Context, userID, id uuid.UUID, art domain.CardArt) error

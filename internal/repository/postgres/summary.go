@@ -134,6 +134,60 @@ func (r *SummaryRepository) CashFlow(ctx context.Context, userID uuid.UUID, days
 	return flows, nil
 }
 
+const summaryNetWorth = `
+WITH included AS (
+    SELECT
+        a.id,
+        COALESCE(a.currency, 'XXX')                            AS currency,
+        CASE WHEN a.type IN ('credit', 'loan') THEN -1 ELSE 1 END AS sign
+    FROM accounts AS a
+    WHERE a.user_id = $1
+      AND a.id <> ALL(COALESCE($3::uuid[], '{}'))
+      AND a.type <> ALL($4::text[])
+),
+days AS (
+    SELECT generate_series(
+        COALESCE(
+            current_date - $2::int,
+            (SELECT MIN(s.day) FROM account_balance_snapshots AS s WHERE s.user_id = $1),
+            current_date
+        ),
+        current_date,
+        interval '1 day'
+    )::date AS day
+)
+SELECT
+    i.currency,
+    d.day,
+    SUM(i.sign * latest.current_balance)::text AS net
+FROM days AS d
+CROSS JOIN included AS i
+CROSS JOIN LATERAL (
+    SELECT s.current_balance
+    FROM account_balance_snapshots AS s
+    WHERE s.account_id = i.id
+      AND s.day <= d.day
+    ORDER BY s.day DESC
+    LIMIT 1
+) AS latest
+GROUP BY i.currency, d.day
+ORDER BY i.currency, d.day;
+`
+
+func (r *SummaryRepository) NetWorth(ctx context.Context, userID uuid.UUID, days *int, excludeAccountIDs []uuid.UUID, excludeAccountTypes []domain.AccountType) ([]domain.DailyNetWorth, error) {
+	rows, err := r.pool.Query(ctx, summaryNetWorth, userID, days, excludeAccountIDs, accountTypeStrings(excludeAccountTypes))
+	if err != nil {
+		return nil, fmt.Errorf("query net worth: %w", err)
+	}
+
+	points, err := pgx.CollectRows(rows, pgx.RowToStructByName[domain.DailyNetWorth])
+	if err != nil {
+		return nil, fmt.Errorf("collect net worth: %w", err)
+	}
+
+	return points, nil
+}
+
 const summarySpendingByCategory = `
 SELECT
     COALESCE(t.currency, 'XXX') AS currency,

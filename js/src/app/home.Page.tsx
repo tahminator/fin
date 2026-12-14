@@ -15,7 +15,7 @@ function HomeContent() {
   if (accounts.isPending) {
     return (
       <LoadingRegion label="Loading accounts">
-        <SummaryCardSkeleton stats />
+        <SummaryCardSkeleton stats change chart="area" rangePicker />
         <ActivityCardSkeleton />
         <ListSkeleton header rows={4} />
       </LoadingRegion>

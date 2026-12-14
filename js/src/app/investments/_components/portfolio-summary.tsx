@@ -1,9 +1,9 @@
-import { ChangeLabel } from "@/app/investments/_components/change-label";
 import {
   portfolioRanges,
   rangeDescription,
 } from "@/app/investments/_components/investments-search";
 import { PortfolioChart } from "@/app/investments/_components/portfolio-chart";
+import { ChangeLabel } from "@/components/change-label";
 import { RangePicker } from "@/components/range-picker";
 import { Card, CardContent } from "@/components/ui/card";
 import { changeTone, formatMoney } from "@/lib/format";

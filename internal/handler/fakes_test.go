@@ -252,6 +252,11 @@ type fakeSummary struct {
 	counts   func(ctx context.Context, userID uuid.UUID) (domain.SummaryCounts, error)
 	cashFlow func(ctx context.Context, userID uuid.UUID, days *int, excludeAccountIDs []uuid.UUID, excludeAccountTypes []domain.AccountType) ([]domain.DailyCashFlow, error)
 	spending func(ctx context.Context, userID uuid.UUID, days *int, excludeAccountIDs []uuid.UUID, excludeAccountTypes []domain.AccountType) ([]domain.CategorySpending, error)
+	netWorth func(ctx context.Context, userID uuid.UUID, days *int, excludeAccountIDs []uuid.UUID, excludeAccountTypes []domain.AccountType) ([]domain.DailyNetWorth, error)
+}
+
+func (f *fakeSummary) NetWorth(ctx context.Context, userID uuid.UUID, days *int, excludeAccountIDs []uuid.UUID, excludeAccountTypes []domain.AccountType) ([]domain.DailyNetWorth, error) {
+	return f.netWorth(ctx, userID, days, excludeAccountIDs, excludeAccountTypes)
 }
 
 func (f *fakeSummary) Balances(ctx context.Context, userID uuid.UUID, excludeAccountIDs []uuid.UUID, excludeAccountTypes []domain.AccountType) ([]domain.CurrencyBalance, error) {

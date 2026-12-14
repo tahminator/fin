@@ -208,6 +208,15 @@ func newConnectionFixture(t *testing.T) *connectionFixture {
 
 			return ids, nil
 		},
+		recordBalances: func(_ context.Context, userID, connectionID uuid.UUID) error {
+			f.record("accounts.recordBalances")
+
+			if userID != f.userID || connectionID != f.connection.ID {
+				t.Errorf("accounts.RecordBalances got (%v, %v), want (%v, %v)", userID, connectionID, f.userID, f.connection.ID)
+			}
+
+			return nil
+		},
 		deleteExcept: func(_ context.Context, userID, connectionID uuid.UUID, keepIDs []uuid.UUID) error {
 			f.record("accounts.deleteExcept")
 
@@ -669,6 +678,7 @@ func TestSyncWritesInOrderAndSavesCursorLast(t *testing.T) {
 		"credentials.find",
 		"provider.accounts",
 		"accounts.upsert",
+		"accounts.recordBalances",
 		"cardArt.matchConnection",
 		"provider.syncTransactions",
 		"transactions.upsert",
@@ -1062,6 +1072,10 @@ func TestSyncAllCoversActiveConnectionsAndCountsOutcomes(t *testing.T) {
 		return map[string]uuid.UUID{}, nil
 	}
 
+	f.accounts.recordBalances = func(context.Context, uuid.UUID, uuid.UUID) error {
+		return nil
+	}
+
 	f.provider.accounts = func(_ context.Context, _ domain.Credential, accessToken string) ([]provider.Account, error) {
 		err, ok := behaviors[accessToken]
 		if !ok {
@@ -1334,6 +1348,7 @@ func TestCompleteAccountSelectionKeepsOnlySelectedAccounts(t *testing.T) {
 		"provider.accounts",
 		"accounts.upsert",
 		"accounts.deleteExcept",
+		"accounts.recordBalances",
 		"cardArt.matchConnection",
 		"provider.syncTransactions",
 		"transactions.upsert",

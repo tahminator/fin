@@ -8,13 +8,14 @@ import (
 type Scope string
 
 const (
-	ScopeRead Scope = "fin:read"
-	ScopeSync Scope = "fin:sync"
+	ScopeRead  Scope = "fin:read"
+	ScopeSync  Scope = "fin:sync"
+	ScopeWrite Scope = "fin:write"
 )
 
 func (s Scope) Valid() bool {
 	switch s {
-	case ScopeRead, ScopeSync:
+	case ScopeRead, ScopeSync, ScopeWrite:
 		return true
 	}
 
@@ -22,7 +23,7 @@ func (s Scope) Valid() bool {
 }
 
 func AllScopes() []Scope {
-	return []Scope{ScopeRead, ScopeSync}
+	return []Scope{ScopeRead, ScopeSync, ScopeWrite}
 }
 
 type ClientSource string

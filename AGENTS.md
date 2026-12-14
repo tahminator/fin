@@ -25,6 +25,7 @@ fin is a personal finance tracker: a Go backend (`./`), a Vite + React PWA (`./j
   - [subscriptions.md](agents/plan/subscriptions.md): recurring charges from Plaid, the Subscriptions row on Home, adding and removing subscriptions, and the MCP `find_recurring` tool.
   - [transaction-map.md](agents/plan/transaction-map.md): transaction locations from Plaid and the map view on Transactions.
   - [transaction-search.md](agents/plan/transaction-search.md): searching transactions by text, amount and date, and collapsing a day of transactions.
+  - [mcp-write.md](agents/plan/mcp-write.md): MCP write tools behind the `fin:write` scope: set a transaction's category, create and edit budgets, mark subscriptions.
 
 ## Working with the plans
 

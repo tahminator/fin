@@ -123,6 +123,11 @@ const (
 	ToolSearchInvestmentTransactions
 	ToolGetInvestmentPerformance
 	ToolRefreshData
+	ToolListBudgets
+	ToolSetTransactionCategory
+	ToolCreateBudget
+	ToolUpdateBudget
+	ToolSetSubscription
 )
 
 func (t MCPTool) String() string {
@@ -153,6 +158,16 @@ func (t MCPTool) String() string {
 		return "get_investment_performance"
 	case ToolRefreshData:
 		return "refresh_data"
+	case ToolListBudgets:
+		return "list_budgets"
+	case ToolSetTransactionCategory:
+		return "set_transaction_category"
+	case ToolCreateBudget:
+		return "create_budget"
+	case ToolUpdateBudget:
+		return "update_budget"
+	case ToolSetSubscription:
+		return "set_subscription"
 	}
 
 	return "unknown"
@@ -173,6 +188,11 @@ func AllMCPTools() []MCPTool {
 		ToolSearchInvestmentTransactions,
 		ToolGetInvestmentPerformance,
 		ToolRefreshData,
+		ToolListBudgets,
+		ToolSetTransactionCategory,
+		ToolCreateBudget,
+		ToolUpdateBudget,
+		ToolSetSubscription,
 	}
 }
 

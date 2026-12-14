@@ -84,8 +84,8 @@ func TestEnumLabels(t *testing.T) {
 		{
 			name:       "MCPTool",
 			labels:     labelValues(AllMCPTools()),
-			declared:   int(ToolRefreshData) + 1,
-			outOfRange: []string{MCPTool(-1).String(), (ToolRefreshData + 1).String()},
+			declared:   int(ToolSetSubscription) + 1,
+			outOfRange: []string{MCPTool(-1).String(), (ToolSetSubscription + 1).String()},
 		},
 		{
 			name:       "ToolOutcome",

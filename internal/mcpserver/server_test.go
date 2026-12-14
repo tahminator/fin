@@ -50,6 +50,52 @@ type fakeData struct {
 	aggregateSpecs         []repository.AggregateSpec
 	aggregateTruncated     bool
 	recurring              []domain.RecurringStream
+	budgets                []domain.BudgetStatus
+	budgetInputs           []domain.BudgetInput
+	categories             []*string
+	subscribed             []bool
+	writeErr               error
+	detail                 *repository.TransactionDetail
+}
+
+func (f *fakeData) SetCategory(_ context.Context, userID, id uuid.UUID, category *string) (domain.Transaction, error) {
+	f.userIDs = append(f.userIDs, userID)
+	f.categories = append(f.categories, category)
+
+	return domain.Transaction{ID: id, Category: category, CategoryEdited: category != nil}, f.writeErr
+}
+
+func (f *fakeData) List(_ context.Context, userID uuid.UUID, _, _ int) ([]domain.BudgetStatus, int, error) {
+	f.userIDs = append(f.userIDs, userID)
+
+	return f.budgets, len(f.budgets), nil
+}
+
+func (f *fakeData) Create(_ context.Context, userID uuid.UUID, input domain.BudgetInput) (domain.BudgetStatus, error) {
+	f.userIDs = append(f.userIDs, userID)
+	f.budgetInputs = append(f.budgetInputs, input)
+
+	return domain.BudgetStatus{Budget: domain.Budget{ID: uuid.New(), Category: input.Category, Period: input.Period, Amount: input.Amount, Currency: input.Currency}}, f.writeErr
+}
+
+func (f *fakeData) Update(_ context.Context, userID, id uuid.UUID, input domain.BudgetInput) (domain.BudgetStatus, error) {
+	f.userIDs = append(f.userIDs, userID)
+	f.budgetInputs = append(f.budgetInputs, input)
+
+	return domain.BudgetStatus{Budget: domain.Budget{ID: id, Category: input.Category, Period: input.Period, Amount: input.Amount, Currency: input.Currency}}, f.writeErr
+}
+
+func (f *fakeData) SetTransactionSubscription(_ context.Context, userID, transactionID uuid.UUID, on bool) (domain.Transaction, *uuid.UUID, error) {
+	f.userIDs = append(f.userIDs, userID)
+	f.subscribed = append(f.subscribed, on)
+
+	if !on {
+		return domain.Transaction{ID: transactionID}, nil, f.writeErr
+	}
+
+	stream := uuid.New()
+
+	return domain.Transaction{ID: transactionID}, &stream, f.writeErr
 }
 
 type fakeRecurring struct {
@@ -84,6 +130,10 @@ func (f *fakeData) Sync(_ context.Context, userID, connectionID uuid.UUID, trigg
 
 func (f *fakeData) Get(_ context.Context, userID, _ uuid.UUID) (repository.TransactionDetail, error) {
 	f.userIDs = append(f.userIDs, userID)
+
+	if f.detail != nil {
+		return *f.detail, nil
+	}
 
 	return repository.TransactionDetail{}, domain.ErrNotFound
 }
@@ -143,17 +193,20 @@ func newServerFor(t *testing.T, user domain.User, scopes []domain.Scope, data *f
 	grant := domain.AccessGrant{User: user, GrantID: uuid.New(), Scopes: scopes, ExpiresAt: time.Now().Add(time.Hour)}
 
 	handler := mcpserver.NewHandler(mcpserver.Deps{
-		Verifier:     fakeVerifier{grant: grant},
-		Connections:  data,
-		Accounts:     fakeAccounts{},
-		Balances:     fakeBalances{},
-		Transactions: data,
-		Investments:  data,
-		Recurring:    fakeRecurring{data: data},
-		Portfolio:    data,
-		Syncer:       data,
-		Limiter:      limiter,
-		Recorder:     metrics.Noop{},
+		Verifier:      fakeVerifier{grant: grant},
+		Connections:   data,
+		Accounts:      fakeAccounts{},
+		Balances:      fakeBalances{},
+		Transactions:  data,
+		Investments:   data,
+		Recurring:     fakeRecurring{data: data},
+		Portfolio:     data,
+		Categories:    data,
+		Budgets:       data,
+		Subscriptions: data,
+		Syncer:        data,
+		Limiter:       limiter,
+		Recorder:      metrics.Noop{},
 		Config: mcpserver.Config{
 			ResourceMetadataURL: "https://fin.example.test/.well-known/oauth-protected-resource/mcp",
 			AllowedOrigins:      []string{"https://allowed.example.test"},
@@ -262,7 +315,7 @@ func TestBearerChecks(t *testing.T) {
 			}
 
 			challenge := resp.header.Get("WWW-Authenticate")
-			if tt.status == http.StatusUnauthorized && !bytes.Contains([]byte(challenge), []byte(`resource_metadata="https://fin.example.test/.well-known/oauth-protected-resource/mcp", scope="fin:read fin:sync"`)) {
+			if tt.status == http.StatusUnauthorized && !bytes.Contains([]byte(challenge), []byte(`resource_metadata="https://fin.example.test/.well-known/oauth-protected-resource/mcp", scope="fin:read fin:sync fin:write"`)) {
 				t.Errorf("WWW-Authenticate = %q", challenge)
 			}
 
@@ -604,7 +657,7 @@ func TestInvestmentToolsQueryTokenUsersData(t *testing.T) {
 }
 
 func TestOpenAPIToolsMatchToolsList(t *testing.T) {
-	server, _ := newServer(t, []domain.Scope{domain.ScopeRead, domain.ScopeSync}, &fakeData{}, refusingLimiter{})
+	server, _ := newServer(t, domain.AllScopes(), &fakeData{}, refusingLimiter{})
 
 	var documented []string
 
@@ -616,6 +669,10 @@ func TestOpenAPIToolsMatchToolsList(t *testing.T) {
 		}
 
 		if (document.Name == "refresh_data") != (document.Scope == string(domain.ScopeSync)) || (document.Scope == string(domain.ScopeRead)) != document.ReadOnly {
+			t.Errorf("%s scope %s readOnly %v", document.Name, document.Scope, document.ReadOnly)
+		}
+
+		if slices.Contains(writeTools, document.Name) != (document.Scope == string(domain.ScopeWrite)) {
 			t.Errorf("%s scope %s readOnly %v", document.Name, document.Scope, document.ReadOnly)
 		}
 	}

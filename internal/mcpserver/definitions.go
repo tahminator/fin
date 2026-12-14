@@ -93,5 +93,35 @@ var Definitions = sync.OnceValue(func() map[metrics.MCPTool]ToolDefinition {
 			"Pulls the latest transactions and balances for banks that are already linked. Each bank can be refreshed once per cooldown window (shared with the fin app); refreshing early returns throttled. It cannot link, reconnect or remove banks.",
 			domain.ScopeSync, nil,
 		),
+		metrics.ToolListBudgets: define[ListBudgetsInput, ListBudgetsOutput](
+			metrics.ToolListBudgets,
+			"List budgets",
+			"Lists the person's budgets with their category, period, limit, and spending and remaining amount in the current period.",
+			read, nil,
+		),
+		metrics.ToolSetTransactionCategory: defineWrite[SetTransactionCategoryInput, SetTransactionCategoryOutput](
+			metrics.ToolSetTransactionCategory,
+			"Set a transaction's category",
+			"Changes one transaction's category in fin, or sets it back to the bank's category with null. The change survives later syncs and counts toward budgets and spending by category.",
+			true, map[string][]any{"category": append(strings2any(transactionCategories...), nil)},
+		),
+		metrics.ToolCreateBudget: defineWrite[CreateBudgetInput, BudgetOutput](
+			metrics.ToolCreateBudget,
+			"Create a budget",
+			"Creates a monthly or weekly spending limit for one category, or for all spending when category is left out. fin alerts the person when spending goes over it. Check list_budgets first to avoid duplicates.",
+			false, map[string][]any{"category": strings2any(budgetCategories...), "period": strings2any("monthly", "weekly")},
+		),
+		metrics.ToolUpdateBudget: defineWrite[UpdateBudgetInput, BudgetOutput](
+			metrics.ToolUpdateBudget,
+			"Update a budget",
+			"Changes a budget's limit, period or currency. Fields left out keep their current value; the category cannot change.",
+			true, map[string][]any{"period": strings2any("monthly", "weekly")},
+		),
+		metrics.ToolSetSubscription: defineWrite[SetSubscriptionInput, SetSubscriptionOutput](
+			metrics.ToolSetSubscription,
+			"Mark or unmark a subscription",
+			"Marks the merchant of a charge as a subscription, or stops counting it as one, the same as the Subscription switch on a transaction in the fin app. Only money going out can be a subscription.",
+			true, nil,
+		),
 	}
 })

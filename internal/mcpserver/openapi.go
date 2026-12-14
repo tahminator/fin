@@ -73,7 +73,7 @@ func Document(api huma.API) {
 		Method:      http.MethodPost,
 		Path:        "/mcp",
 		Summary:     "Model Context Protocol endpoint (Streamable HTTP, stateless, JSON responses)",
-		Description: "Connect any MCP client to this URL. Tools are listed in the x-mcp-tools extension; refresh_data needs the fin:sync scope and is hidden from tools/list without it. No tool can link, reconnect or remove a bank.",
+		Description: "Connect any MCP client to this URL. Tools are listed in the x-mcp-tools extension; refresh_data needs the fin:sync scope, and set_transaction_category, create_budget, update_budget and set_subscription need the fin:write scope; each is hidden from tools/list without its scope. No tool can link, reconnect or remove a bank.",
 		Tags:        []string{mcpTag},
 		Security:    []map[string][]string{{securityScheme: {string(domain.ScopeRead)}}},
 		RequestBody: &huma.RequestBody{

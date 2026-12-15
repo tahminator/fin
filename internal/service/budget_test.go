@@ -138,12 +138,13 @@ func newBudgetFixture(t *testing.T) *budgetFixture {
 
 func budgetFrom(id, userID uuid.UUID, input domain.BudgetInput) domain.Budget {
 	return domain.Budget{
-		ID:       id,
-		UserID:   userID,
-		Category: input.Category,
-		Period:   input.Period,
-		Amount:   input.Amount,
-		Currency: input.Currency,
+		ID:               id,
+		UserID:           userID,
+		Category:         input.Category,
+		CustomCategoryID: input.CustomCategoryID,
+		Period:           input.Period,
+		Amount:           input.Amount,
+		Currency:         input.Currency,
 	}
 }
 
@@ -428,7 +429,7 @@ func TestBudgetAlertMessage(t *testing.T) {
 	}
 }
 
-func TestBudgetUpdateClearsAlertsOnlyWhenLimitChanges(t *testing.T) {
+func TestBudgetUpdateClearsAlertsWhenLimitOrCategoryChanges(t *testing.T) {
 	tests := []struct {
 		name      string
 		change    func(input *domain.BudgetInput)
@@ -437,7 +438,7 @@ func TestBudgetUpdateClearsAlertsOnlyWhenLimitChanges(t *testing.T) {
 		{name: "amount", change: func(input *domain.BudgetInput) { input.Amount = "450.0000" }, wantClear: true},
 		{name: "period", change: func(input *domain.BudgetInput) { input.Period = domain.BudgetPeriodWeekly }, wantClear: true},
 		{name: "currency", change: func(input *domain.BudgetInput) { input.Currency = "EUR" }, wantClear: true},
-		{name: "category only", change: func(input *domain.BudgetInput) { input.Category = new(domain.SpendingCategoryTravel) }},
+		{name: "category", change: func(input *domain.BudgetInput) { input.Category = new(domain.SpendingCategoryTravel) }, wantClear: true},
 		{name: "nothing", change: func(*domain.BudgetInput) {}},
 	}
 
@@ -472,6 +473,32 @@ func TestBudgetUpdateClearsAlertsOnlyWhenLimitChanges(t *testing.T) {
 				t.Errorf("pushes = %d, want %d", len(f.pusher.messages), wantPushes)
 			}
 		})
+	}
+}
+
+func TestBudgetMovedToCustomCategoryAlertsAtItsLowerSpending(t *testing.T) {
+	f := newBudgetFixture(t)
+	transit := domain.CustomCategory{ID: uuid.New(), UserID: f.userID, Name: "Transportation", Parent: domain.SpendingCategoryFoodAndDrink}
+	f.categories = fakeCustomCategories{transit.ID: transit}
+	f.service = NewBudgetService(f.budgets, f.alerts, f.categories, f.pusher, f.recorder)
+	f.alerted[f.current.ID] = "251.4800"
+
+	input := f.input()
+	input.CustomCategoryID = &transit.ID
+	f.statuses[0].Spent = "225.5800"
+
+	if _, err := f.service.Update(t.Context(), f.userID, f.current.ID, input); err != nil {
+		t.Fatalf("Update: %v", err)
+	}
+
+	f.statuses[0].Spent = "228.5800"
+
+	if err := f.service.Check(t.Context(), f.userID); err != nil {
+		t.Fatalf("Check: %v", err)
+	}
+
+	if len(f.pusher.messages) != 2 {
+		t.Errorf("pushes = %d, want 2 (on the move and when spending rose to 228.58)", len(f.pusher.messages))
 	}
 }
 

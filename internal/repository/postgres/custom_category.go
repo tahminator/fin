@@ -169,7 +169,21 @@ WHERE b.user_id = $1
   AND b.custom_category_id = $2;
 `
 
+const resetCustomCategoryBudgetAlerts = `
+DELETE FROM budget_alerts AS a
+USING budgets AS b, custom_categories AS c
+WHERE a.budget_id = b.id
+  AND b.custom_category_id = c.id
+  AND c.user_id = $1
+  AND c.id = $2
+  AND (c.parent IS DISTINCT FROM $3 OR c.keywords IS DISTINCT FROM $4::text[]);
+`
+
 func (r *CustomCategoryRepository) Update(ctx context.Context, userID, id uuid.UUID, input domain.CustomCategoryInput) (domain.CustomCategory, error) {
+	if _, err := r.pool.Exec(ctx, resetCustomCategoryBudgetAlerts, userID, id, input.Parent, input.Keywords); err != nil {
+		return domain.CustomCategory{}, fmt.Errorf("reset custom category budget alerts: %w", err)
+	}
+
 	category, err := r.write(ctx, userID, updateCustomCategory, userID, id, input.Name, input.Parent, input.Keywords)
 	if err != nil {
 		return domain.CustomCategory{}, err

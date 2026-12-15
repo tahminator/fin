@@ -160,7 +160,7 @@ func (s *BudgetService) Update(ctx context.Context, userID, id uuid.UUID, input 
 		return domain.BudgetStatus{}, err
 	}
 
-	if limitChanged(current, updated) {
+	if alertBaselineChanged(current, updated) {
 		if err := s.alerts.DeleteByBudget(ctx, userID, id); err != nil {
 			slog.WarnContext(ctx, "clear budget alerts", "budget_id", id, "err", err)
 		}
@@ -247,8 +247,20 @@ func validateBudget(input domain.BudgetInput) error {
 	return nil
 }
 
-func limitChanged(current, updated domain.Budget) bool {
-	return current.Amount != updated.Amount || current.Period != updated.Period || current.Currency != updated.Currency
+func alertBaselineChanged(current, updated domain.Budget) bool {
+	return current.Amount != updated.Amount ||
+		current.Period != updated.Period ||
+		current.Currency != updated.Currency ||
+		!equalPointers(current.Category, updated.Category) ||
+		!equalPointers(current.CustomCategoryID, updated.CustomCategoryID)
+}
+
+func equalPointers[T comparable](a, b *T) bool {
+	if a == nil || b == nil {
+		return a == b
+	}
+
+	return *a == *b
 }
 
 func budgetMessage(status domain.BudgetStatus) domain.PushMessage {

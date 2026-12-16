@@ -33,6 +33,8 @@ type Transaction struct {
 	CategoryEdited       bool       `json:"categoryEdited" doc:"True when the category was changed in fin instead of coming from the bank"`
 	CustomCategoryID     *uuid.UUID `json:"customCategoryId" doc:"Your custom category for this transaction, or null"`
 	CustomCategoryManual bool       `json:"customCategoryManual" doc:"True when the custom category was chosen by hand rather than by a keyword rule"`
+	Excluded             bool       `json:"excluded" doc:"True when marked as paid back: still listed, but not counted toward spending or budgets"`
+	Note                 *string    `json:"note" doc:"Your own note on this transaction, or null"`
 }
 
 func newTransaction(transaction domain.Transaction) Transaction {
@@ -51,6 +53,8 @@ func newTransaction(transaction domain.Transaction) Transaction {
 		CategoryEdited:       transaction.CategoryEdited,
 		CustomCategoryID:     transaction.CustomCategoryID,
 		CustomCategoryManual: transaction.CustomCategoryManual,
+		Excluded:             transaction.Excluded,
+		Note:                 transaction.Note,
 	}
 
 	if transaction.AuthorizedOn != nil {
@@ -77,6 +81,24 @@ type TransactionOutput struct {
 
 type TransactionCategoryBody struct {
 	Category *string `json:"category" enum:"BANK_FEES,ENTERTAINMENT,FOOD_AND_DRINK,GENERAL_MERCHANDISE,GENERAL_SERVICES,GOVERNMENT_AND_NON_PROFIT,HOME_IMPROVEMENT,MEDICAL,PERSONAL_CARE,RENT_AND_UTILITIES,TRANSPORTATION,TRAVEL,OTHER,INCOME,TRANSFER_IN,TRANSFER_OUT,LOAN_PAYMENTS,LOAN_DISBURSEMENTS" doc:"Plaid primary category, or null to use the bank's category again"`
+}
+
+type TransactionExcludedBody struct {
+	Excluded bool `json:"excluded" doc:"True to stop counting this transaction toward spending and budgets, for example when you were paid back"`
+}
+
+type SetTransactionExcludedInput struct {
+	GetTransactionInput
+	Body TransactionExcludedBody
+}
+
+type TransactionNoteBody struct {
+	Note *string `json:"note" maxLength:"500" doc:"Your note, or null or blank to remove it"`
+}
+
+type SetTransactionNoteInput struct {
+	GetTransactionInput
+	Body TransactionNoteBody
 }
 
 type SetTransactionCategoryInput struct {
@@ -200,6 +222,24 @@ func (h *TransactionHandler) Register(api huma.API) {
 	}, h.setCategory)
 
 	huma.Register(api, huma.Operation{
+		OperationID: "set-transaction-excluded",
+		Method:      http.MethodPut,
+		Path:        "/transactions/{transactionId}/excluded",
+		Summary:     "Stop or start counting a transaction toward spending and budgets",
+		Tags:        []string{"transactions"},
+		Security:    cookieAuth,
+	}, h.setExcluded)
+
+	huma.Register(api, huma.Operation{
+		OperationID: "set-transaction-note",
+		Method:      http.MethodPut,
+		Path:        "/transactions/{transactionId}/note",
+		Summary:     "Set or remove your note on a transaction",
+		Tags:        []string{"transactions"},
+		Security:    cookieAuth,
+	}, h.setNote)
+
+	huma.Register(api, huma.Operation{
 		OperationID: "set-transaction-subscription",
 		Method:      http.MethodPost,
 		Path:        "/transactions/{transactionId}/subscription",
@@ -247,6 +287,34 @@ func (h *TransactionHandler) setCategory(ctx context.Context, input *SetTransact
 	}
 
 	transaction, err := h.categories.SetCategory(ctx, UserFrom(ctx).ID, id, input.Body.Category)
+	if err != nil {
+		return nil, problem(ctx, err)
+	}
+
+	return h.detail(ctx, transaction)
+}
+
+func (h *TransactionHandler) setExcluded(ctx context.Context, input *SetTransactionExcludedInput) (*TransactionOutput, error) {
+	id, err := uuid.Parse(input.TransactionID)
+	if err != nil {
+		return nil, huma.Error422UnprocessableEntity("transactionId must be a UUID")
+	}
+
+	transaction, err := h.categories.SetExcluded(ctx, UserFrom(ctx).ID, id, input.Body.Excluded)
+	if err != nil {
+		return nil, problem(ctx, err)
+	}
+
+	return h.detail(ctx, transaction)
+}
+
+func (h *TransactionHandler) setNote(ctx context.Context, input *SetTransactionNoteInput) (*TransactionOutput, error) {
+	id, err := uuid.Parse(input.TransactionID)
+	if err != nil {
+		return nil, huma.Error422UnprocessableEntity("transactionId must be a UUID")
+	}
+
+	transaction, err := h.categories.SetNote(ctx, UserFrom(ctx).ID, id, input.Body.Note)
 	if err != nil {
 		return nil, problem(ctx, err)
 	}

@@ -112,6 +112,7 @@ func buildTransactionWhere(query repository.TransactionQuery, args *queryArgs) s
 	excluded := slices.Clone(query.ExcludeCategories)
 	if query.ExcludeTransfers {
 		excluded = append(excluded, transferCategories...)
+		conditions = append(conditions, "NOT t.excluded")
 	}
 
 	if len(excluded) > 0 {

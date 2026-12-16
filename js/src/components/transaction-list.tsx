@@ -37,6 +37,16 @@ interface TransactionRowProps {
   basePath: string;
 }
 
+function transactionSubtitle(transaction: Transaction): string {
+  const parts = [
+    transaction.excluded ? "Paid back" : null,
+    transaction.pending ? "Pending" : null,
+    transaction.note ?? transaction.accountName,
+  ];
+
+  return parts.filter((part) => part !== null).join(" · ");
+}
+
 function TransactionRow({ transaction, accountsById, basePath }: TransactionRowProps) {
   const account = accountsById.get(transaction.accountId);
 
@@ -57,14 +67,13 @@ function TransactionRow({ transaction, accountsById, basePath }: TransactionRowP
         </span>
         <ListRowLabel
           title={transaction.merchantName ?? transaction.name}
-          subtitle={
-            transaction.pending ? `Pending · ${transaction.accountName}` : transaction.accountName
-          }
+          subtitle={transactionSubtitle(transaction)}
         />
         <p
           className={cn(
             "shrink-0 type-body tabular-nums",
             isNegative(transaction.amount) ? null : "text-success",
+            transaction.excluded ? "text-muted-foreground line-through" : null,
           )}
         >
           {formatMoney(transaction.amount, transaction.currency)}

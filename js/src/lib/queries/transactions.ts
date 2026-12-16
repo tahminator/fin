@@ -95,6 +95,22 @@ export function useSetTransactionCategory() {
   });
 }
 
+export function useSetTransactionExcluded() {
+  const queryClient = useQueryClient();
+
+  return $api.useMutation("put", "/api/transactions/{transactionId}/excluded", {
+    onSuccess: () => invalidateFinanceData(queryClient),
+  });
+}
+
+export function useSetTransactionNote() {
+  const queryClient = useQueryClient();
+
+  return $api.useMutation("put", "/api/transactions/{transactionId}/note", {
+    onSuccess: () => invalidateFinanceData(queryClient),
+  });
+}
+
 export function useSetTransactionSubscription() {
   const queryClient = useQueryClient();
 

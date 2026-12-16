@@ -92,6 +92,7 @@ WITH flows AS (
       AND t.posted_on <= current_date
       AND t.account_id <> ALL(COALESCE($3::uuid[], '{}'))
       AND a.type <> ALL($4::text[])
+      AND NOT t.excluded
       AND (t.category IS NULL OR t.category NOT IN ('TRANSFER_IN', 'TRANSFER_OUT', 'LOAN_PAYMENTS'))
     GROUP BY COALESCE(t.currency, 'XXX'), t.posted_on
 ),
@@ -249,6 +250,7 @@ WHERE t.user_id = $1
   AND t.posted_on <= current_date
   AND t.account_id <> ALL(COALESCE($3::uuid[], '{}'))
   AND a.type <> ALL($4::text[])
+  AND NOT t.excluded
   AND (t.category IS NULL OR t.category NOT IN ('INCOME', 'TRANSFER_IN', 'TRANSFER_OUT', 'LOAN_PAYMENTS', 'LOAN_DISBURSEMENTS'))
 GROUP BY COALESCE(t.currency, 'XXX'), t.category
 HAVING SUM(t.amount) < 0

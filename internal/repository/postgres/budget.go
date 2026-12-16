@@ -47,6 +47,7 @@ const budgetCountsTransaction = `
            (b.custom_category_id IS NOT NULL AND t.custom_category_id = b.custom_category_id)
            OR (b.custom_category_id IS NULL AND (b.category IS NULL OR t.category = b.category))
        )
+       AND NOT t.excluded
        AND (t.category IS NULL OR t.category NOT IN ('INCOME', 'TRANSFER_IN', 'TRANSFER_OUT', 'LOAN_PAYMENTS', 'LOAN_DISBURSEMENTS'))`
 
 var listBudgetsWithSpending = `
@@ -120,7 +121,9 @@ SELECT
     t.pending,
     t.category_override IS NOT NULL AS category_edited,
     t.custom_category_id,
-    t.custom_category_manual
+    t.custom_category_manual,
+    t.excluded,
+    t.note
 FROM budgets AS b` + budgetPeriodWindow("COALESCE($5::date, current_date)") + `
 JOIN transactions AS t` + budgetCountsTransaction + `
 JOIN accounts AS a ON a.id = t.account_id

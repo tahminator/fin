@@ -35,6 +35,8 @@ type TransactionOutput struct {
 	AccountName  string  `json:"account_name"`
 	AccountType  string  `json:"account_type"`
 	Institution  string  `json:"institution"`
+	Excluded     bool    `json:"excluded,omitempty" jsonschema:"True when the person marked this transaction as paid back: it does not count toward spending or budgets"`
+	Note         *string `json:"note,omitempty" jsonschema:"The person's own note on this transaction"`
 }
 
 type SearchTransactionsOutput struct {
@@ -133,6 +135,8 @@ func newTransactionOutput(transaction repository.TransactionDetail) TransactionO
 		AccountName: transaction.AccountName,
 		AccountType: transaction.AccountType,
 		Institution: institutionName(transaction.InstitutionName),
+		Excluded:    transaction.Excluded,
+		Note:        transaction.Note,
 	}
 
 	if transaction.AuthorizedOn != nil {

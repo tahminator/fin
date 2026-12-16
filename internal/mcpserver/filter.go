@@ -28,7 +28,7 @@ type TransactionFilter struct {
 	AccountTypes      []string `json:"account_types,omitempty" jsonschema:"Only these account types."`
 	Categories        []string `json:"categories,omitempty" jsonschema:"Only these categories (values from list_facets; UNCATEGORIZED matches missing categories)."`
 	ExcludeCategories []string `json:"exclude_categories,omitempty" jsonschema:"Leave out these categories."`
-	ExcludeTransfers  *bool    `json:"exclude_transfers,omitempty" jsonschema:"Leave out transfers between accounts and loan payments (TRANSFER_IN, TRANSFER_OUT, LOAN_PAYMENTS)."`
+	ExcludeTransfers  *bool    `json:"exclude_transfers,omitempty" jsonschema:"Leave out transfers between accounts and loan payments (TRANSFER_IN, TRANSFER_OUT, LOAN_PAYMENTS), and transactions the person marked as paid back."`
 	Merchant          string   `json:"merchant,omitempty" jsonschema:"Case-insensitive text matched against the merchant name and the transaction name."`
 	Direction         string   `json:"direction,omitempty" jsonschema:"inflow (money in), outflow (money out) or any."`
 	MinAmount         string   `json:"min_amount,omitempty" jsonschema:"Minimum absolute amount, as a decimal string."`

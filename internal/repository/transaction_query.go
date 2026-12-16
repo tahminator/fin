@@ -119,6 +119,8 @@ type TransactionDetail struct {
 	MerchantName    *string    `db:"merchant_name"`
 	Category        *string    `db:"category"`
 	Pending         bool       `db:"pending"`
+	Excluded        bool       `db:"excluded"`
+	Note            *string    `db:"note"`
 }
 
 type TransactionQueryRepository interface {

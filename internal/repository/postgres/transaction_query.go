@@ -33,7 +33,9 @@ SELECT
     t.name,
     t.merchant_name,
     t.category,
-    t.pending`
+    t.pending,
+    t.excluded,
+    t.note`
 
 func (r *TransactionQueryRepository) Search(
 	ctx context.Context,

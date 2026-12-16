@@ -36,7 +36,9 @@ SELECT
     t.pending,
     t.category_override IS NOT NULL AS category_edited,
     t.custom_category_id,
-    t.custom_category_manual
+    t.custom_category_manual,
+    t.excluded,
+    t.note
 FROM transactions AS t
 JOIN accounts AS a ON a.id = t.account_id
 WHERE t.user_id = $1
@@ -76,7 +78,9 @@ SELECT
     t.pending,
     t.category_override IS NOT NULL AS category_edited,
     t.custom_category_id,
-    t.custom_category_manual
+    t.custom_category_manual,
+    t.excluded,
+    t.note
 FROM transactions AS t
 JOIN accounts AS a ON a.id = t.account_id
 WHERE t.user_id = $1
@@ -186,6 +190,8 @@ SELECT
     t.category_override IS NOT NULL AS category_edited,
     t.custom_category_id,
     t.custom_category_manual,
+    t.excluded,
+    t.note,
     COALESCE(t.latitude, g.latitude)   AS latitude,
     COALESCE(t.longitude, g.longitude) AS longitude,
     t.address,
@@ -247,6 +253,48 @@ WHERE t.user_id = $1
   AND t.id = $2;
 `
 
+const setTransactionExcluded = `
+UPDATE transactions
+SET excluded   = $3,
+    updated_at = now()
+WHERE user_id = $1
+  AND id = $2;
+`
+
+func (r *TransactionRepository) SetExcluded(ctx context.Context, userID, id uuid.UUID, excluded bool) error {
+	tag, err := r.pool.Exec(ctx, setTransactionExcluded, userID, id, excluded)
+	if err != nil {
+		return fmt.Errorf("set transaction excluded: %w", err)
+	}
+
+	if tag.RowsAffected() == 0 {
+		return domain.ErrNotFound
+	}
+
+	return nil
+}
+
+const setTransactionNote = `
+UPDATE transactions
+SET note       = $3,
+    updated_at = now()
+WHERE user_id = $1
+  AND id = $2;
+`
+
+func (r *TransactionRepository) SetNote(ctx context.Context, userID, id uuid.UUID, note *string) error {
+	tag, err := r.pool.Exec(ctx, setTransactionNote, userID, id, note)
+	if err != nil {
+		return fmt.Errorf("set transaction note: %w", err)
+	}
+
+	if tag.RowsAffected() == 0 {
+		return domain.ErrNotFound
+	}
+
+	return nil
+}
+
 func (r *TransactionRepository) SetCategory(ctx context.Context, userID, id uuid.UUID, category *string) error {
 	tag, err := r.pool.Exec(ctx, setTransactionCategory, userID, id, category)
 	if err != nil {
@@ -276,6 +324,8 @@ INSERT INTO transactions (
     category_override,
     custom_category_id,
     custom_category_manual,
+    excluded,
+    note,
     pending,
     latitude,
     longitude,
@@ -300,6 +350,8 @@ SELECT
     p.category_override,
     p.custom_category_id,
     COALESCE(p.custom_category_manual, false),
+    COALESCE(p.excluded, false),
+    p.note,
     input.pending,
     input.latitude,
     input.longitude,

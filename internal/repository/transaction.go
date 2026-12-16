@@ -35,6 +35,8 @@ type TransactionRepository interface {
 	ListByUser(ctx context.Context, userID uuid.UUID, filter TransactionFilter, limit, offset int) ([]domain.Transaction, int, error)
 	ListLocated(ctx context.Context, userID uuid.UUID, filter LocatedTransactionFilter, limit int) ([]domain.LocatedTransaction, error)
 	SetCategory(ctx context.Context, userID, id uuid.UUID, category *string) error
+	SetExcluded(ctx context.Context, userID, id uuid.UUID, excluded bool) error
+	SetNote(ctx context.Context, userID, id uuid.UUID, note *string) error
 	Upsert(ctx context.Context, userID uuid.UUID, transactions []domain.Transaction) error
 	DeleteByExternalIDs(ctx context.Context, userID uuid.UUID, externalIDs []string) error
 }

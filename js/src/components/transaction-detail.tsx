@@ -1,25 +1,44 @@
 import { ListRow, ListRowLabel, ListSection } from "@/components/list-section";
 import { TransactionCategorySelect } from "@/components/transaction-category-select";
 import { TransactionCustomCategoryRow } from "@/components/transaction-custom-category-row";
+import { TransactionNoteRow } from "@/components/transaction-note-row";
+import { TransactionPaidBackSwitch } from "@/components/transaction-paid-back-switch";
 import { TransactionSubscriptionSwitch } from "@/components/transaction-subscription-switch";
 import { formatDate, formatMoney, isNegative } from "@/lib/format";
 import type { TransactionDetail } from "@/lib/types/api";
+import { cn } from "@/lib/utils";
 
 function valueOrDash(value: string | null | undefined): string {
   return value === null || value === undefined || value === "" ? "—" : value;
 }
 
+function AmountSection({ data }: { data: TransactionDetail }) {
+  return (
+    <ListSection
+      header="Amount"
+      footer="Turn on Paid back when someone paid you back for this. It stays in your transactions but doesn't count toward spending or budgets."
+    >
+      <ListRow>
+        <ListRowLabel title="Amount" />
+        <p
+          className={cn(
+            "shrink-0 type-body tabular-nums",
+            data.excluded ? "text-muted-foreground line-through" : null,
+          )}
+        >
+          {formatMoney(data.amount, data.currency)}
+        </p>
+      </ListRow>
+      <TransactionPaidBackSwitch transaction={data} />
+      <TransactionNoteRow transaction={data} />
+    </ListSection>
+  );
+}
+
 export function TransactionDetailView({ data }: { data: TransactionDetail }) {
   return (
     <>
-      <ListSection header="Amount">
-        <ListRow>
-          <ListRowLabel title="Amount" />
-          <p className="shrink-0 type-body tabular-nums">
-            {formatMoney(data.amount, data.currency)}
-          </p>
-        </ListRow>
-      </ListSection>
+      <AmountSection data={data} />
       <ListSection
         header="Details"
         footer="Transfers, income and loan payments don't count toward budgets or spending."

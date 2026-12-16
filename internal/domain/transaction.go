@@ -1,9 +1,12 @@
 package domain
 
 import (
+	"errors"
 	"time"
 	"uuid"
 )
+
+var ErrInvalidTransactionNote = errors.New("invalid transaction note")
 
 type Transaction struct {
 	ID           uuid.UUID  `db:"id"`
@@ -22,6 +25,8 @@ type Transaction struct {
 	CategoryEdited       bool                 `db:"category_edited"`
 	CustomCategoryID     *uuid.UUID           `db:"custom_category_id"`
 	CustomCategoryManual bool                 `db:"custom_category_manual"`
+	Excluded             bool                 `db:"excluded"`
+	Note                 *string              `db:"note"`
 	PendingExternalID    *string              `db:"-"`
 	Location             *TransactionLocation `db:"-"`
 }

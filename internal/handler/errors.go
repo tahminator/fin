@@ -30,6 +30,8 @@ func problem(ctx context.Context, err error) error {
 		return huma.Error422UnprocessableEntity(detailOf(err, domain.ErrInvalidBudget))
 	case errors.Is(err, domain.ErrInvalidCustomCategory):
 		return huma.Error422UnprocessableEntity(detailOf(err, domain.ErrInvalidCustomCategory))
+	case errors.Is(err, domain.ErrInvalidTransactionNote):
+		return huma.Error422UnprocessableEntity(detailOf(err, domain.ErrInvalidTransactionNote))
 	case errors.Is(err, domain.ErrInvalidImport):
 		return huma.Error422UnprocessableEntity(detailOf(err, domain.ErrInvalidImport))
 	case errors.Is(err, domain.ErrUnsupported):

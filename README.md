@@ -1,3 +1,6 @@
+> [!NOTE]
+> Moved to [tahminator/forthepeople](https://github.com/tahminator/forthepeople).
+
 <a id="readme-top"></a>
 
 <h1>
